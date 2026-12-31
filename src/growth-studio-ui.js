@@ -44,7 +44,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<h4>Email sequence</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.subject) + '</b><p>' + esc(x.body).replaceAll("\n", "<br>") + '</p></div>').join("") +
       '<h4>Seven-day campaign plan</h4><ul>' + pack.calendar.map(x => '<li><b>' + esc(x.day) + ' · ' + esc(x.theme) + ':</b> ' + esc(x.brief) + '</li>').join("") + '</ul>' +
       '<h4>Follow-up automation blueprint</h4><ol>' + pack.automation.map(x => '<li><b>' + esc(x.wait) + ':</b> ' + esc(x.trigger) + ' — ' + esc(x.step) + '</li>').join("") + '</ol>' +
-      '<h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
+      '<h4>Digital asset outline</h4><div class="growth-asset"><b>' + esc(pack.digitalAsset.title) + ' · ' + esc(pack.digitalAsset.format) + '</b><p>' + esc(pack.digitalAsset.promise) + '</p><ul>' + pack.digitalAsset.sections.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p>Deliverables: ' + esc(pack.digitalAsset.deliverables.join(", ")) + '</p></div><h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<p class="small muted">The automation is a blueprint, not an active connection to your store or email provider.</p></div>';
     copyButton.disabled = false;
     saveButton.disabled = false;
