@@ -24,7 +24,7 @@ export function assessGrowthReadiness(input = {}) {
   if (input.tracking === "verified") strengths.push("Tracking events are reported as tested and verified by the owner.");
   else if (input.tracking === "planned") warnings.push("A tracking plan exists, but event collection has not been verified.");
   else warnings.push("Tracking readiness is unknown. You may not be able to measure the campaign outcome.");
-  const total = required.length + 3;
+  const total = required.length + 4;
   const score = Math.round(strengths.length / total * 100);
   return {
     score,
