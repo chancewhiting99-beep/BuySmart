@@ -18,7 +18,7 @@ test("calculates ROI, break-even and screening status", () => {
   const [result] = compareMarketplaceScenarios(base, [
     { name: "Channel", fee: 10, shipping: 6 }
   ]);
-  assert.equal(result.roi, 102.5);
+  assert.ok(Math.abs(result.roi - 102.5) < 1e-9);
   assert.equal(result.breakEven, 49 / 0.9);
   assert.equal(result.decision, "BUY");
 });
