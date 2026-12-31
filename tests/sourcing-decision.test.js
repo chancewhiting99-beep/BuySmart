@@ -8,7 +8,7 @@ const record = id => ({ id, sale_status: "sold", sold_price: 95, evidence_type: 
 
 test("BUY requires financial targets and at least two verified completed sales", () => {
   const result = evaluateSourcingDecision(input, [record("a"),record("b")], [verified("a"),verified("b")]);
-  assert.equal(result.decision, "BUY");
+  assert.equal(result.decision, "BUY", JSON.stringify(result));
   assert.equal(result.evidenceGrade, "LIMITED");
   assert.equal(result.evidenceCounts.verified, 2);
 });
