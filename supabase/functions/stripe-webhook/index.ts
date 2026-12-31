@@ -12,8 +12,8 @@ async function valid(raw:string,header:string,secret:string){
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return new Response("POST required",{status:405});
  const secret=Deno.env.get("STRIPE_WEBHOOK_SECRET"), stripe=Deno.env.get("STRIPE_SECRET_KEY"), supa=Deno.env.get("SUPABASE_URL"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- const proPrice=Deno.env.get("STRIPE_PRICE_PRO"), powerPrice=Deno.env.get("STRIPE_PRICE_POWER");
- if(!secret||!stripe||!supa||!service||!proPrice||!powerPrice)return new Response("Webhook not configured",{status:503});
+ const proPrice=Deno.env.get("STRIPE_PRICE_PRO");
+ if(!secret||!stripe||!supa||!service||!proPrice)return new Response("Webhook not configured",{status:503});
  const declaredLength=Number(req.headers.get("content-length")??"0"); if(declaredLength>1048576)return new Response("Request too large",{status:413});
  const raw=await req.text(); if(new TextEncoder().encode(raw).length>1048576)return new Response("Request too large",{status:413});
  const sig=req.headers.get("stripe-signature")??"";
@@ -32,7 +32,7 @@ Deno.serve(async(req:Request)=>{
    if(!sr.ok)return new Response("Could not verify Stripe subscription",{status:502});
    userId=sub.metadata?.user_id??userId; price=sub.items?.data?.[0]?.price?.id??null; status=sub.status??"inactive"; period=sub.current_period_end?new Date(sub.current_period_end*1000).toISOString():null;
  }
- const plan=price===proPrice?"pro":price===powerPrice?"power":null;
+ const plan=price===proPrice?"pro":null;
  if(!plan)return new Response("Unrecognized subscription price; entitlement not changed",{status:400});
  if(!userId)return new Response("Subscription is missing its account reference",{status:400});
  if(!["active","trialing","past_due","canceled","unpaid","incomplete","incomplete_expired","paused"].includes(status))return new Response("Unrecognized subscription status",{status:400});
