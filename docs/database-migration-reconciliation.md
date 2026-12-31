@@ -90,3 +90,17 @@ The general issue feed also returned three inquiry-policy initialization-plan wa
 5. Test tenant isolation, consent enforcement, unsubscribe precedence, webhook idempotency and provider-disconnect behavior before any marketing send capability is activated.
 
 **No production DDL, data mutation, migration replay, or migration-history edit was performed during this audit.**
+
+
+## Fresh advisor review — 2026-12-31 23:55 UTC
+
+A new direct advisor run surfaced additional findings and corrects the earlier interpretation that the inquiry policy warnings were stale:
+
+- **Security warning:** leaked-password protection is disabled. This is an Auth project setting, not a database migration. It should be enabled after reviewing sign-up impact and current Supabase guidance.
+- **Security informational:** `agent_work_items` and `agent_worker_heartbeats` have RLS enabled and no policies. Catalog review confirms neither table grants `anon` or `authenticated` access; service-role-only access is intentional. Do not add client policies merely to silence the lint.
+- **Performance warning:** the advisor currently reports three `website_inquiries` policies (SELECT, UPDATE, DELETE) as re-evaluating auth/current-setting expressions per row. The previous statement that these findings were stale/inconsistent is withdrawn. Inspect exact live policy expressions and verify the advisor after any safe correction.
+- **Performance informational:** `agent_outcomes_agent_activity_id_fkey` has no covering index. Existing `agent_outcomes` indexes cover other columns, not the foreign key. Assess join/delete patterns and add a narrow index only through a reconciled, reviewed migration.
+- **Performance informational:** 12 indexes are currently reported unused. This is not proof they are unnecessary: low traffic, recent creation, or unexercised features can produce zero usage. Do not drop indexes based solely on this lint.
+- **Legacy API exposure:** authenticated table grants and owner-scoped RLS remain on legacy reseller tables `inventory_items`, `marketplace_listings`, and `sourcing_opportunities`; `marketplace_search_audit` is also authenticated-readable under its owner policy. Their UI navigation is hidden, but their APIs are not decommissioned. Review dependencies, user-data retention and migration history before revoking grants or deleting anything.
+
+These findings are observational only. No production schema, grant, policy, index, Auth setting or data was changed by this review.
