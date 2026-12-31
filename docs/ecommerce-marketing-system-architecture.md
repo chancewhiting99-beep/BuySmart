@@ -100,6 +100,6 @@ A feature is production-ready only when:
 ## Current blockers
 
 - Production Render is still configured to deploy `main`, which has not yet received the corrected ecommerce product branch.
-- The connected Supabase project reports 30 applied migration records, while the repository contains 16 migration files; 14 applied entries are missing and eight local timestamps differ. See [database migration reconciliation](./database-migration-reconciliation.md).
+- The connected Supabase project reports 30 applied migration records, while the repository contains 16 migration files; 14 applied entries are missing and eight local timestamps differ. See [database migration reconciliation](./database-migration-reconciliation.md) and the [consent and customer-journeys specification](./consent-and-customer-journeys-spec.md).
 - The public inquiry function has a non-atomic count-then-insert rate limit and trusts `x-forwarded-for`; it must be hardened before being called production-grade.
 - A controlled valid inquiry-to-owner-inbox end-to-end test has not yet been completed.
