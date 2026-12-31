@@ -66,7 +66,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     economicsKnown: Boolean(currentGuardrail)
   });
   const renderChecks = report => {
-    intelligenceResult.innerHTML = '<div class="notice ' + (report.blockers.length ? 'error' : report.warnings.length ? '' : 'success') + '"><b>' + esc(report.headline) + '</b><p class="small">' + esc(report.summary) + '</p>' +
+    intelligenceResult.innerHTML = '<div class="notice ' + (report.blockers.length ? 'error' : report.warnings.length ? '' : 'success') + '"><b>' + esc(report.headline) + '</b>' + (report.score !== undefined ? '<div class="metric">' + report.score + '%</div>' : '') + '<p class="small">' + esc(report.summary) + '</p>' +
       (report.blockers.length ? '<h4>Blocking issues</h4><ul>' + report.blockers.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       (report.warnings.length ? '<h4>Warnings / unknowns</h4><ul>' + report.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       (report.strengths.length ? '<h4>What is in place</h4><ul>' + report.strengths.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
