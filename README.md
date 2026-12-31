@@ -2,7 +2,7 @@
 
 **Turn more product interest into repeatable, measurable revenue.**
 
-BUY SMART is a growth-operations studio for independent ecommerce sellers and digital-product businesses. It creates coordinated campaign and digital-asset drafts, maps consent-based follow-up workflows, and tracks campaign contribution. The free reseller purchase/profit calculator remains as an acquisition tool. The frontend is a Vite static site backed by Supabase Auth, Edge Functions, and Postgres.
+BUY SMART is an ecommerce marketing product and growth-operations studio for independent ecommerce sellers and digital-product businesses. It creates coordinated campaign and digital-asset drafts, maps consent-based follow-up workflows, and tracks campaign contribution. Growth Studio is the primary authenticated workspace. Legacy sourcing and inventory modules are not the product's positioning and are being retired or isolated from the primary navigation. The frontend is a Vite static site backed by Supabase Auth, Edge Functions, and Postgres.
 
 ## Growth Studio
 
