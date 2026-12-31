@@ -1,8 +1,18 @@
 # BUY SMART
 
-**Know your numbers before you buy.**
+**Turn more product interest into repeatable, measurable revenue.**
 
-BUY SMART is a reseller sourcing and profitability decision tool. The frontend is a Vite static site backed by Supabase Auth, Edge Functions, and Postgres.
+BUY SMART is a growth-operations studio for independent ecommerce sellers and digital-product businesses. It creates coordinated campaign and digital-asset drafts, maps consent-based follow-up workflows, and tracks campaign contribution. The free reseller purchase/profit calculator remains as an acquisition tool. The frontend is a Vite static site backed by Supabase Auth, Edge Functions, and Postgres.
+
+## Growth Studio
+
+The authenticated Growth Studio generates a positioning statement, landing-page copy, three social drafts, a three-email sequence, a digital-product or lead-magnet outline, a seven-day campaign plan, a follow-up automation blueprint, and a measurement checklist. Campaign kits can be copied or saved privately in `public.growth_assets`.
+
+The Growth Scorecard records manually entered campaign-period visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment costs, platform fees, and marketing spend. It calculates conversion rates and contribution. Until store and analytics connectors are configured, these figures are user-entered and must not be represented as independently verified attribution.
+
+The starter generator is deterministic and runs without paid AI API calls. Optional AI refinement remains gated by provider credentials and an approved budget. Campaign publishing, email/SMS sending, customer outreach, and ad spend are not performed automatically.
+
+Database changes are tracked in `supabase/migrations/20261231041919_create_growth_assets.sql` and `supabase/migrations/20261231042139_create_growth_campaign_metrics.sql`.
 
 ## Local development
 
