@@ -1,3 +1,31 @@
+export function calculatePromoGuardrail(input) {
+  const price = Number(input.price);
+  const costOfGoods = Number(input.costOfGoods);
+  const feeRate = Number(input.feeRate);
+  const shipping = Number(input.shipping);
+  const otherCosts = Number(input.otherCosts);
+  const targetContribution = Number(input.targetContribution);
+  const plannedDiscountRate = Number(input.plannedDiscountRate);
+  const values = [price,costOfGoods,feeRate,shipping,otherCosts,targetContribution,plannedDiscountRate];
+  if (values.some(value => !Number.isFinite(value)) ||
+      price <= 0 || costOfGoods < 0 || feeRate < 0 || feeRate >= 1 ||
+      shipping < 0 || otherCosts < 0 || targetContribution < 0 ||
+      plannedDiscountRate < 0 || plannedDiscountRate > 100) {
+    throw new Error("Enter a positive selling price, non-negative costs and target, a fee below 100%, and a discount from 0% to 100%.");
+  }
+  const fixedCosts = costOfGoods + shipping + otherCosts;
+  const contributionAtFullPrice = price * (1 - feeRate) - fixedCosts;
+  const revenueNeeded = (fixedCosts + targetContribution) / (1 - feeRate);
+  const maxDiscountAmount = Math.max(0, Math.min(price, price - revenueNeeded));
+  const maxDiscountPercent = maxDiscountAmount / price * 100;
+  const plannedDiscountAmount = price * plannedDiscountRate / 100;
+  const plannedRevenue = price - plannedDiscountAmount;
+  const plannedContribution = plannedRevenue * (1 - feeRate) - fixedCosts;
+  const canMeetTargetAtFullPrice = contributionAtFullPrice >= targetContribution;
+  const safe = canMeetTargetAtFullPrice && plannedContribution >= targetContribution - 0.005;
+  return { price, costOfGoods, feeRate, shipping, otherCosts, targetContribution, plannedDiscountRate, plannedDiscountAmount, plannedRevenue, contributionAtFullPrice, plannedContribution, maxDiscountAmount, maxDiscountPercent, canMeetTargetAtFullPrice, safe };
+}
+
 const clean = (value) => String(value ?? "").trim();
 const sentence = (value) => clean(value).replace(/[.!?]+$/, "");
 export function buildGrowthPack(input) {
@@ -62,12 +90,13 @@ export function buildGrowthPack(input) {
     deliverables: ["Short PDF guide", "Editable worksheet", "One-page checklist", "Welcome email that delivers the resource"]
   };
   const metrics = ["Qualified landing-page visits","Opt-in conversion rate","Product-page click-through rate","Email delivery, click and unsubscribe rates","Orders attributed to each campaign","Revenue and contribution margin after discounts, fees and fulfillment","Repeat purchase or renewal rate"];
-  return {business,product,audience,problem,offer,proof,cta,channel,positioning,landing,social,emails,calendar,automation,digitalAsset,metrics};
+  return {business,product,audience,problem,offer,proof,cta,channel,positioning,landing,social,emails,calendar,automation,digitalAsset,metrics,promoGuardrail:input.promoGuardrail || null};
 }
 export function formatGrowthPack(pack) {
   const lines = [
     `# ${pack.business} — Growth Campaign Kit`,
     `## Positioning\n${pack.positioning}`,
+    ...(pack.promoGuardrail ? [`## Margin-safe promotion guardrail\n**Maximum discount:** ${pack.promoGuardrail.maxDiscountAmount.toFixed(2)} (${pack.promoGuardrail.maxDiscountPercent.toFixed(1)}%)\n**Planned discount:** ${pack.promoGuardrail.plannedDiscountRate.toFixed(1)}%\n**Contribution at planned discount:** ${pack.promoGuardrail.plannedContribution.toFixed(2)}\n**Status:** ${pack.promoGuardrail.safe ? "Within target" : "Outside target"}\n\nEstimate only. Fee and cost assumptions must match the selling channel.`] : []),
     `## Landing page\n# ${pack.landing.headline}\n${pack.landing.subheadline}\n\n${pack.landing.bullets.map(x=>"- "+x).join("\n")}\n\n**CTA:** ${pack.landing.cta}`,
     `## Social posts\n${pack.social.map(x=>`### ${x.name}\n${x.copy}`).join("\n\n")}`,
     `## Email follow-up sequence\n${pack.emails.map(x=>`### ${x.stage}\n**Subject:** ${x.subject}\n\n${x.body}`).join("\n\n")}`,
