@@ -17,7 +17,10 @@ const roles = [
   { id: "pricing-analyst", name: "Pricing Analyst", status: "active", mode: "evidence_rules", capability: "Summarizes only verified evidence events; reports when no verified sale evidence exists.", actions: ["pricing_summary"] },
   { id: "market-researcher", name: "Marketplace Researcher", status: "credential_gated", mode: "provider_api", capability: "Queries Keepa Amazon US catalog and price history for eligible paid subscribers; not eBay sold comps.", actions: ["marketplace_search"], prerequisite: "KEEPA_API_KEY and active Pro or Power entitlement" },
   { id: "billing-operator", name: "Billing Operator", status: "credential_gated", mode: "stripe_workflow", capability: "Stripe subscription checkout is handled by the existing billing function.", actions: ["billing_status"], prerequisite: "Stripe secret, recurring price IDs, webhook secret and app URLs" },
-  { id: "account-monitor", name: "Account Monitor", status: "not_activated", mode: "scheduled_workflow", capability: "Entitlement and provider health monitoring; requires scheduled invocation and alert destination.", actions: [] }
+  { id: "account-monitor", name: "Account Monitor", status: "not_activated", mode: "scheduled_workflow", capability: "Entitlement and provider health monitoring; requires scheduled invocation and alert destination.", actions: [] },
+  { id: "marketing-strategist", name: "Marketing Strategist", status: "credential_gated", mode: "ai_analysis", capability: "Builds ethical campaign strategy, organic channel plans and measurable briefs; does not publish or spend.", actions: [] },
+  { id: "content-creator", name: "Content Creator", status: "credential_gated", mode: "ai_analysis", capability: "Drafts SEO, social, email, video and creative assets from verified product facts; does not publish or send.", actions: [] },
+  { id: "growth-analyst", name: "Growth Analyst", status: "credential_gated", mode: "ai_analysis", capability: "Analyzes supplied funnel and verified profit data; designs measurable experiments; no spend or publishing.", actions: [] }
 ];
 const number = (v: unknown, fallback = 0) => {
   const n = v === undefined || v === null || v === "" ? fallback : Number(v);
@@ -49,7 +52,7 @@ Deno.serve(async (req: Request) => {
   if (action === "catalog") return reply({
     service: "BUY SMART Agent Hub", authenticated: true, user_id: user.id,
     execution_model: "Deterministic specialist workflows; autonomous LLM reasoning is not enabled.",
-    agents: roles, summary: { active: 4, credential_gated: 2, not_activated: 1 }
+    agents: roles, summary: { active: 4, credential_gated: 5, not_activated: 1 }
   });
   if (action === "analyze_deal") {
     const fields = ["purchaseCost","salePrice","feeRate","shippingCost","packagingCost","promotionCost","returnAllowance","targetProfit","targetRoi"];
