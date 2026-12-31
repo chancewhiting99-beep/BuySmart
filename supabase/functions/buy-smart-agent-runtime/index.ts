@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { calculateOpenAIUsageCost } from "./openai-usage-cost.js";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -139,12 +140,10 @@ Deno.serve(async (req: Request) => {
   const data = await response.json().catch(() => ({}));
   const inputTokens = Number.isInteger(data.usage?.input_tokens) ? data.usage.input_tokens : null;
   const outputTokens = Number.isInteger(data.usage?.output_tokens) ? data.usage.output_tokens : null;
-  const cachedInputTokens = Number.isInteger(data.usage?.input_tokens_details?.cached_tokens) ? data.usage.input_tokens_details.cached_tokens : null;
-  // Official OpenAI standard short-context pricing, applied only to the exact model/tier/rate card.
-  // Unknown models, service tiers, or missing cache details remain unpriced rather than guessed.
-  const standardLuna = model === "gpt-6-luna" && data.service_tier === "default" && inputTokens !== null && outputTokens !== null && cachedInputTokens !== null && cachedInputTokens <= inputTokens;
-  const providerCostUsd = standardLuna ? Number((((inputTokens - cachedInputTokens) * 0.10 + cachedInputTokens * 0.01 + outputTokens * 0.50) / 1000000).toFixed(8)) : null;
-  const pricingBasis = standardLuna ? "OpenAI API standard gpt-6-luna short-context rates; USD per 1M tokens; pricing checked 2026-12-30" : null;
+  const cost = calculateOpenAIUsageCost(model, data.service_tier, data.usage);
+  const cachedInputTokens = cost.cachedInputTokens;
+  const providerCostUsd = cost.providerCostUsd;
+  const pricingBasis = cost.pricingBasis;
 
   if (!response.ok) {
     await recordActivity({
