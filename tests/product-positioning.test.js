@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("public fallback describes BUY SMART as an ecommerce marketing product", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /ECOMMERCE MARKETING AUTOMATION/);
+  assert.match(html, /repeatable revenue/i);
+  assert.match(html, /campaign assets/i);
+  assert.doesNotMatch(html, /RESELLER SOURCING|reseller profit workspace|before you buy/i);
+});
+
+test("authenticated app opens with Growth Studio as its primary workspace", async () => {
+  const source = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(source, /tab="growth"/);
+  assert.match(source, /\[\["growth","Growth Studio"/);
+  assert.match(source, /Ecommerce marketing workspace/);
+  assert.match(source, /create reusable campaign assets/);
+  assert.doesNotMatch(source, /THE RESELLER PROFIT WORKSPACE|Private reseller decision workspace|YOUR SOURCING COMMAND CENTER/);
+});

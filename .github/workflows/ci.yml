@@ -15,8 +15,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Syntax-check browser entry point
+        run: node --check src/main.js
       - run: npm test
       - run: npm run build
+      - name: Verify deployed public function source is tracked
+        run: test -s supabase/functions/submit-website-inquiry/index.ts
       - name: Check production website
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -37,3 +41,23 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Check public website inquiry endpoint
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/submit-website-inquiry"
+          origin="https://buy-smart-s6np.onrender.com"
+          options_code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request OPTIONS "$endpoint" --header "Origin: $origin" --header 'Access-Control-Request-Method: POST')"
+          echo "Allowed preflight HTTP $options_code"
+          test "$options_code" = "200"
+          method_code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request GET "$endpoint" --header "Origin: $origin")"
+          echo "GET method gate HTTP $method_code"
+          test "$method_code" = "405"
+          invalid_code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$endpoint" --header "Origin: $origin" --header 'content-type: application/json' --data '{}')"
+          echo "Invalid payload validation HTTP $invalid_code"
+          test "$invalid_code" = "400"
+          denied_code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$endpoint" --header 'Origin: https://example.invalid' --header 'content-type: application/json' --data '{}')"
+          echo "Disallowed origin gate HTTP $denied_code"
+          test "$denied_code" = "403"
