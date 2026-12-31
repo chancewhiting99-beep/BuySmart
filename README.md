@@ -40,3 +40,7 @@ Amazon catalog and price-history results from Keepa are not eBay completed-sale 
 The Deal Calculator includes a three-scenario comparison. The user enters each marketplace/channel name, fee rate, and seller-paid shipping assumption. BUY SMART applies the same item purchase price, expected sale price, packaging, promotion, and returns allowance to each scenario, then ranks estimated profit and displays ROI, break-even, and BUY/REVIEW/PASS screening status.
 
 These are user-entered assumptions, not live platform fee schedules, demand signals, sell-through estimates, or completed-sale evidence. Users must verify current category-specific platform terms and their own shipping/payment costs. The base calculator scenario remains the one saved to inventory; comparison scenarios are not silently persisted.
+
+## Maximum buy price and downside check
+
+The public homepage includes a free, no-sign-in purchase-ceiling calculator. It calculates the maximum purchase price after the entered sale price, marketplace fee, shipping, other costs, and target profit. It also shows a 15% lower-sale-price scenario so a reseller can see how the purchase ceiling changes under downside pressure. These are scenario calculations from user inputs, not market-price verification or a sale-probability prediction. The stricter downside ceiling can be used as a walk-away rule.
