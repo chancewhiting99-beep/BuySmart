@@ -1,8 +1,10 @@
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
+import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
   panel.innerHTML = '<div class="grid">' +
+    '<div class="card span-12"><div class="eyebrow">PROACTIVE GROWTH INTELLIGENCE</div><h3>Find the gaps before you launch</h3><p class="small muted">These checks use the information you enter. They do not access live store, ad or customer data, and they never publish, send or spend.</p><div class="fields"><div class="field"><label>Campaign destination URL</label><input id="preflight-destination" type="url" placeholder="https://yourstore.com/product"></div><div class="field"><label>Tracking readiness</label><select id="preflight-tracking"><option value="unknown">Not checked</option><option value="planned">Tracking plan documented</option><option value="verified">Events tested and verified</option></select></div><div class="field"><label>Primary customer channel</label><select id="preflight-channel"><option value="onsite">On-site / landing page</option><option value="social">Organic social</option><option value="paid">Paid advertising</option><option value="email">Email</option><option value="sms">SMS</option></select></div><div class="field"><label>Marketing consent status (email/SMS)</label><select id="preflight-consent"><option value="unknown">Not verified</option><option value="verified">Purpose- and channel-specific consent verified</option><option value="not_applicable">Not applicable to this campaign</option></select></div></div><div class="actions"><button id="growth-readiness">Check growth readiness</button><button class="primary" id="campaign-preflight">Run campaign preflight</button></div><div id="intelligence-result" aria-live="polite"></div></div>' +
     '<div class="card span-12"><h3>Margin-safe promotion planner</h3><p class="small muted">Calculate the maximum discount your product can support after product cost, channel fees, shipping and other variable costs—while protecting your target contribution.</p><div class="fields"><div class="field"><label>Selling price ($)</label><input id="margin-price" type="number" min="0.01" step=".01" value="100"></div><div class="field"><label>Product cost ($)</label><input id="margin-cogs" type="number" min="0" step=".01" value="35"></div><div class="field"><label>Marketplace / payment fee (%)</label><input id="margin-fee" type="number" min="0" max="99.9" step=".1" value="13"></div><div class="field"><label>Shipping and fulfillment ($)</label><input id="margin-shipping" type="number" min="0" step=".01" value="8"></div><div class="field"><label>Other variable costs / returns allowance ($)</label><input id="margin-other" type="number" min="0" step=".01" value="2"></div><div class="field"><label>Minimum contribution wanted ($)</label><input id="margin-target" type="number" min="0" step=".01" value="20"></div><div class="field"><label>Planned discount (%)</label><input id="margin-planned" type="number" min="0" max="100" step=".5" value="10"></div></div><div class="actions"><button class="primary" id="margin-calc">Check my promotion</button></div><div id="margin-result" class="notice">Enter your costs and check whether the planned promotion protects your target.</div></div>' +
     '<div class="card span-8"><h3>Build a complete growth campaign kit</h3>' +
     '<p class="small muted">Check your maximum safe discount, then turn one offer into landing-page copy, social posts, emails, a seven-day campaign plan, a follow-up blueprint and a measurement checklist. The starter generator runs locally with no paid AI API calls.</p>' +
@@ -47,6 +49,31 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     const field = document.querySelector("#" + id);
     if (field) field.addEventListener("input", invalidateGuardrail);
   });
+
+  const intelligenceResult = document.querySelector("#intelligence-result");
+  const readCampaignInputs = () => ({
+    business: document.querySelector("#growth-business").value.trim(),
+    product: document.querySelector("#growth-product").value.trim(),
+    audience: document.querySelector("#growth-audience").value.trim(),
+    problem: document.querySelector("#growth-problem").value.trim(),
+    offer: document.querySelector("#growth-offer").value.trim(),
+    proof: document.querySelector("#growth-proof").value.trim(),
+    cta: document.querySelector("#growth-cta").value.trim(),
+    destination: document.querySelector("#preflight-destination").value.trim(),
+    tracking: document.querySelector("#preflight-tracking").value,
+    channel: document.querySelector("#preflight-channel").value,
+    consent: document.querySelector("#preflight-consent").value,
+    economicsKnown: Boolean(currentGuardrail)
+  });
+  const renderChecks = report => {
+    intelligenceResult.innerHTML = '<div class="notice ' + (report.blockers.length ? 'error' : report.warnings.length ? '' : 'success') + '"><b>' + esc(report.headline) + '</b><p class="small">' + esc(report.summary) + '</p>' +
+      (report.blockers.length ? '<h4>Blocking issues</h4><ul>' + report.blockers.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+      (report.warnings.length ? '<h4>Warnings / unknowns</h4><ul>' + report.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+      (report.strengths.length ? '<h4>What is in place</h4><ul>' + report.strengths.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+      '</div>';
+  };
+  document.querySelector("#growth-readiness").onclick = () => renderChecks(assessGrowthReadiness(readCampaignInputs()));
+  document.querySelector("#campaign-preflight").onclick = () => renderChecks(preflightCampaign(readCampaignInputs()));
 
   function renderPack(pack) {
     output.innerHTML = '<div class="growth-output card"><h3>Campaign kit preview</h3>' +
@@ -196,6 +223,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   }
 
   function showMetrics(m) {
+    const integrity = inspectCampaignMetrics(m);
     const contribution = m.gross_revenue - m.refunds - m.discounts - m.fulfillment_cost - m.platform_fees - m.marketing_spend;
     const visitRate = m.landing_visits ? (m.orders / m.landing_visits * 100) : 0;
     const leadRate = m.landing_visits ? (m.leads / m.landing_visits * 100) : 0;
@@ -204,13 +232,14 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     const roas = m.marketing_spend > 0 ? m.gross_revenue / m.marketing_spend : null;
     const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
     document.querySelector("#scorecard-result").innerHTML =
-      '<div class="grid"><div class="card span-4"><div class="small muted">Campaign contribution</div><div class="metric ' + (contribution >= 0 ? "good" : "bad") + '">' + money(contribution) + '</div></div>' +
+      '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before product cost</div><div class="metric ' + (contribution >= 0 ? "good" : "bad") + '">' + money(contribution) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Visit-to-order rate</div><div class="metric">' + visitRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Lead conversion rate</div><div class="metric">' + leadRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Cost per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Revenue / campaign spend</div><div class="metric">' + (roas === null ? "—" : roas.toFixed(2) + "x") + '</div></div></div>' +
-      '<p class="small muted">Calculated from the figures entered. Attribution is not independently verified; do not count all store revenue as campaign-driven unless the analytics source supports it.</p>';
+      '<p class="small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
+      (integrity.warnings.length ? '<div class="notice error"><b>Measurement integrity warnings</b><ul>' + integrity.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="notice success">No basic count consistency issues detected. This does not verify the source data.</div>');
   }
 
   document.querySelector("#scorecard-start").value = new Date().toISOString().slice(0,10);
