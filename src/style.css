@@ -42,3 +42,22 @@
 .risk-factor p{margin:4px 0}
 .risk-comps{margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
 @media(max-width:560px){.risk-factors{grid-template-columns:1fr}.risk-heading{align-items:flex-start;flex-direction:column}}
+
+/* Market intelligence landing page */
+.benchmark-section,.intelligence-section{margin:34px 0}
+.benchmark-section>h2,.intelligence-section>h2{font-size:clamp(25px,4vw,36px);line-height:1.12;max-width:780px;margin:8px 0}
+.section-intro{max-width:760px;color:var(--muted);line-height:1.65}
+.benchmark-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.benchmark-grid .card{padding:22px}
+.benchmark-grid h3{margin:8px 0}
+.benchmark-grid p{color:var(--muted);line-height:1.6}
+.evidence-tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 9px;font-size:10px;color:var(--muted);font-weight:750;letter-spacing:.04em}
+.evidence-tag.verified{color:var(--accent);border-color:#365b56}
+.benchmark-note{border:1px solid #6b5835;background:#211d15;border-radius:12px;padding:14px 16px;color:#e8d8b8;font-size:13px;line-height:1.6}
+.intelligence-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.intelligence-step{border:1px solid var(--line);border-radius:12px;padding:16px;background:#111b25}
+.intelligence-step>b{font-size:12px;color:var(--accent);letter-spacing:.12em}
+.intelligence-step h3{font-size:16px;margin:8px 0}
+.intelligence-step p{font-size:12px;color:var(--muted);line-height:1.55;margin:0}
+@media(max-width:760px){.benchmark-grid{grid-template-columns:1fr}.intelligence-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.intelligence-steps{grid-template-columns:1fr}}
