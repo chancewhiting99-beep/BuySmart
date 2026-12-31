@@ -1,0 +1,8 @@
+{
+  "benchmark_version": "1.0.0",
+  "agent_id": "REPLACE_WITH_AGENT_ID",
+  "model_version": "RECORD_EXACT_MODEL",
+  "reviewer": "REVIEWER",
+  "evaluated_at": "ISO-8601 timestamp",
+  "cases": []
+}
