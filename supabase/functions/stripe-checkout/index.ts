@@ -15,7 +15,9 @@ Deno.serve(async (req: Request) => {
   const ur=await fetch(supa+"/auth/v1/user",{headers:{apikey:anon,authorization:auth}});
   if(!ur.ok) return json({error:"Invalid or expired session"},401);
   const user=await ur.json();
-  let body:any; try{body=await req.json()}catch{return json({error:"Invalid JSON"},400)}
+  const declaredLength=Number(req.headers.get("content-length")??"0"); if(declaredLength>4096)return json({error:"Request too large"},413);
+  const raw=await req.text(); if(new TextEncoder().encode(raw).length>4096)return json({error:"Request too large"},413);
+  let body:any; try{body=JSON.parse(raw)}catch{return json({error:"Invalid JSON"},400)}
   const plan=body.plan==="pro"?"pro":body.plan==="power"?"power":null;
   if(!plan) return json({error:"Choose pro or power"},400);
   const price=Deno.env.get(plan==="pro"?"STRIPE_PRICE_PRO":"STRIPE_PRICE_POWER");
