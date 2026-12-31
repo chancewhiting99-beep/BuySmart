@@ -46,3 +46,45 @@ Eight local filenames have timestamps that differ from the versions recorded as 
 ## Current safety rule
 
 No migration replay, timestamp renaming, destructive schema operation, or automated database push is authorized by this status report. The production database remains the live authority until a verified, reproducible source history has been assembled.
+
+## Follow-up audit — 2026-12-31
+
+A fresh read-only inspection of the connected production project and the repository confirms the mismatch is not just a stale file listing:
+
+- Production migration ledger: **30 applied versions**.
+- Tracked `supabase/migrations` directory on `main`: **16 SQL files**.
+- The repository's Git commit history for that directory contains 18 migration-file commits. It contains no tracked migration commits for the 14 missing versions listed above. The original SQL bodies therefore cannot currently be recovered from this repository's path history.
+- The eight timestamp mismatches remain unresolved. Descriptive filenames are not enough to rewrite the migration ledger.
+
+### What the live database currently confirms
+
+Read-only catalog inspection found that the live definitions for the agent queue lease/retry functions and the free-inventory trigger function correspond to the behavior in the tracked local SQL files. This is useful evidence about current behavior, but it does not establish the exact historical SQL bytes or justify renaming migration files.
+
+The live schemas for these four ecommerce-marketing foundation tables are present:
+
+| Table | Current observed purpose | Tenant/access model |
+|---|---|---|
+| `growth_assets` | Saved campaign assets and campaign brief fields | RLS by `auth.uid() = user_id`; authenticated CRUD |
+| `growth_campaign_metrics` | Campaign-period scorecard values and costs | RLS by owner; insert/update also verify the linked asset belongs to the same user |
+| `crm_contacts` | Private contact list and manual follow-up dates | RLS by `auth.uid() = user_id`; authenticated CRUD |
+| `website_inquiries` | Public contact form submissions | no anonymous table access; authenticated read/update/delete restricted to the BUY SMART owner; server function inserts |
+
+The CRM currently has **no consent or suppression data model**. Its follow-up date is only a reminder; it is not an automated marketing permission. A website inquiry is not marketing opt-in. Consent-aware journeys must not be enabled until purpose/channel-specific consent, source, timestamp, policy version, unsubscribe and suppression records exist and are tested.
+
+The public inquiry form currently inserts through the service-role Edge Function. Its production implementation still has a count-then-insert rate limit and trusts `x-forwarded-for`; this remains a separate hardening item. CORS origin checks are not authentication.
+
+### Current Supabase advisor findings
+
+The latest advisor response reported:
+- Leaked-password protection disabled in Supabase Auth (security warning).
+- Three owner-inquiry RLS initialization-plan warnings. A subsequent direct catalog query confirmed the deployed policies now wrap the JWT lookup in a scalar subquery; rerun advisors before treating those three warnings as resolved.
+
+### Safe next steps
+
+1. Preserve production as the authority while producing a complete, reviewed schema-and-security inventory.
+2. Recover missing historical SQL only from a trustworthy backup, artifact, or external Git source. If unrecoverable, label the reconstructed schema as a new baseline; never manufacture old migration contents.
+3. Reconcile the eight timestamp mismatches by reviewing the exact tracked SQL against live function/table/policy/trigger definitions and any available backups. Do not update migration history just because the current object appears similar.
+4. Add the consent/suppression model as a new, separately reviewed migration only after a reproducible baseline path exists.
+5. Test tenant isolation, consent enforcement, unsubscribe precedence, webhook idempotency and provider-disconnect behavior before any marketing send capability is activated.
+
+**No production DDL, data mutation, migration replay, or migration-history edit was performed during this audit.**
