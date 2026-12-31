@@ -48,3 +48,12 @@ The public homepage includes a free, no-sign-in purchase-ceiling calculator. It 
 ## Explainable deal risk score
 
 The private sourcing review displays a 100-point screening score with five visible components: profit/ROI fit (30), downside resilience under a 15% lower sale-price scenario (20), verified evidence quantity and price consistency (25), alignment of the user's expected sale price with the verified-sale median (15), and recency of the newest verified sale (10). The score is a transparent heuristic, not a probability of sale, expected return, or guarantee. With no verified sale evidence, the score is explicitly labeled UNVERIFIED and capped at 44. The review shows the verified sale median and range and flags thin, stale, widely dispersed or price-misaligned evidence.
+
+
+## AI agent runtime configuration
+
+The project includes two authenticated Supabase Edge Functions: `buy-smart-agent-hub` (agent catalog and deterministic workflows) and `buy-smart-agent-runtime` (OpenAI Responses API analysis). The runtime is intentionally analysis-only: it does not publish campaigns, spend money, make purchases, change billing, or send messages.
+
+To enable AI responses, add `OPENAI_API_KEY` as a Supabase Edge Function secret in the project dashboard. The runtime defaults to `OPENAI_MODEL=gpt-6-luna`; this can be overridden with an `OPENAI_MODEL` function secret. Never place the API key in Vite/Render frontend variables or commit it to Git. The OpenAI Platform API is separately usage-billed; configure an account budget/usage limits before enabling live requests. The runtime also enforces a per-user daily quota.
+
+The UI agent selector must match the seven runtime IDs: `deal-analyst`, `inventory-manager`, `sourcing-scout`, `pricing-analyst`, `market-researcher`, `billing-operator`, and `account-monitor`. Provider-dependent agents remain gated until their required credentials and entitlements exist.
