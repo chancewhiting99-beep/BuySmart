@@ -11,7 +11,7 @@ export function evaluateSourcingDecision(input, records = [], verificationEvents
   const fees = sale * fee;
   const fixedCosts = Number(input.purchaseCost) + Number(input.shippingCost) + Number(input.packagingCost) + Number(input.promotionCost) + Number(input.returnAllowance);
   const estimatedProfit = sale - fees - fixedCosts;
-  const roi = Number(input.purchaseCost) > 0 ? estimatedProfit / Number(input.purchaseCost) : 0;
+  const roi = Number(input.purchaseCost) > 0 ? estimatedProfit / Number(input.purchaseCost) * 100 : 0;
   const breakEven = (fixedCosts) / (1 - fee);
   const evidence = records.map(record => classifyComparableEvidence(record, verificationEvents));
   const verified = evidence.filter(item => item.category === "verified_completed_sale");
