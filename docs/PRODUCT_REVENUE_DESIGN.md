@@ -23,8 +23,8 @@ Keep the public quick check free and usable without an account. Let the free acc
 
 | Offer | Proposed scope | Price decision |
 |---|---|---|
-| Free | Public maximum-buy-price calculator and 15% downside scenario; basic account workspace to try the full decision loop | $0 |
-| Pro | The full recurring decision workflow: saved deals and inventory, evidence organization, sourcing review, marketplace scenario comparison, forecast-vs-reality history and exports once implemented | **Test $9.99/month** |
+| Free | Public maximum-buy-price calculator and 15% downside scenario; up to five active inventory items; mark an item sold to make room | $0 |
+| Pro | Unlimited active inventory and eligible marketplace research when provider credentials are configured; continue to receive the same transparent decision and outcome-learning workflow | **Test $9.99/month** |
 | Power | Do not sell yet. Consider only after multi-user workflows, higher-volume data capacity and provider costs are implemented and verified | Not priced |
 
 The $9.99 Pro amount is a **pricing hypothesis**, not an approved live Stripe price or a proven willingness-to-pay result. It is intentionally below the observed prices of several broader reseller platforms because BUY SMART does not currently have a verified eBay sold-comps feed, crosslisting, auto-delisting or a configured AI service. Do not advertise or charge for those capabilities.
@@ -63,8 +63,8 @@ Track each stage with privacy-respecting events and explicit consent where requi
 
 ## Required before accepting subscription payments
 
-- Implement and test server-enforced Free/Pro entitlements. A hidden or disabled front-end button is not a security boundary.
-- Decide and document exactly which existing features are Free and which are Pro; do not retroactively remove users' data.
+- Server-enforced Free/Pro entitlements are now in place for active inventory: Free accounts are limited to five active items; active/trialing Pro or Power accounts are not limited. Keepa remains separately entitlement- and credential-gated. The UI is not the security boundary; the database trigger is.
+- Before launch, decide whether to gate any further features. Do not retroactively remove users' data.
 - Configure Stripe test-mode products/prices and webhook secrets, then test successful checkout, renewal, failed payment, cancellation and entitlement changes.
 - Publish clear billing terms, cancellation instructions, privacy policy and support contact.
 - Only after owner approval, complete a separate live-mode payment launch.
