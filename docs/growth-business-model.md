@@ -18,7 +18,8 @@ Turn one product or offer into a coordinated customer-acquisition and follow-up 
 ## Current implementation status
 - Growth Studio creates campaign drafts from local playbooks with no paid AI API calls.
 - Drafts can be saved privately in Supabase under row-level security.
-- Campaign kits include positioning, landing page copy, three social posts, three emails, a seven-day calendar, follow-up blueprint and measurement checklist.
+- Campaign kits include positioning, landing page copy, three social posts, three emails, a digital-product or lead-magnet outline, a seven-day calendar, follow-up blueprint and measurement checklist.
+- A campaign scorecard records visits, leads, clicks, orders, gross revenue, refunds, discounts, fulfillment, platform fees and campaign spend, then calculates conversion rates and contribution. Until analytics integrations are connected, these figures are manually entered and must not be described as independently verified attribution.
 - The follow-up sequence is a blueprint only. No email, SMS, social post or ad is sent or published.
 - AI refinement is optional and remains gated behind provider credentials and an explicitly approved budget.
 - Existing inventory, profit calculation, sourcing evidence and AI agent features are retained as supporting tools.
