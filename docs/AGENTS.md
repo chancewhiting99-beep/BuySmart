@@ -37,7 +37,7 @@ The runtime performs analysis only. It does not create inventory records, initia
 
 1. Configure `OPENAI_API_KEY` as a Supabase Edge Function secret through the secure Supabase dashboard. Never commit or paste the key into source control or chat.
 2. Review API billing and set an appropriate usage limit before enabling calls; model usage can incur charges.
-3. Test each role with representative inputs and verify output quality.
+3. The runtime enforces a server-side limit of 10 successful agent calls per user per UTC day. Test each role with representative inputs and verify output quality.
 4. Marketplace research additionally requires Keepa credentials and an eligible subscription.
 5. Billing additionally requires Stripe secret, configured Pro/Power recurring price IDs, and webhook secret.
 6. Account monitoring is not a scheduled alert service until a scheduler, authenticated health-check action, and alert destination are configured and tested.
