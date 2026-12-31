@@ -16,5 +16,6 @@ test("authenticated app opens with Growth Studio as its primary workspace", asyn
   assert.match(source, /\[\["growth","Growth Studio"/);
   assert.match(source, /Ecommerce marketing workspace/);
   assert.match(source, /create reusable campaign assets/);
+  assert.doesNotMatch(source.slice(source.indexOf("const nav="), source.indexOf("const labels=")), /Marketing Agents|agents/);
   assert.doesNotMatch(source, /THE RESELLER PROFIT WORKSPACE|Private reseller decision workspace|YOUR SOURCING COMMAND CENTER/);
 });
