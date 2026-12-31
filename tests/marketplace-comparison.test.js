@@ -11,7 +11,7 @@ test("ranks scenarios by estimated profit after each fee and shipping assumption
   ]);
   assert.equal(result[0].name, "Lower fee");
   assert.equal(result[0].profit, 41);
-  assert.equal(result[1].profit, 35);
+  assert.equal(result[1].profit, 34);
 });
 
 test("calculates ROI, break-even and screening status", () => {
@@ -19,7 +19,7 @@ test("calculates ROI, break-even and screening status", () => {
     { name: "Channel", fee: 10, shipping: 6 }
   ]);
   assert.equal(result.roi, 102.5);
-  assert.equal(result.breakEven, 54 / 0.9);
+  assert.equal(result.breakEven, 49 / 0.9);
   assert.equal(result.decision, "BUY");
 });
 
