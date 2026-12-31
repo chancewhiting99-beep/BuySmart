@@ -24,7 +24,9 @@ Deno.serve(async(req:Request)=>{
  if(!check.ok)return reply({error:"Invalid or expired session"},401);
  const apiKey=Deno.env.get("OPENAI_API_KEY");if(!apiKey)return reply({error:"AI runtime is not configured. Add OPENAI_API_KEY as a Supabase Edge Function secret using the secure dashboard."},503);
 
- let body:any;try{body=await req.json()}catch{return reply({error:"Invalid JSON"},400)}
+ const declaredLength=Number(req.headers.get("content-length")??"0");if(declaredLength>20000)return reply({error:"Request too large"},413);
+ const raw=await req.text();if(new TextEncoder().encode(raw).length>20000)return reply({error:"Request too large"},413);
+ let body:any;try{body=JSON.parse(raw)}catch{return reply({error:"Invalid JSON"},400)}
  const id=String(body.agent_id??"");const task=typeof body.task==="string"?body.task.trim():"";
  if(!agents[id])return reply({error:"Unknown agent_id",available_agents:Object.keys(agents)},400);
  if(!task||task.length>6000)return reply({error:"task must be 1-6000 characters"},400);
