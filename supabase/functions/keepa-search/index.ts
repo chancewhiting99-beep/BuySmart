@@ -26,8 +26,12 @@ Deno.serve(async (req: Request) => {
   if (!entitlement || !["pro","power"].includes(entitlement.plan) || !["active","trialing"].includes(entitlement.status)) {
     return reply({ error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }, 402);
   }
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (declaredLength > 4096) return reply({ error: "Request too large" }, 413);
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 4096) return reply({ error: "Request too large" }, 413);
   let body: { query?: string };
-  try { body = await req.json(); } catch { return reply({ error: "Invalid JSON" }, 400); }
+  try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON" }, 400); }
   const term = String(body.query ?? "").trim().slice(0, 120);
   if (term.length < 2) return reply({ error: "Enter at least 2 characters" }, 400);
   const target = new URL("https://api.keepa.com/search");
