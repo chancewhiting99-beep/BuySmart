@@ -29,6 +29,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
 
   let currentPack = null;
   let saved = [];
+  const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
   const saveButton = document.querySelector("#save-growth");
