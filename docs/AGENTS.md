@@ -1,6 +1,6 @@
 # BUY SMART specialist agents
 
-The Supabase Edge Function `buy-smart-agent-runtime` is the shared authenticated AI runtime. It dispatches to seven distinct specialist instruction profiles using the OpenAI Responses API. Each request requires a valid Supabase user session and a server-side `OPENAI_API_KEY` secret. The optional `OPENAI_MODEL` setting defaults to `gpt-6-luna`.
+The Supabase Edge Function `buy-smart-agent-runtime` is the shared authenticated AI runtime. It dispatches to ten distinct specialist instruction profiles using the OpenAI Responses API. Each request requires a valid Supabase user session and a server-side `OPENAI_API_KEY` secret. The optional `OPENAI_MODEL` setting defaults to `gpt-6-luna`.
 
 ## Agent roster
 
