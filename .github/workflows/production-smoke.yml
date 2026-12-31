@@ -1,0 +1,31 @@
+name: BUY SMART production smoke checks
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 13 * * *"
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production website
+        run: |
+          code="$(curl --silent --show-error --location --retry 3 --retry-delay 5 --output /dev/null --write-out '%{http_code}' https://buy-smart-s6np.onrender.com/)"
+          echo "Production website HTTP $code"
+          test "$code" = "200"
+
+      - name: Check authenticated Edge Function gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://tunexspwrroyssgdwaqs.supabase.co/functions/v1"
+          for fn in calculate-deal buy-smart-agent-hub buy-smart-agent-runtime keepa-search stripe-checkout; do
+            code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$base/$fn" --header 'content-type: application/json' --data '{}')"
+            echo "$fn unauthenticated HTTP $code"
+            if [[ "$code" != "401" && "$code" != "403" ]]; then
+              echo "Unexpected auth-gate response from $fn"
+              exit 1
+            fi
+          done
