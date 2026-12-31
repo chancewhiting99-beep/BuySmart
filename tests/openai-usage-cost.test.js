@@ -9,7 +9,7 @@ test("prices gpt-6-luna default tier using uncached, cached, and output rates", 
     output_tokens: 1000
   });
   assert.equal(result.cachedInputTokens, 2000);
-  assert.equal(result.providerCostUsd, 0.0000016);
+  assert.equal(result.providerCostUsd, 0.00132);
   assert.match(result.pricingBasis, /gpt-6-luna/);
 });
 
