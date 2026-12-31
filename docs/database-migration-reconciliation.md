@@ -69,15 +69,17 @@ The live schemas for these four ecommerce-marketing foundation tables are presen
 | `crm_contacts` | Private contact list and manual follow-up dates | RLS by `auth.uid() = user_id`; authenticated CRUD |
 | `website_inquiries` | Public contact form submissions | no anonymous table access; authenticated read/update/delete restricted to the BUY SMART owner; server function inserts |
 
-The CRM currently has **no consent or suppression data model**. Its follow-up date is only a reminder; it is not an automated marketing permission. A website inquiry is not marketing opt-in. Consent-aware journeys must not be enabled until purpose/channel-specific consent, source, timestamp, policy version, unsubscribe and suppression records exist and are tested.
+The CRM currently has **no consent or suppression data model**. Its follow-up date is only a reminder; it is not an automated marketing permission. A website inquiry is not marketing opt-in. The proposed data model, send-time eligibility rules, failure-closed behavior and acceptance tests are specified in [consent and customer journeys](./consent-and-customer-journeys-spec.md). Consent-aware journeys must not be enabled until that design is implemented and tested.
 
 The public inquiry form currently inserts through the service-role Edge Function. Its production implementation still has a count-then-insert rate limit and trusts `x-forwarded-for`; this remains a separate hardening item. CORS origin checks are not authentication.
 
 ### Current Supabase advisor findings
 
-The latest advisor response reported:
-- Leaked-password protection disabled in Supabase Auth (security warning).
-- Three owner-inquiry RLS initialization-plan warnings. A subsequent direct catalog query confirmed the deployed policies now wrap the JWT lookup in a scalar subquery; rerun advisors before treating those three warnings as resolved.
+The direct advisor response currently reports:
+- **Warning:** leaked-password protection is disabled in Supabase Auth. Enable it in the Supabase Auth security settings after reviewing the project-wide sign-up impact.
+- **Informational:** RLS is enabled with no policies on `agent_work_items` and `agent_worker_heartbeats`. The tables have no `anon` or `authenticated` table grants and are intended for service-role worker access only; retain this isolation and verify grants whenever the worker design changes.
+
+The general issue feed also returned three inquiry-policy initialization-plan warnings, but direct catalog inspection shows all three deployed policies use a scalar `select auth.jwt()` lookup, and the direct advisor output did not repeat those warnings. Treat them as stale/inconsistent issue-feed results, not as a confirmed current defect.
 
 ### Safe next steps
 
