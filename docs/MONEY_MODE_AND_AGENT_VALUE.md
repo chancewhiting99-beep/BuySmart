@@ -48,7 +48,7 @@ Source: BLS May 2025 OEWS national wage table: https://www.bls.gov/news.release/
 | Content Creator | Produce reusable assets that drive qualified conversion | Published asset IDs, attribution window, actual leads and collected conversions |
 | Growth Analyst | Find measurable funnel improvements and contribution margin | Baseline/control, experiment assignment, sample size, attribution and net costs |
 
-No agent earns credit for a recommendation alone. Credit is attached to an outcome with a traceable evidence record. For shared outcomes, assign one primary owner and disclose supporting agents; never claim the same dollar multiple times.
+No agent earns credit for a recommendation alone. Money Mode accepts evidence-backed outcome claims tied to an agent and optionally a specific run. Claims remain UNVERIFIED and are excluded from verified totals until independently reviewed or matched to a trusted provider event. For shared outcomes, assign one primary owner and disclose supporting agents; never claim the same dollar multiple times.
 
 ## Mastery standard
 
