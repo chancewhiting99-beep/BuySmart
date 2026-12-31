@@ -1,8 +1,9 @@
-import { buildGrowthPack, formatGrowthPack } from "./growth-studio.js";
+import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
   panel.innerHTML = '<div class="grid">' +
+    '<div class="card span-12"><h3>Margin-safe promotion planner</h3><p class="small muted">Calculate the maximum discount your product can support after product cost, channel fees, shipping and other variable costs—while protecting your target contribution.</p><div class="fields"><div class="field"><label>Selling price ($)</label><input id="margin-price" type="number" min="0.01" step=".01" value="100"></div><div class="field"><label>Product cost ($)</label><input id="margin-cogs" type="number" min="0" step=".01" value="35"></div><div class="field"><label>Marketplace / payment fee (%)</label><input id="margin-fee" type="number" min="0" max="99.9" step=".1" value="13"></div><div class="field"><label>Shipping and fulfillment ($)</label><input id="margin-shipping" type="number" min="0" step=".01" value="8"></div><div class="field"><label>Other variable costs / returns allowance ($)</label><input id="margin-other" type="number" min="0" step=".01" value="2"></div><div class="field"><label>Minimum contribution wanted ($)</label><input id="margin-target" type="number" min="0" step=".01" value="20"></div><div class="field"><label>Planned discount (%)</label><input id="margin-planned" type="number" min="0" max="100" step=".5" value="10"></div></div><div class="actions"><button class="primary" id="margin-calc">Check my promotion</button></div><div id="margin-result" class="notice">Enter your costs and check whether the planned promotion protects your target.</div></div>' +
     '<div class="card span-8"><h3>Build a complete growth campaign kit</h3>' +
     '<p class="small muted">Turn one offer into a landing-page draft, social posts, a three-email sequence, a seven-day campaign plan, a follow-up automation blueprint and a measurement checklist. The starter generator runs locally with no paid AI API calls.</p>' +
     '<div class="fields">' +
@@ -29,6 +30,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
 
   let currentPack = null;
   let saved = [];
+  let currentGuardrail = null;
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
@@ -38,6 +40,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     output.innerHTML = '<div class="growth-output card"><h3>Campaign kit preview</h3>' +
       '<div class="notice success">Draft generated. Replace placeholders and review before publishing.</div>' +
       '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p>' +
+      (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Based on owner-entered costs and channel fee assumptions.</p></div>' : '') +
       '<h4>Landing page</h4><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><ul>' +
       pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<h4>Social drafts</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + '</b><p>' + esc(x.copy) + '</p></div>').join("") +
@@ -50,6 +53,33 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     saveButton.disabled = false;
   }
 
+  document.querySelector("#margin-calc").onclick = () => {
+    try {
+      const number = id => Number(document.querySelector("#" + id).value);
+      currentGuardrail = calculatePromoGuardrail({
+        price:number("margin-price"),
+        costOfGoods:number("margin-cogs"),
+        feeRate:number("margin-fee")/100,
+        shipping:number("margin-shipping"),
+        otherCosts:number("margin-other"),
+        targetContribution:number("margin-target"),
+        plannedDiscountRate:number("margin-planned")
+      });
+      const g = currentGuardrail;
+      const result = document.querySelector("#margin-result");
+      result.className = "notice " + (g.safe ? "success" : "error");
+      result.innerHTML = "<b>" + (g.safe ? "Planned promotion is within your target." : "Planned promotion misses your target.") + "</b><br>" +
+        "Maximum safe discount: <b>" + money(g.maxDiscountAmount) + " (" + g.maxDiscountPercent.toFixed(1) + "%)</b><br>" +
+        "Contribution at planned discount: <b>" + money(g.plannedContribution) + "</b> · Target: " + money(g.targetContribution) +
+        (g.canMeetTargetAtFullPrice ? "" : "<br>Your target is not met even at full price. Revisit price or costs.");
+    } catch (error) {
+      currentGuardrail = null;
+      const result = document.querySelector("#margin-result");
+      result.className = "notice error";
+      result.textContent = error.message;
+    }
+  };
+
   document.querySelector("#generate-growth").onclick = () => {
     const input = {
       business: document.querySelector("#growth-business").value,
@@ -59,7 +89,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       offer: document.querySelector("#growth-offer").value,
       proof: document.querySelector("#growth-proof").value,
       cta: document.querySelector("#growth-cta").value,
-      channel: document.querySelector("#growth-channel").value
+      channel: document.querySelector("#growth-channel").value,
+      promoGuardrail: currentGuardrail
     };
     if ([input.business, input.product, input.audience, input.problem, input.offer].some(x => !String(x).trim())) {
       notice("Complete the business, product, customer, problem and offer fields first.", "error");
