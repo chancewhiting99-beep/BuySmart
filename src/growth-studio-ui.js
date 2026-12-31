@@ -1,5 +1,6 @@
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
+import { recommendNextExperiment } from "./campaign-experiment.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
@@ -238,7 +239,14 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Cost per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Revenue / campaign spend</div><div class="metric">' + (roas === null ? "—" : roas.toFixed(2) + "x") + '</div></div></div>' +
-      '<p class="small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
+      (() => {
+        const next = recommendNextExperiment(m);
+        const experiment = next.experiment;
+        return '<div class="card span-12"><div class="eyebrow">NEXT BEST EXPERIMENT · ' + esc(next.status.replaceAll("_", " ")) + '</div><h3>' + esc(next.recommendation) + '</h3><p class="small muted">' + esc(next.evidence) + '</p>' +
+          (experiment ? '<p><b>Focus:</b> ' + esc(experiment.focus) + '</p><p><b>Hypothesis:</b> ' + esc(experiment.hypothesis) + '</p><p><b>Smallest test:</b> ' + esc(experiment.change) + '</p><p><b>Primary metric:</b> ' + esc(experiment.primaryMetric) + '</p><p><b>Guardrail:</b> ' + esc(experiment.guardrail) + '</p><p><b>Minimum observation:</b> ' + esc(experiment.minimumWindow) + '</p><p><b>Stop condition:</b> ' + esc(experiment.stopCondition) + '</p>' : '') +
+          '<p class="small muted">This is a rule-based suggestion from manually entered counts, not live customer intelligence, causal proof or an instruction to change a live campaign.</p></div>';
+      })() +
+      '<p class=""small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
       (integrity.warnings.length ? '<div class="notice error"><b>Measurement integrity warnings</b><ul>' + integrity.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="notice success">No basic count consistency issues detected. This does not verify the source data.</div>');
   }
 
