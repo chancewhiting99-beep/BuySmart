@@ -48,8 +48,8 @@ Do not switch to live mode or accept real payments until the owner explicitly ap
 ## Safe activation order
 
 1. Configure OpenAI key only if the owner approves metered API usage. Start with low-volume manual tests; the runtime enforces a 10-call-per-user-per-UTC-day limit.
-2. Configure Keepa only after confirming the current provider plan and token costs. Search is restricted to active Pro/Power entitlements.
-3. Configure Stripe test-mode keys, recurring test prices, and webhook signing secret.
+2. Configure Keepa only after confirming the current provider plan and token costs. Search is restricted to active Pro entitlements.
+3. Configure Stripe test-mode keys, the single Pro recurring test price, and webhook signing secret.
 4. Run an authenticated test using an owner-controlled test account. Verify checkout session creation, signed webhook delivery, idempotent entitlement sync, and cancellation.
 5. Verify logs and account entitlements. Only then consider a separately authorized live-mode launch.
 
