@@ -6,7 +6,7 @@ BUY SMART is a growth-operations studio for independent ecommerce sellers and di
 
 ## Growth Studio
 
-The authenticated Growth Studio generates a positioning statement, landing-page copy, three social drafts, a three-email sequence, a digital-product or lead-magnet outline, a seven-day campaign plan, a follow-up automation blueprint, and a measurement checklist. Campaign kits can be copied or saved privately in `public.growth_assets`.
+The authenticated Growth Studio includes a Margin-Safe Promotion Planner that calculates the maximum discount after product cost, channel fees, shipping, other variable costs and a target contribution. It also generates a positioning statement, landing-page copy, three social drafts, a three-email sequence, a digital-product or lead-magnet outline, a seven-day campaign plan, a follow-up automation blueprint, and a measurement checklist. Campaign kits can be copied or saved privately in `public.growth_assets`.
 
 The Growth Scorecard records manually entered campaign-period visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment costs, platform fees, and marketing spend. It calculates conversion rates and contribution. Until store and analytics connectors are configured, these figures are user-entered and must not be represented as independently verified attribution.
 
