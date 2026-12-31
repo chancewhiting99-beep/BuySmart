@@ -10,3 +10,22 @@
 .brand-name{font-size:19px;font-weight:850;letter-spacing:.13em}.marketing-hero h1{font-size:clamp(38px,7vw,66px);line-height:1.08;max-width:760px;margin:9px 0;letter-spacing:-.055em}
 
 .scenario-inputs{min-width:560px}.scenario-inputs input{width:100%;min-width:90px;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0c1620;color:var(--text)}.good{color:var(--accent)}.bad{color:var(--red)}#marketplace-comparison{margin-top:14px}#marketplace-comparison table{min-width:700px}
+
+/* Above-the-fold buyer value and live purchase-ceiling check */
+.marketing-hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);align-items:center;gap:30px;padding:38px 0 34px}
+.marketing-hero h1{font-size:clamp(38px,5.2vw,60px);line-height:1.04;max-width:700px;margin:12px 0;letter-spacing:-.055em}
+.marketing-hero h1 span{color:var(--accent)}
+.marketing-hero .hero-copy>p:not(.small){font-size:17px;line-height:1.6;max-width:620px;color:var(--muted)}
+.quick-check{padding:22px;border-color:#365b56;box-shadow:0 18px 55px #0005}
+.quick-check h2{font-size:21px;margin:7px 0}
+.quick-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.quick-fields .field label{font-size:11px}
+.quick-fields input{padding:9px;font-size:14px}
+.ceiling-results{display:grid;grid-template-columns:1.2fr .8fr;gap:10px;margin-top:15px;padding:14px;border-radius:11px;background:#0b151d;border:1px solid var(--line)}
+.ceiling-value{font-size:clamp(25px,3vw,36px);font-weight:900;color:var(--accent);letter-spacing:-.04em}
+.downside{border-left:1px solid var(--line);padding-left:12px}
+.downside strong{display:block;font-size:20px;color:var(--amber);margin-top:7px}
+.block-button{width:100%;margin-top:12px}
+.marketing-value>h2{font-size:clamp(25px,4vw,36px);line-height:1.12;max-width:780px;margin:8px 0 18px;letter-spacing:-.035em}
+@media(max-width:820px){.marketing-hero{grid-template-columns:1fr;gap:18px;padding:24px 0}.quick-check{max-width:600px}.marketing-hero h1{font-size:clamp(38px,9vw,54px)}}
+@media(max-width:430px){.quick-fields{grid-template-columns:1fr 1fr}.quick-check{padding:16px}.ceiling-results{grid-template-columns:1fr}.downside{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}}
