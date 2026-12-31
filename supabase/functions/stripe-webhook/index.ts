@@ -14,7 +14,9 @@ Deno.serve(async(req:Request)=>{
  const secret=Deno.env.get("STRIPE_WEBHOOK_SECRET"), stripe=Deno.env.get("STRIPE_SECRET_KEY"), supa=Deno.env.get("SUPABASE_URL"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  const proPrice=Deno.env.get("STRIPE_PRICE_PRO"), powerPrice=Deno.env.get("STRIPE_PRICE_POWER");
  if(!secret||!stripe||!supa||!service||!proPrice||!powerPrice)return new Response("Webhook not configured",{status:503});
- const raw=await req.text(); const sig=req.headers.get("stripe-signature")??"";
+ const declaredLength=Number(req.headers.get("content-length")??"0"); if(declaredLength>1048576)return new Response("Request too large",{status:413});
+ const raw=await req.text(); if(new TextEncoder().encode(raw).length>1048576)return new Response("Request too large",{status:413});
+ const sig=req.headers.get("stripe-signature")??"";
  if(!await valid(raw,sig,secret))return new Response("Invalid signature",{status:400});
  let event:any; try{event=JSON.parse(raw)}catch{return new Response("Invalid event JSON",{status:400})}
  if(!event?.id||!event?.type||!event?.data?.object)return new Response("Malformed event",{status:400});
