@@ -31,7 +31,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<h4>Landing page</h4><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><ul>' +
       pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<h4>Social drafts</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + '</b><p>' + esc(x.copy) + '</p></div>').join("") +
-      '<h4>Email sequence</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.subject) + '</b><p>' + esc(x.body).replaceAll("\\n", "<br>") + '</p></div>').join("") +
+      '<h4>Email sequence</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.subject) + '</b><p>' + esc(x.body).replaceAll("\n", "<br>") + '</p></div>').join("") +
       '<h4>Seven-day campaign plan</h4><ul>' + pack.calendar.map(x => '<li><b>' + esc(x.day) + ' · ' + esc(x.theme) + ':</b> ' + esc(x.brief) + '</li>').join("") + '</ul>' +
       '<h4>Follow-up automation blueprint</h4><ol>' + pack.automation.map(x => '<li><b>' + esc(x.wait) + ':</b> ' + esc(x.trigger) + ' — ' + esc(x.step) + '</li>').join("") + '</ol>' +
       '<h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
