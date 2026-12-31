@@ -13,7 +13,7 @@ This guide is for the account owner configuring provider credentials. Do not put
 
 ## Where to configure Edge Function secrets
 
-In the Supabase Dashboard, open project `tunexspwrroyssgdwaqs`, then **Edge Functions → Secrets** (or **Project Settings → Edge Functions → Secrets**, depending on the Dashboard layout). Add the values there. Do not add these to Render's public frontend environment or commit them to GitHub.
+Open the project's [Supabase Edge Function Secrets page](https://supabase.com/dashboard/project/tunexspwrroyssgdwaqs/functions/secrets). Add the values there and click Save. Supabase's official guide confirms that production Edge Function secrets are set in the Dashboard or with the Supabase CLI. Do not add them to Render's public frontend environment or commit them to GitHub.
 
 ### Required secrets by feature
 
