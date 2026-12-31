@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGrowthPack, formatGrowthPack } from "../src/growth-studio.js";
+import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "../src/growth-studio.js";
 
 const sample = {
   business: "Northstar Goods",
@@ -42,4 +42,40 @@ test("formats the campaign kit for export", () => {
   assert.match(formatted, /Automation blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft assets only/);
+});
+
+test("calculates the maximum discount while protecting target contribution", () => {
+  const result = calculatePromoGuardrail({
+    price: 100, costOfGoods: 35, feeRate: 0.13, shipping: 8,
+    otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
+  });
+  assert.ok(Math.abs(result.maxDiscountAmount - 25.2873563218) < 0.001);
+  assert.ok(Math.abs(result.plannedContribution - 33.3) < 0.001);
+  assert.equal(result.safe, true);
+});
+
+test("flags a planned discount that falls below target contribution", () => {
+  const result = calculatePromoGuardrail({
+    price: 100, costOfGoods: 35, feeRate: 0.13, shipping: 8,
+    otherCosts: 2, targetContribution: 20, plannedDiscountRate: 30
+  });
+  assert.equal(result.safe, false);
+  assert.ok(result.plannedContribution < result.targetContribution);
+});
+
+test("flags offers that miss target contribution even at full price", () => {
+  const result = calculatePromoGuardrail({
+    price: 100, costOfGoods: 55, feeRate: 0.13, shipping: 8,
+    otherCosts: 2, targetContribution: 50, plannedDiscountRate: 0
+  });
+  assert.equal(result.canMeetTargetAtFullPrice, false);
+  assert.equal(result.safe, false);
+  assert.equal(result.maxDiscountAmount, 0);
+});
+
+test("rejects invalid promotion assumptions", () => {
+  assert.throws(() => calculatePromoGuardrail({
+    price: 100, costOfGoods: 35, feeRate: 1, shipping: 8,
+    otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
+  }), /fee below 100%/);
 });
