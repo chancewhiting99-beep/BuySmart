@@ -1,0 +1,90 @@
+const nonblank = value => typeof value === "string" && value.trim().length > 0;
+
+export function assessGrowthReadiness(input = {}) {
+  const blockers = [];
+  const warnings = [];
+  const strengths = [];
+  const required = [
+    ["business", "Business or brand identity is missing."],
+    ["product", "The product or offer being marketed is not defined."],
+    ["audience", "The intended customer is not specific enough to evaluate."],
+    ["problem", "The customer problem is not described."],
+    ["offer", "The promised value or offer is not defined."]
+  ];
+  for (const [key, message] of required) {
+    if (nonblank(input[key])) strengths.push(message.replace(" is missing.", " is defined.").replace(" is not defined.", " is defined."));
+    else blockers.push(message);
+  }
+  if (nonblank(input.proof)) strengths.push("Real proof or a differentiator has been supplied.");
+  else warnings.push("No customer proof or product evidence supplied. Avoid unsupported claims.");
+  if (nonblank(input.cta)) strengths.push("A call to action is defined.");
+  else blockers.push("The next action for the customer is missing.");
+  if (input.economicsKnown) strengths.push("Promotion economics have been checked against owner-entered assumptions.");
+  else warnings.push("Unit economics have not been checked. Product cost, fulfillment, fees and target contribution may change the decision.");
+  if (input.tracking === "verified") strengths.push("Tracking events are reported as tested and verified by the owner.");
+  else if (input.tracking === "planned") warnings.push("A tracking plan exists, but event collection has not been verified.");
+  else warnings.push("Tracking readiness is unknown. You may not be able to measure the campaign outcome.");
+  const total = required.length + 3;
+  const score = Math.round(strengths.length / total * 100);
+  return {
+    score,
+    headline: blockers.length ? "Readiness gaps need attention" : warnings.length ? "Promising foundation, with unknowns" : "Core readiness checks passed",
+    summary: strengths.length + " of " + total + " readiness signals are present. This is a checklist score, not a prediction of sales.",
+    blockers, warnings, strengths
+  };
+}
+
+export function preflightCampaign(input = {}) {
+  const blockers = [];
+  const warnings = [];
+  const strengths = [];
+  for (const [key, label] of [["business","Business"],["product","Product / offer"],["audience","Audience"],["problem","Customer problem"],["offer","Offer value"],["cta","Call to action"]]) {
+    if (nonblank(input[key])) strengths.push(label + " is defined.");
+    else blockers.push(label + " is missing.");
+  }
+  let destinationValid = false;
+  if (nonblank(input.destination)) {
+    try {
+      const url = new URL(input.destination);
+      destinationValid = url.protocol === "https:" && Boolean(url.hostname);
+    } catch {}
+  }
+  if (destinationValid) strengths.push("HTTPS campaign destination is provided.");
+  else blockers.push("Provide a valid HTTPS destination URL and verify it opens the intended page.");
+  if (input.tracking === "verified") strengths.push("Tracking is marked verified.");
+  else if (input.tracking === "planned") warnings.push("Tracking is planned but not verified. Test events before launch.");
+  else blockers.push("Tracking status is unknown. Define and test the campaign measurement plan.");
+  if (input.channel === "email" || input.channel === "sms") {
+    if (input.consent === "verified") strengths.push("Channel- and purpose-specific consent is marked verified.");
+    else blockers.push("Email/SMS audience consent is not verified. Do not send marketing messages.");
+  }
+  if (!input.economicsKnown) warnings.push("Promotion economics have not been checked; confirm contribution and allowable acquisition cost.");
+  if (!nonblank(input.proof)) warnings.push("No real proof was supplied. Remove claims that cannot be substantiated.");
+  return {
+    ready: blockers.length === 0,
+    headline: blockers.length ? "Do not launch yet" : warnings.length ? "Preflight passed with warnings" : "Preflight checks passed",
+    summary: blockers.length + " blocking issues and " + warnings.length + " warnings found. This is a preparation check, not a legal review or guarantee of campaign performance.",
+    blockers, warnings, strengths
+  };
+}
+
+export function inspectCampaignMetrics(metrics = {}) {
+  const warnings = [];
+  const countKeys = ["landing_visits","leads","clicks","orders"];
+  for (const key of countKeys) {
+    if (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0 || !Number.isInteger(Number(metrics[key]))) {
+      warnings.push(key.replaceAll("_"," ") + " must be a non-negative whole number.");
+    }
+  }
+  const visits = Number(metrics.landing_visits) || 0;
+  for (const [key,label] of [["leads","Leads"],["clicks","Clicks"],["orders","Orders"]]) {
+    if (Number(metrics[key]) > visits && visits >= 0) warnings.push(label + " exceed landing visits. Check event definitions, reporting periods and duplicate tracking.");
+  }
+  for (const key of ["gross_revenue","refunds","discounts","fulfillment_cost","platform_fees","marketing_spend"]) {
+    if (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0) warnings.push(key.replaceAll("_"," ") + " must be a non-negative amount.");
+  }
+  if (visits === 0 && (Number(metrics.leads) > 0 || Number(metrics.clicks) > 0 || Number(metrics.orders) > 0)) {
+    warnings.push("Activity exists with zero recorded visits. The traffic denominator may be missing or events may use different scopes.");
+  }
+  return { warnings };
+}
