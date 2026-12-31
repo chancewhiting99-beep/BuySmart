@@ -4,7 +4,7 @@
 
 Money Mode is the operating and measurement layer that connects specialist work to verified business outcomes. It is not a promise of income and it does not turn AI activity, views, clicks, draft campaigns or estimated deals into cash.
 
-The first implementation is a measurement standard and deterministic calculation module. A customer-facing dashboard and automated event capture are separate implementation work; do not imply they are live until shipped and tested.
+The first implementation includes a production Money Mode view, a deterministic economic-value calculator, and a server-written AI activity ledger. The ledger records agent, status, model, provider response ID, token usage and latency without storing task or response text. Provider cost remains null until verified model-specific pricing is configured.
 
 ## The three value ledgers
 
