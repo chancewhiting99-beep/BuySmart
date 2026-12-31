@@ -10,7 +10,7 @@ const expected = [
 ];
 
 test("all ten specialist profiles are registered", () => {
-  for (const id of expected) assert.match(runtime, new RegExp('"'+id+'"\\s*:\\s*\\{name:'));
+  for (const id of expected) assert.match(runtime, new RegExp('"'+id+'"\\s*:\\s*\\{\\s*name\\s*:'));
 });
 
 test("marketing profiles cannot claim publishing, spending, or customer contact", () => {
