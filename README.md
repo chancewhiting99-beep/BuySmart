@@ -2,20 +2,32 @@
 
 **Know your numbers before you buy.**
 
-BUY SMART is a reseller sourcing and profitability decision tool. The frontend is a Vite static site backed by Supabase Edge Functions, Auth, and Postgres.
+BUY SMART is a reseller sourcing and profitability decision tool. The frontend is a Vite static site backed by Supabase Auth, Edge Functions, and Postgres.
 
 ## Local development
 
-1. Copy `.env.example` to `.env` and set the Supabase project URL and publishable key.
+1. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. Run `npm install`.
 3. Run `npm run dev`.
 4. Run `npm run build` to create `dist/`.
+
+## Supabase Auth setup
+
+Email/password sign-in and account creation use the existing Supabase project. The app validates JWT claims with `auth.getClaims()`, confirms the user with `auth.getUser()`, and keeps the workspace behind a client-side route guard (`#/app`; unauthenticated users are redirected to `#/login`). Supabase sessions persist and refresh automatically.
+
+In Supabase Dashboard → Authentication → URL Configuration:
+
+- Set the Site URL to the production app origin: `https://buy-smart-s6np.onrender.com`.
+- Add `https://buy-smart-s6np.onrender.com` to Redirect URLs.
+- Add `http://localhost:5173` for local Vite development.
+
+In Authentication → Sign In / Providers, keep Email enabled. Keep email confirmation enabled for production and ensure the project's email delivery/SMTP configuration can deliver confirmation messages.
 
 ## Render static-site settings
 
 - Build command: `npm install && npm run build`
 - Publish directory: `dist`
-- Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 Never put service-role keys, Stripe secrets, Keepa keys, or OpenAI API keys in frontend environment variables or this repository. Those belong in backend secret storage.
 
