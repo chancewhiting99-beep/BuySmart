@@ -17,6 +17,8 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run build
+      - name: Verify deployed public function source is tracked
+        run: test -s supabase/functions/submit-website-inquiry/index.ts
       - name: Check production website
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
