@@ -97,9 +97,13 @@ A feature is production-ready only when:
 5. The production deployment is identified by commit and independently checked.
 6. The UI clearly distinguishes live-connected, manual, estimated and unavailable data.
 
-## Current blockers
+## Current blockers and newly discovered risks
 
-- Production Render is still configured to deploy `main`, which has not yet received the corrected ecommerce product branch.
-- The connected Supabase project reports 30 applied migration records, while the repository contains 16 migration files; 14 applied entries are missing and eight local timestamps differ. See [database migration reconciliation](./database-migration-reconciliation.md) and the [consent and customer-journeys specification](./consent-and-customer-journeys-spec.md).
-- The public inquiry function has a non-atomic count-then-insert rate limit and trusts `x-forwarded-for`; it must be hardened before being called production-grade.
+- The ecommerce-positioned shell and navigation changes are already merged to `main`; the previous statement that the corrected branch had not reached `main` was stale and is withdrawn.
+- Production database migration history remains unreconciled: 30 applied entries versus 16 tracked migration files, including 14 missing historical files and eight timestamp mismatches. See [database migration reconciliation](./database-migration-reconciliation.md).
+- **Legacy reseller tables remain API-accessible to authenticated users** even though their screens are no longer in primary navigation. Tables include `inventory_items`, `marketplace_listings`, `marketplace_search_audit` and `sourcing_opportunities`; RLS and owner policies exist, but navigation hiding is not API decommissioning. Before revoking access or dropping data, inventory dependencies, retention obligations and user impact; then retire intentionally in a reviewed migration.
+- Current Supabase security advisor findings include leaked-password protection disabled and two service-only worker tables with RLS but no policies. The latter is consistent with their current lack of anon/authenticated grants; do not add broad policies to silence the lint.
+- Current performance advisor reports three `website_inquiries` owner policies that may re-evaluate auth expressions per row and one unindexed foreign key on `agent_outcomes`. Review exact live policy definitions and query patterns before changing them.
+- The public inquiry function still has a non-atomic count-then-insert rate limit and trusts `x-forwarded-for`; harden only after verifying the trusted proxy contract.
 - A controlled valid inquiry-to-owner-inbox end-to-end test has not yet been completed.
+- The CRM hardcodes the owner email for rendering the private inquiry inbox, while database inquiry policies also use an owner-email rule. This is an owner-only special case, not a scalable tenant permission model; future team access needs an explicit role/permission model.
