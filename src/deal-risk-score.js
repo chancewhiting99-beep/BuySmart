@@ -16,14 +16,14 @@ export function calculateDealRiskScore(input, verifiedEvidence, now = Date.now()
   const downsideProfit = Number(input.downsideProfit);
   const financialProfitFit = targetProfit > 0 ? clamp(profit / targetProfit, 0, 1) : (profit > 0 ? 1 : 0);
   const financialRoiFit = targetRoi > 0 ? clamp(roi / targetRoi, 0, 1) : (roi > 0 ? 1 : 0);
-  const financial = 35 * (financialProfitFit * .6 + financialRoiFit * .4);
-  const downside = 25 * (targetProfit > 0 ? clamp(downsideProfit / targetProfit, 0, 1) : (downsideProfit > 0 ? 1 : 0));
+  const financial = 30 * (financialProfitFit * .6 + financialRoiFit * .4);
+  const downside = 20 * (targetProfit > 0 ? clamp(downsideProfit / targetProfit, 0, 1) : (downsideProfit > 0 ? 1 : 0));
   const medianPrice = count ? median(prices) : null;
   const minPrice = count ? Math.min(...prices) : null;
   const maxPrice = count ? Math.max(...prices) : null;
   const spreadRatio = count && medianPrice ? (maxPrice - minPrice) / medianPrice : null;
-  const countScore = Math.min(count / 3, 1) * 15;
-  const consistencyScore = count >= 2 ? 15 * (1 - clamp(spreadRatio, 0, 1)) : count === 1 ? 4 : 0;
+  const countScore = Math.min(count / 3, 1) * 12.5;
+  const consistencyScore = count >= 2 ? 12.5 * (1 - clamp(spreadRatio, 0, 1)) : count === 1 ? 3.5 : 0;
   const evidence = countScore + consistencyScore;
   const deviation = count && medianPrice ? Math.abs(Number(input.expectedSalePrice) - medianPrice) / medianPrice : null;
   const priceAlignment = count ? 15 * (1 - clamp(deviation / .5, 0, 1)) : 0;
@@ -34,9 +34,9 @@ export function calculateDealRiskScore(input, verifiedEvidence, now = Date.now()
   const score = count ? Math.round(clamp(rawScore, 0, 100)) : Math.min(44, Math.round(financial + downside));
   const level = count === 0 ? "UNVERIFIED" : score >= 80 ? "LOWER RISK" : score >= 60 ? "MODERATE RISK" : score >= 40 ? "HIGHER RISK" : "VERY HIGH RISK";
   const factors = [
-    { name: "Profit and ROI fit", score: round(financial), outOf: 35, detail: "How closely the entered deal meets your profit and ROI targets." },
-    { name: "Downside resilience", score: round(downside), outOf: 25, detail: "Whether the deal still meets your profit target after a 15% sale-price decline." },
-    { name: "Verified evidence", score: round(evidence), outOf: 30, detail: count + " verified sales; consistency is based on their observed price range." },
+    { name: "Profit and ROI fit", score: round(financial), outOf: 30, detail: "How closely the entered deal meets your profit and ROI targets." },
+    { name: "Downside resilience", score: round(downside), outOf: 20, detail: "Whether the deal still meets your profit target after a 15% sale-price decline." },
+    { name: "Verified evidence", score: round(evidence), outOf: 25, detail: count + " verified sales; consistency is based on their observed price range." },
     { name: "Expected-price alignment", score: round(priceAlignment), outOf: 15, detail: count ? "Your entered sale price compared with the verified-sale median." : "No verified median is available." },
     { name: "Evidence recency", score: round(recency), outOf: 10, detail: newestAgeDays === null ? "No verified sale date is available." : "Newest verified sale is " + Math.floor(newestAgeDays) + " days old." }
   ];
