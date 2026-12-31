@@ -6,7 +6,7 @@ test("calculates maximum buy price after fees, costs and target profit", () => {
   const result = calculatePurchaseCeiling({salePrice:100,feeRate:.1325,shippingCost:8,otherCosts:3,targetProfit:20});
   assert.equal(result.maximumBuyPrice,55.75);
   assert.equal(result.downsideSalePrice,85);
-  assert.equal(result.downsideMaximumBuyPrice,42.76);
+  assert.equal(result.downsideMaximumBuyPrice,42.74);
 });
 
 test("returns no positive purchase budget when target profit exceeds proceeds", () => {
