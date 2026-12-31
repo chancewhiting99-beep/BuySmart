@@ -47,8 +47,22 @@ export function buildGrowthPack(input) {
     {trigger:"The contact remains subscribed and has not purchased.",step:"Send the offer explanation, genuine proof, and one clear call to action.",wait:"After 3 more days"},
     {trigger:"A purchase is confirmed by the connected store.",step:"Stop promotional follow-ups and move the customer into the post-purchase onboarding flow.",wait:"On purchase"}
   ];
+  const digitalAsset = {
+    title: product + " Action Kit",
+    format: channel === "digital_product" ? "Paid digital product outline" : "Lead magnet / opt-in resource outline",
+    promise: "A practical resource for " + audience + " to take the next step on " + problem.toLowerCase() + ".",
+    sections: [
+      "Problem diagnosis and who this is for",
+      "The hidden cost of leaving the problem unresolved",
+      "A step-by-step method to address the problem",
+      "A checklist or worksheet the buyer can complete",
+      "A simple implementation plan",
+      "A relevant next step connected to the core offer"
+    ],
+    deliverables: ["Short PDF guide", "Editable worksheet", "One-page checklist", "Welcome email that delivers the resource"]
+  };
   const metrics = ["Qualified landing-page visits","Opt-in conversion rate","Product-page click-through rate","Email delivery, click and unsubscribe rates","Orders attributed to each campaign","Revenue and contribution margin after discounts, fees and fulfillment","Repeat purchase or renewal rate"];
-  return {business,product,audience,problem,offer,proof,cta,channel,positioning,landing,social,emails,calendar,automation,metrics};
+  return {business,product,audience,problem,offer,proof,cta,channel,positioning,landing,social,emails,calendar,automation,digitalAsset,metrics};
 }
 export function formatGrowthPack(pack) {
   const lines = [
@@ -57,6 +71,7 @@ export function formatGrowthPack(pack) {
     `## Landing page\n# ${pack.landing.headline}\n${pack.landing.subheadline}\n\n${pack.landing.bullets.map(x=>"- "+x).join("\n")}\n\n**CTA:** ${pack.landing.cta}`,
     `## Social posts\n${pack.social.map(x=>`### ${x.name}\n${x.copy}`).join("\n\n")}`,
     `## Email follow-up sequence\n${pack.emails.map(x=>`### ${x.stage}\n**Subject:** ${x.subject}\n\n${x.body}`).join("\n\n")}`,
+    "## Digital asset outline\n**" + pack.digitalAsset.title + "** — " + pack.digitalAsset.format + "\n\n**Promise:** " + pack.digitalAsset.promise + "\n\n**Sections:**\n" + pack.digitalAsset.sections.map(x=>"- "+x).join("\n") + "\n\n**Deliverables:** " + pack.digitalAsset.deliverables.join(", "),
     `## Seven-day campaign plan\n${pack.calendar.map(x=>`- **${x.day} — ${x.theme}:** ${x.brief}`).join("\n")}`,
     `## Automation blueprint (draft only)\n${pack.automation.map((x,i)=>`${i+1}. **Trigger:** ${x.trigger}\n   **Action:** ${x.step}\n   **Timing:** ${x.wait}`).join("\n")}`,
     `## Measurement\n${pack.metrics.map(x=>"- "+x).join("\n")}`,
