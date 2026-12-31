@@ -35,12 +35,24 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
   const saveButton = document.querySelector("#save-growth");
+  const invalidateGuardrail = () => {
+    if (!currentGuardrail) return;
+    currentGuardrail = null;
+    const result = document.querySelector("#margin-result");
+    result.className = "notice";
+    result.textContent = "Inputs changed. Recalculate the promotion guardrail before generating a campaign kit.";
+  };
+  ["margin-price","margin-cogs","margin-fee","margin-shipping","margin-other","margin-target","margin-planned",
+   "growth-business","growth-product","growth-audience","growth-problem","growth-offer"].forEach(id => {
+    const field = document.querySelector("#" + id);
+    if (field) field.addEventListener("input", invalidateGuardrail);
+  });
 
   function renderPack(pack) {
     output.innerHTML = '<div class="growth-output card"><h3>Campaign kit preview</h3>' +
       '<div class="notice success">Draft generated. Replace placeholders and review before publishing.</div>' +
       '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p>' +
-      (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Based on owner-entered costs and channel fee assumptions.</p></div>' : '') +
+      (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Assumptions: selling price ' + money(pack.promoGuardrail.price) + '; product cost ' + money(pack.promoGuardrail.costOfGoods) + '; fee ' + (pack.promoGuardrail.feeRate * 100).toFixed(1) + '%; shipping/fulfillment ' + money(pack.promoGuardrail.shipping) + '; other costs ' + money(pack.promoGuardrail.otherCosts) + '. Owner-entered figures; tax is excluded unless included in other costs.</p></div>' : '') +
       '<h4>Landing page</h4><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><ul>' +
       pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<h4>Social drafts</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + '</b><p>' + esc(x.copy) + '</p></div>').join("") +
