@@ -44,3 +44,7 @@ These are user-entered assumptions, not live platform fee schedules, demand sign
 ## Maximum buy price and downside check
 
 The public homepage includes a free, no-sign-in purchase-ceiling calculator. It calculates the maximum purchase price after the entered sale price, marketplace fee, shipping, other costs, and target profit. It also shows a 15% lower-sale-price scenario so a reseller can see how the purchase ceiling changes under downside pressure. These are scenario calculations from user inputs, not market-price verification or a sale-probability prediction. The stricter downside ceiling can be used as a walk-away rule.
+
+## Explainable deal risk score
+
+The private sourcing review displays a 100-point screening score with five visible components: profit/ROI fit (30), downside resilience under a 15% lower sale-price scenario (20), verified evidence quantity and price consistency (25), alignment of the user's expected sale price with the verified-sale median (15), and recency of the newest verified sale (10). The score is a transparent heuristic, not a probability of sale, expected return, or guarantee. With no verified sale evidence, the score is explicitly labeled UNVERIFIED and capped at 44. The review shows the verified sale median and range and flags thin, stale, widely dispersed or price-misaligned evidence.
