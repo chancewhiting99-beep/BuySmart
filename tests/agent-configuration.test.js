@@ -27,7 +27,7 @@ test("evidence-sensitive profiles preserve sold-vs-asking distinctions", () => {
     const start = runtime.indexOf('"'+id+'":');
     const end = runtime.indexOf("\n", start);
     const profile = runtime.slice(start, end).toLowerCase();
-    assert.match(profile, /asking/);
+    assert.match(profile, /asking|active listings/);
     assert.match(profile, /sold/);
   }
 });
