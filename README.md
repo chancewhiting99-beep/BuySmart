@@ -22,7 +22,7 @@ AI agent features are not exposed in the primary navigation while their role def
 
 ## Product architecture
 
-See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan.
+See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed.
 
 The intended system covers:
 1. Business and offer workspace
