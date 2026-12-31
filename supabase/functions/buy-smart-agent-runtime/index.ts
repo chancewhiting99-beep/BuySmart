@@ -37,7 +37,7 @@ async function fingerprint(task: string, contextText: string): Promise<string> {
 async function recordActivity(input: {
   userId: string; agentId: string; status: "succeeded" | "provider_error" | "empty_response";
   model: string; taskFingerprint: string; responseId?: string | null;
-  inputTokens?: number | null; outputTokens?: number | null; latencyMs: number;
+  inputTokens?: number | null; outputTokens?: number | null; cachedInputTokens?: number | null; providerCostUsd?: number | null; pricingBasis?: string | null; latencyMs: number;
 }) {
   if (!SERVICE_ROLE_KEY) {
     console.error("Agent activity ledger unavailable: server admin key not configured.");
@@ -61,8 +61,10 @@ async function recordActivity(input: {
         task_fingerprint: input.taskFingerprint,
         input_tokens: input.inputTokens ?? null,
         output_tokens: input.outputTokens ?? null,
+        cached_input_tokens: input.cachedInputTokens ?? null,
         latency_ms: input.latencyMs,
-        provider_cost_usd: null
+        provider_cost_usd: input.providerCostUsd ?? null,
+        pricing_basis: input.pricingBasis ?? null
       }),
       signal: AbortSignal.timeout(8000)
     });
@@ -137,11 +139,17 @@ Deno.serve(async (req: Request) => {
   const data = await response.json().catch(() => ({}));
   const inputTokens = Number.isInteger(data.usage?.input_tokens) ? data.usage.input_tokens : null;
   const outputTokens = Number.isInteger(data.usage?.output_tokens) ? data.usage.output_tokens : null;
+  const cachedInputTokens = Number.isInteger(data.usage?.input_tokens_details?.cached_tokens) ? data.usage.input_tokens_details.cached_tokens : null;
+  // Official OpenAI standard short-context pricing, applied only to the exact model/tier/rate card.
+  // Unknown models, service tiers, or missing cache details remain unpriced rather than guessed.
+  const standardLuna = model === "gpt-6-luna" && data.service_tier === "default" && inputTokens !== null && outputTokens !== null && cachedInputTokens !== null && cachedInputTokens <= inputTokens;
+  const providerCostUsd = standardLuna ? Number((((inputTokens - cachedInputTokens) * 0.10 + cachedInputTokens * 0.01 + outputTokens * 0.50) / 1000000).toFixed(8)) : null;
+  const pricingBasis = standardLuna ? "OpenAI API standard gpt-6-luna short-context rates; USD per 1M tokens; pricing checked 2026-12-30" : null;
 
   if (!response.ok) {
     await recordActivity({
       userId: user.id, agentId: id, status: "provider_error", model,
-      taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, latencyMs
+      taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
     });
     return reply({ error: "AI provider request failed", provider_status: response.status, details: data.error?.message ?? "No provider detail" }, 502);
   }
@@ -154,21 +162,21 @@ Deno.serve(async (req: Request) => {
   if (!output) {
     await recordActivity({
       userId: user.id, agentId: id, status: "empty_response", model,
-      taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, latencyMs
+      taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
     });
     return reply({ error: "AI provider returned no text output" }, 502);
   }
 
   await recordActivity({
     userId: user.id, agentId: id, status: "succeeded", model,
-    taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, latencyMs
+    taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
   });
   return reply({
     agent_id: id,
     agent_name: agents[id].name,
     model,
     response_id: data.id,
-    usage: { input_tokens: inputTokens, output_tokens: outputTokens, provider_cost_usd: null },
+    usage: { input_tokens: inputTokens, cached_input_tokens: cachedInputTokens, output_tokens: outputTokens, provider_cost_usd: providerCostUsd, pricing_basis: pricingBasis },
     output,
     execution: "AI analysis only; no external actions executed."
   });
