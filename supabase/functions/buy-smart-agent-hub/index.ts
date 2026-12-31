@@ -39,8 +39,12 @@ Deno.serve(async (req: Request) => {
   const authCheck = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_ANON_KEY, authorization } });
   if (!authCheck.ok) return reply({ error: "Invalid or expired session" }, 401);
   const user = await authCheck.json();
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (declaredLength > 20000) return reply({ error: "Request too large" }, 413);
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 20000) return reply({ error: "Request too large" }, 413);
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return reply({ error: "Invalid JSON" }, 400); }
+  try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON" }, 400); }
   const action = String(body.action ?? "catalog");
   if (action === "catalog") return reply({
     service: "BUY SMART Agent Hub", authenticated: true, user_id: user.id,
