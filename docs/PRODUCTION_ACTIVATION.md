@@ -33,7 +33,7 @@ Optional: `OPENAI_MODEL=gpt-6-luna` (the runtime already defaults to this model)
 ## Stripe test-mode setup
 
 1. In Stripe Dashboard, switch to **Test mode**.
-2. Create two recurring test Prices and copy their Price IDs into `STRIPE_PRICE_PRO` and `STRIPE_PRICE_POWER`. Confirm the amounts and billing intervals before using them; BUY SMART does not prescribe prices here.
+2. Create one recurring test Price for Pro and copy its Price ID into `STRIPE_PRICE_PRO`. The proposed public price is $9.99/month, but confirm the amount and interval in Stripe before using it. Power is not offered.
 3. Add a webhook endpoint:
    `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/stripe-webhook`
 4. Subscribe it to:
