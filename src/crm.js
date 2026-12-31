@@ -3,12 +3,14 @@ export function mountCrm(root, db, user, notice, esc) {
   let query = "";
   let stageFilter = "all";
   let editing = null;
+  const isOwner = String(user.email || "").toLowerCase() === "chancewhiting99@gmail.com";
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(Number(n)||0);
   const stages = ["new","qualified","proposal","customer","inactive"];
   const today = new Date().toISOString().slice(0,10);
   root.innerHTML = `
     <div class="crm-wrap">
       <div class="crm-heading"><div><div class="eyebrow">CUSTOMER RELATIONSHIP MANAGEMENT</div><h2>Keep every opportunity moving.</h2><p class="muted">A private contact list with clear stages, notes and next steps. Your records stay inside your signed-in account.</p></div><div class="crm-kpis" id="crm-kpis"></div></div>
+      ${isOwner ? `<section class="card" style="margin-bottom:18px"><div class="section-head"><div><div class="eyebrow">PRIVATE WEBSITE INBOX</div><h3>New website inquiries</h3></div><span class="small muted" id="inquiry-count">Loading…</span></div><div id="inquiry-list"><div class="empty">Loading website inquiries…</div></div></section>` : ""}
       <div class="grid">
         <section class="card span-4"><h3 id="crm-form-title">Add a contact</h3>
           <form id="crm-form" class="crm-form">
@@ -73,5 +75,15 @@ export function mountCrm(root, db, user, notice, esc) {
   el("crm-cancel").onclick=()=>setForm(null);
   el("crm-search").oninput=e=>{query=e.target.value.trim().toLowerCase();draw()};
   el("crm-filter").onchange=e=>{stageFilter=e.target.value;draw()};
+  async function loadLeads(){
+    if(!isOwner)return;
+    const host=el("inquiry-list"),count=el("inquiry-count");
+    const {data,error}=await db.from("website_inquiries").select("id,full_name,email,business,message,status,created_at").order("created_at",{ascending:false}).limit(100);
+    if(error){host.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';count.textContent="Unavailable";return}
+    const leads=data||[];count.textContent=leads.length+" total";
+    host.innerHTML=leads.length?leads.map(x=>`<article class="crm-contact"><div class="crm-contact-main"><div class="crm-contact-top"><b>${esc(x.full_name)}</b><span class="pill stage-${esc(x.status)}">${esc(x.status)}</span></div><div class="small muted">${esc(x.email)}${x.business?" · "+esc(x.business):""} · ${esc(new Date(x.created_at).toLocaleString())}</div><p class="crm-notes">${esc(x.message)}</p></div><div class="crm-actions"><label class="small" for="inquiry-${x.id}">Status</label><select id="inquiry-${x.id}" data-inquiry-status="${x.id}"><option value="new" ${x.status==="new"?"selected":""}>New</option><option value="contacted" ${x.status==="contacted"?"selected":""}>Contacted</option><option value="closed" ${x.status==="closed"?"selected":""}>Closed</option></select></div></article>`).join(""):'<div class="empty">No website inquiries yet. Messages submitted through the public contact form will appear here.</div>';
+    host.querySelectorAll("[data-inquiry-status]").forEach(select=>select.onchange=async()=>{const {error}=await db.from("website_inquiries").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",select.dataset.inquiryStatus);if(error){notice(error.message,"error");await loadLeads()}else notice("Inquiry status updated.","success")});
+  }
   load();
+  if(isOwner)loadLeads();
 }
