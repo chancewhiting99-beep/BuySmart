@@ -34,3 +34,9 @@ Never put service-role keys, Stripe secrets, Keepa keys, or OpenAI API keys in f
 ## Evidence integrity
 
 Amazon catalog and price-history results from Keepa are not eBay completed-sale evidence. Keep verified sold evidence separate from asking prices and estimates.
+
+## Marketplace scenario comparison
+
+The Deal Calculator includes a three-scenario comparison. The user enters each marketplace/channel name, fee rate, and seller-paid shipping assumption. BUY SMART applies the same item purchase price, expected sale price, packaging, promotion, and returns allowance to each scenario, then ranks estimated profit and displays ROI, break-even, and BUY/REVIEW/PASS screening status.
+
+These are user-entered assumptions, not live platform fee schedules, demand signals, sell-through estimates, or completed-sale evidence. Users must verify current category-specific platform terms and their own shipping/payment costs. The base calculator scenario remains the one saved to inventory; comparison scenarios are not silently persisted.
