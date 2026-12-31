@@ -16,7 +16,16 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field"><label>Primary asset focus</label><select id="growth-channel"><option value="omnichannel">Full campaign kit</option><option value="social">Social-first campaign</option><option value="email">Email nurture</option><option value="landing_page">Landing page</option><option value="digital_product">Digital product launch</option></select></div>' +
     '</div><div class="actions"><button class="primary" id="generate-growth">Generate my campaign kit</button><button id="copy-growth" disabled>Copy complete kit</button><button id="save-growth" disabled>Save private draft</button></div><div id="growth-output"></div></div>' +
     '<div class="card span-4"><h3>What your kit includes</h3><p class="small muted">01 · Positioning statement</p><p class="small muted">02 · Landing page headline, subhead and benefits</p><p class="small muted">03 · Three social post drafts</p><p class="small muted">04 · Welcome, education and offer emails</p><p class="small muted">05 · Seven-day launch calendar</p><p class="small muted">06 · Trigger-based follow-up blueprint</p><p class="small muted">07 · Sales and contribution metrics</p><div class="notice">Draft only: nothing is published, sent or charged. Review all claims before use.</div></div>' +
-    '<div class="card span-12"><div class="section-head"><h2>Your saved campaign assets</h2><span class="pill">Private to your account</span></div><div id="growth-library" class="small muted">Loading saved drafts…</div></div></div>';
+    '<div class="card span-12"><div class="section-head"><h2>Your saved campaign assets</h2><span class="pill">Private to your account</span></div><div id="growth-library" class="small muted">Loading saved drafts…</div></div>' +
+    '<div class="card span-12"><h3>Growth scorecard</h3><p class="small muted">Enter real campaign-period numbers from your store and channel analytics. This is manual attribution until store and marketing integrations are connected. Contribution = revenue minus refunds, discounts, fulfillment, platform fees and campaign spend.</p>' +
+    '<div class="fields"><div class="field full"><label>Campaign asset</label><select id="scorecard-campaign"><option value="">Choose a saved campaign</option></select></div>' +
+    '<div class="field"><label>Period start</label><input id="scorecard-start" type="date"></div><div class="field"><label>Period end</label><input id="scorecard-end" type="date"></div>' +
+    '<div class="field"><label>Landing page visits</label><input id="scorecard-visits" type="number" min="0" step="1" value="0"></div><div class="field"><label>Leads / opt-ins</label><input id="scorecard-leads" type="number" min="0" step="1" value="0"></div>' +
+    '<div class="field"><label>Product clicks</label><input id="scorecard-clicks" type="number" min="0" step="1" value="0"></div><div class="field"><label>Orders</label><input id="scorecard-orders" type="number" min="0" step="1" value="0"></div>' +
+    '<div class="field"><label>Gross revenue ($)</label><input id="scorecard-revenue" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Refunds ($)</label><input id="scorecard-refunds" type="number" min="0" step=".01" value="0"></div>' +
+    '<div class="field"><label>Discounts ($)</label><input id="scorecard-discounts" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Fulfillment cost ($)</label><input id="scorecard-fulfillment" type="number" min="0" step=".01" value="0"></div>' +
+    '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" value="0"></div></div>' +
+    '<div class="actions"><button id="scorecard-calc">Calculate results</button><button class="primary" id="scorecard-save">Save scorecard</button></div><div id="scorecard-result"></div><div id="scorecard-history" class="small muted">Loading campaign history…</div></div></div>';
 
   let currentPack = null;
   let saved = [];
@@ -117,5 +126,86 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     });
   }
 
+  function selectedMetrics() {
+    const value = id => Number(document.querySelector("#" + id).value || 0);
+    const integerIds = ["scorecard-visits","scorecard-leads","scorecard-clicks","scorecard-orders"];
+    const moneyIds = ["scorecard-revenue","scorecard-refunds","scorecard-discounts","scorecard-fulfillment","scorecard-fees","scorecard-spend"];
+    const values = [...integerIds,...moneyIds].map(value);
+    if (values.some(x => !Number.isFinite(x) || x < 0) || integerIds.some(id => !Number.isInteger(value(id)))) {
+      throw new Error("Enter valid non-negative whole counts and monetary amounts.");
+    }
+    return {
+      growth_asset_id: document.querySelector("#scorecard-campaign").value,
+      period_start: document.querySelector("#scorecard-start").value,
+      period_end: document.querySelector("#scorecard-end").value,
+      landing_visits: value("scorecard-visits"),
+      leads: value("scorecard-leads"),
+      clicks: value("scorecard-clicks"),
+      orders: value("scorecard-orders"),
+      gross_revenue: value("scorecard-revenue"),
+      refunds: value("scorecard-refunds"),
+      discounts: value("scorecard-discounts"),
+      fulfillment_cost: value("scorecard-fulfillment"),
+      platform_fees: value("scorecard-fees"),
+      marketing_spend: value("scorecard-spend")
+    };
+  }
+
+  function showMetrics(m) {
+    const contribution = m.gross_revenue - m.refunds - m.discounts - m.fulfillment_cost - m.platform_fees - m.marketing_spend;
+    const visitRate = m.landing_visits ? (m.orders / m.landing_visits * 100) : 0;
+    const leadRate = m.landing_visits ? (m.leads / m.landing_visits * 100) : 0;
+    const clickRate = m.landing_visits ? (m.clicks / m.landing_visits * 100) : 0;
+    const costPerOrder = m.orders ? m.marketing_spend / m.orders : null;
+    const roas = m.marketing_spend > 0 ? m.gross_revenue / m.marketing_spend : null;
+    const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
+    document.querySelector("#scorecard-result").innerHTML =
+      '<div class="grid"><div class="card span-4"><div class="small muted">Campaign contribution</div><div class="metric ' + (contribution >= 0 ? "good" : "bad") + '">' + money(contribution) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Visit-to-order rate</div><div class="metric">' + visitRate.toFixed(2) + '%</div></div>' +
+      '<div class="card span-4"><div class="small muted">Lead conversion rate</div><div class="metric">' + leadRate.toFixed(2) + '%</div></div>' +
+      '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
+      '<div class="card span-4"><div class="small muted">Cost per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Revenue / campaign spend</div><div class="metric">' + (roas === null ? "—" : roas.toFixed(2) + "x") + '</div></div></div>' +
+      '<p class="small muted">Calculated from the figures entered. Attribution is not independently verified; do not count all store revenue as campaign-driven unless the analytics source supports it.</p>';
+  }
+
+  document.querySelector("#scorecard-start").value = new Date().toISOString().slice(0,10);
+  document.querySelector("#scorecard-end").value = new Date().toISOString().slice(0,10);
+  document.querySelector("#scorecard-calc").onclick = () => {
+    try { showMetrics(selectedMetrics()); } catch (error) { notice(error.message, "error"); }
+  };
+  document.querySelector("#scorecard-save").onclick = async () => {
+    try {
+      const metrics = selectedMetrics();
+      if (!metrics.growth_asset_id) throw new Error("Choose a saved campaign asset first.");
+      if (!metrics.period_start || !metrics.period_end || metrics.period_end < metrics.period_start) throw new Error("Choose a valid reporting period.");
+      const { error } = await db.from("growth_campaign_metrics").insert({ ...metrics, user_id: user.id });
+      if (error) throw error;
+      showMetrics(metrics);
+      notice("Campaign scorecard saved. These are owner-entered figures, not independently verified attribution.", "success");
+      await loadScorecardHistory();
+    } catch (error) { notice(error.message || "Could not save scorecard.", "error"); }
+  };
+
+  async function loadScorecardHistory() {
+    const box = document.querySelector("#scorecard-history");
+    const { data, error } = await db.from("growth_campaign_metrics")
+      .select("id,growth_asset_id,period_start,period_end,landing_visits,leads,clicks,orders,gross_revenue,refunds,discounts,fulfillment_cost,platform_fees,marketing_spend,created_at")
+      .order("period_end", { ascending: false }).limit(20);
+    if (error) { box.textContent = "Could not load scorecards: " + error.message; return; }
+    const rows = data || [];
+    box.innerHTML = rows.length
+      ? '<h4>Recent campaign results</h4><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Period</th><th>Visits</th><th>Orders</th><th>Revenue</th><th>Contribution</th></tr></thead><tbody>' +
+        rows.map(row => {
+          const asset = saved.find(item => item.id === row.growth_asset_id);
+          const contribution = Number(row.gross_revenue) - Number(row.refunds) - Number(row.discounts) - Number(row.fulfillment_cost) - Number(row.platform_fees) - Number(row.marketing_spend);
+          return '<tr><td>' + esc(asset ? asset.asset_name : "Campaign") + '</td><td>' + esc(row.period_start) + ' – ' + esc(row.period_end) + '</td><td>' + row.landing_visits + '</td><td>' + row.orders + '</td><td>' + money(row.gross_revenue) + '</td><td>' + money(contribution) + '</td></tr>';
+        }).join("") + '</tbody></table></div>'
+      : '<p class="small muted">No campaign results recorded yet.</p>';
+  }
+
   await loadLibrary();
+  const campaignSelect = document.querySelector("#scorecard-campaign");
+  campaignSelect.innerHTML = '<option value="">Choose a saved campaign</option>' + saved.map(item => '<option value="' + esc(item.id) + '">' + esc(item.asset_name) + '</option>').join("");
+  await loadScorecardHistory();
 }
