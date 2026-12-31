@@ -8,3 +8,5 @@
 @media(max-width:760px){.marketing-grid{grid-template-columns:1fr}.marketing-hero{padding:24px 0}.marketing-proof{align-items:flex-start;flex-direction:column}.marketing-footer{flex-direction:column}.marketing-fallback .top{align-items:center}}
 
 .brand-name{font-size:19px;font-weight:850;letter-spacing:.13em}.marketing-hero h1{font-size:clamp(38px,7vw,66px);line-height:1.08;max-width:760px;margin:9px 0;letter-spacing:-.055em}
+
+.scenario-inputs{min-width:560px}.scenario-inputs input{width:100%;min-width:90px;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0c1620;color:var(--text)}.good{color:var(--accent)}.bad{color:var(--red)}#marketplace-comparison{margin-top:14px}#marketplace-comparison table{min-width:700px}
