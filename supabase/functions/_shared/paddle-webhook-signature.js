@@ -4,7 +4,7 @@ function toHex(bytes) {
   return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
+function constantTimeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -17,7 +17,7 @@ export async function verifyPaddleSignature(
   secret,
   nowSeconds = Date.now() / 1000,
 ) {
-  const parts = new Map<string, string[]>();
+  const parts = new Map();
   for (const segment of signature.split(";")) {
     const [key, value] = segment.split("=", 2);
     if (key && value) parts.set(key, [...(parts.get(key) ?? []), value]);
