@@ -33,7 +33,7 @@ Optional: `OPENAI_MODEL=gpt-6-luna` (the runtime already defaults to this model)
 ## Stripe test-mode setup
 
 1. In Stripe Dashboard, switch to **Test mode**.
-2. Create one recurring test Price for Pro and copy its Price ID into `STRIPE_PRICE_PRO`. The proposed public price is $9.99/month, but confirm the amount and interval in Stripe before using it. Power is not offered.
+2. Create one recurring test Price for Pro and copy its Price ID into `STRIPE_PRICE_PRO`. The owner-approved proposed Pro price is $19.00 USD/month. Configure an active recurring Stripe test Price with exactly that amount and interval. Power is not offered.
 3. Add a webhook endpoint:
    `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/stripe-webhook`
 4. Subscribe it to:
@@ -41,7 +41,7 @@ Optional: `OPENAI_MODEL=gpt-6-luna` (the runtime already defaults to this model)
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
 5. Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`.
-6. Use Stripe test cards only until checkout, webhook signature verification, entitlement activation, renewal/update, and cancellation have all been verified.
+6. The checkout function rejects non-test Stripe secret keys and rejects any Price that is not active, USD $19.00/month, and test-mode. Use Stripe test cards only until checkout, webhook signature verification, entitlement activation, renewal/update, and cancellation have all been verified. Live mode remains disabled until separate explicit owner approval.
 
 Do not switch to live mode or accept real payments until the owner explicitly approves the pricing, business/legal readiness, and live launch.
 
