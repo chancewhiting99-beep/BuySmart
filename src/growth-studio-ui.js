@@ -158,7 +158,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       proof: document.querySelector("#growth-proof").value,
       included: document.querySelector("#growth-included").value,
       differentiator: document.querySelector("#growth-differentiator").value,
-      objection: document.querySelector("#growth-objection").value,\n      objectionAnswer: document.querySelector("#growth-objection-answer").value,
+      objection: document.querySelector("#growth-objection").value,
+      objectionAnswer: document.querySelector("#growth-objection-answer").value,
       cta: document.querySelector("#growth-cta").value,
       channel: document.querySelector("#growth-channel").value,
       promoGuardrail: currentGuardrail
