@@ -2,9 +2,9 @@ name: BUY SMART CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/paddle-live-billing]
   pull_request:
-    branches: [main]
+    branches: [main, feature/paddle-live-billing]
 
 jobs:
   verify:
