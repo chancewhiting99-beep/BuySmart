@@ -17,7 +17,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field full"><label>Offer / outcome</label><input id="growth-offer" maxlength="500" placeholder="e.g. Launch a conversion-ready product campaign in one afternoon"></div>' +
     '<div class="field full"><label>What is actually included? (optional)</label><textarea id="growth-included" rows="2" maxlength="1000" placeholder="List real deliverables, features, quantities or service scope. Separate items with commas."></textarea></div>' +
     '<div class="field full"><label>What makes this offer meaningfully different? (optional)</label><textarea id="growth-differentiator" rows="2" maxlength="1000" placeholder="A specific, verifiable difference. Leave blank if you are not sure."></textarea></div>' +
-    '<div class="field full"><label>What question or concern might stop a buyer? (optional)</label><input id="growth-objection" maxlength="300" placeholder="e.g. Will this work with my current store platform?"></div>' +
+    '<div class="field full"><label>What question or concern might stop a buyer? (optional)</label><input id="growth-objection" maxlength="300" placeholder="e.g. Will this work with my current store platform?"></div>\n    <div class="field full"><label>Verified answer to that concern (optional)</label><textarea id="growth-objection-answer" rows="2" maxlength="1000" placeholder="Answer only with confirmed product behavior, requirements and published terms. Leave blank if unsure."></textarea></div>' +
     '<div class="field full"><label>Real proof (optional)</label><textarea id="growth-proof" rows="2" maxlength="1000" placeholder="A genuine customer quote, case study, demonstration or product detail. Do not invent proof."></textarea></div>' +
     '<div class="field"><label>Call to action</label><input id="growth-cta" maxlength="120" value="See how it works"></div>' +
     '<div class="field"><label>Primary asset focus</label><select id="growth-channel"><option value="omnichannel">Full campaign kit</option><option value="social">Social-first campaign</option><option value="email">Email nurture</option><option value="landing_page">Landing page</option><option value="digital_product">Digital product launch</option></select></div>' +
@@ -101,10 +101,11 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="notice success">Draft generated. Replace placeholders and review before publishing.</div>' +
       '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p><p class="small muted">' + esc(pack.offerNote) + '</p>' +
       '<h4>Buyer decision snapshot</h4><p><b>Who this is for:</b> ' + esc(pack.buyerSnapshot.audience) + '</p><p><b>Problem:</b> ' + esc(pack.buyerSnapshot.problem) + '</p><p>' + esc(pack.buyerSnapshot.decisionContext) + '</p>' +
+      '<h4>Offer detail coverage · completeness, not a sales prediction</h4><p><b>' + pack.offerClarity.score + '/' + pack.offerClarity.total + ' details supplied (' + pack.offerClarity.coveragePercent + '%)</b></p><p class="small muted">' + esc(pack.offerClarity.disclaimer) + '</p><ul>' + pack.offerClarity.checks.map(x => '<li><b>' + esc(x.label) + ':</b> ' + esc(x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.") + '</li>').join("") + '</ul>' +
       '<h4>Details to confirm before publishing</h4><ul>' + pack.buyerSnapshot.unknowns.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<h4>Proof integrity</h4><p>' + esc(pack.proofNote) + '</p>' +
       (pack.proof ? '<div class="growth-asset"><b>Owner-supplied proof — verify before use</b><p>' + esc(pack.proof) + '</p></div>' : '') +
-      '<h4>Buyer questions that need real answers</h4>' + pack.objections.map(x => '<div class="growth-asset"><b>' + esc(x.question) + '</b><p>' + esc(x.response) + '</p><p class="small muted">' + esc(x.evidenceNeeded) + '</p></div>' ).join('') +
+      '<h4>Buyer questions that need real answers</h4>' + pack.objections.map(x => '<div class="growth-asset"><b>' + esc(x.question) + '</b><p>' + esc(x.response) + '</p><p class="small muted">Response status: ' + esc(x.responseStatus) + '</p><p class="small muted">' + esc(x.evidenceNeeded) + '</p></div>' ).join('') +
       (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Assumptions: selling price ' + money(pack.promoGuardrail.price) + '; product cost ' + money(pack.promoGuardrail.costOfGoods) + '; fee ' + (pack.promoGuardrail.feeRate * 100).toFixed(1) + '%; shipping/fulfillment ' + money(pack.promoGuardrail.shipping) + '; other costs ' + money(pack.promoGuardrail.otherCosts) + '. Owner-entered figures; tax is excluded unless included in other costs.</p></div>' : '') +
       '<h4>Landing page</h4><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><ul>' +
       pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
@@ -156,7 +157,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       proof: document.querySelector("#growth-proof").value,
       included: document.querySelector("#growth-included").value,
       differentiator: document.querySelector("#growth-differentiator").value,
-      objection: document.querySelector("#growth-objection").value,
+      objection: document.querySelector("#growth-objection").value,\n      objectionAnswer: document.querySelector("#growth-objection-answer").value,
       cta: document.querySelector("#growth-cta").value,
       channel: document.querySelector("#growth-channel").value,
       promoGuardrail: currentGuardrail
