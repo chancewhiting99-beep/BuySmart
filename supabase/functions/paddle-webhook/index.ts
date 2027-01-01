@@ -60,8 +60,9 @@ Deno.serve(async (req: Request) => {
   const userId = subscription.custom_data?.user_id;
   const customerId = subscription.customer_id;
   const subscriptionId = subscription.id;
-  const item = Array.isArray(subscription.items) ? subscription.items[0] : null;
-  const eventPriceId = item?.price?.id ?? item?.price_id;
+  const items = Array.isArray(subscription.items) ? subscription.items : [];
+  const proItem = items.find((item: any) => (item?.price?.id ?? item?.price_id) === priceId);
+  const eventPriceId = proItem?.price?.id ?? proItem?.price_id;
   const status = subscription.status;
   const periodEnd = subscription.current_billing_period?.ends_at ?? null;
   const allowedStatuses = ["active", "trialing", "past_due", "paused", "canceled", "inactive"];
