@@ -12,7 +12,7 @@ This is a more consequential job than generating generic copy. It links product 
 
 - A pure, dependency-free acquisition-economics calculator.
 - A Growth Studio panel for average order value, product cost, fulfillment, payment/marketplace fees, returns allowance, other variable costs, target contribution, planned CAC and expected new-customer count.
-- Calculated contribution before marketing, break-even CAC, maximum allowable CAC, break-even ROAS, target ROAS, planned-CAC comparison and optional maximum campaign budget.
+- Calculated contribution before marketing, break-even CAC, maximum allowable CAC, break-even ROAS, target ROAS, planned-CAC comparison and optional maximum acquisition budget.
 - Explicit unknown handling: required costs cannot silently default to zero; planned CAC and expected new-customer count remain optional.
 - Automated tests for the core formula, an above-target CAC, an impossible target, invalid input and unknown optional values.
 
@@ -24,13 +24,13 @@ Let AOV be average order value after discounts and before sales tax; COGS be pro
 - Contribution before marketing = AOV − payment fees − COGS − F − R − V
 - Break-even CAC = max(0, contribution before marketing)
 - Maximum allowable CAC = max(0, contribution before marketing − T)
-- Break-even ROAS = AOV ÷ contribution before marketing, only when contribution before marketing is positive.
-- Target ROAS = AOV ÷ maximum allowable CAC, only when maximum allowable CAC is positive.
-- Maximum campaign budget = maximum allowable CAC × expected new customers, only when expected new customers are supplied.
+- Break-even ROAS equivalent = AOV ÷ contribution before marketing, only when contribution before marketing is positive. Treat this as a paid-media ROAS threshold only when the acquisition-cost input represents paid media alone.
+- Target ROAS equivalent = AOV ÷ maximum allowable CAC, only when maximum allowable CAC is positive. It is not a blended-CAC ROAS target if sales labor, software, content, agency fees or other acquisition costs are included in CAC.
+- Maximum acquisition budget = maximum allowable CAC × expected new customers, only when expected new customers are supplied.
 
 The first-order comparison assumes one initial order per newly acquired customer. It does not include repeat-purchase lifetime value; do not use an unverified future value to justify a CAC above the first-order ceiling.
 
-These are planning estimates from owner-entered assumptions. They are not net profit: fixed overhead, income taxes, financing costs and any omitted costs are excluded. The fee model assumes fees are a percentage of AOV. Sellers must not count sales tax collected as revenue and should include all relevant variable costs. The result is not a guarantee of ad-platform performance.
+These are planning estimates from owner-entered assumptions. CAC can include more than ad spend: include allocated sales labor, marketing software, content, agency fees and other acquisition costs when setting a blended CAC ceiling. Do not compare a blended CAC directly with platform-reported ROAS; the ROAS equivalents shown are paid-media proxies only when paid media is the full acquisition cost. They are not net profit: fixed overhead, income taxes, financing costs and any omitted costs are excluded. The fee model assumes fees are a percentage of AOV. Sellers must not count sales tax collected as revenue and should include all relevant variable costs. The result is not a guarantee of ad-platform performance.
 
 ## Acceptance criteria
 
@@ -57,7 +57,7 @@ Illustrative owner-entered assumptions only:
 | Other variable costs | $2.00 |
 | Target contribution | $15.00 |
 
-This produces $38.60 contribution before marketing, a $38.60 break-even CAC, a $23.60 maximum allowable CAC, approximately 2.07x break-even ROAS and approximately 3.39x target ROAS. At 10 expected new customers, the maximum campaign budget consistent with the target is $236.00. These figures are a worked example, not a customer result or market benchmark.
+This produces $38.60 contribution before marketing, a $38.60 break-even CAC, a $23.60 maximum allowable CAC, approximately 2.07x break-even ROAS and approximately 3.39x target ROAS. At 10 expected new customers, the maximum acquisition budget consistent with the target is $236.00. These figures are a worked example, not a customer result or market benchmark.
 
 ## $19/month offer
 
