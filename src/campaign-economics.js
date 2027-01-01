@@ -121,7 +121,8 @@ export function calculateCampaignEconomics(metrics = {}) {
     notes: [
       "All figures are owner-entered and attribution is not independently verified.",
       "Contribution is not net profit; fixed overhead, taxes, financing and omitted costs are excluded.",
-      "Actual CAC uses new customers, not orders. Do not substitute orders for new customers.",\n      "First-time cohort contribution requires complete first-purchase revenue and cost inputs, plus matching first-time order and new-customer counts.",\n      "First-time contribution after acquisition subtracts the full owner-attributed campaign spend from the first-time cohort; it is a conservative campaign-level allocation, not order-level causal attribution.",
+      "Actual CAC uses new customers, not orders. Do not substitute orders for new customers.",
+      "First-time cohort contribution requires complete first-purchase revenue and cost inputs, plus matching first-time order and new-customer counts.",\n      "First-time contribution after acquisition subtracts the full owner-attributed campaign spend from the first-time cohort; it is a conservative campaign-level allocation, not order-level causal attribution.",
       "ROAS uses gross revenue divided by campaign spend and is not profit or proof of incrementality."
     ]
   };
