@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  WORKSPACE_TABS, normalizeTab, hasPaidPlan, inventoryAllowance, inventoryErrorMessage,
+  validateInventoryItem, validateSaleRecord, validateSearchQuery, keepaErrorMessage, readFunctionError, summarizeKeepaStats,
+} from "../src/inventory-research.js";
+
+const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("workspace navigation restores Inventory and Amazon research but keeps other legacy tabs hidden", async () => {
+  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "marketplace", "billing"]);
+  assert.equal(normalizeTab("inventory"), "inventory");
+  assert.equal(normalizeTab("marketplace"), "marketplace");
+  for (const hidden of ["calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+  const source = await read("src/main.js");
+  const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
+  assert.match(nav, /\["inventory","Inventory"/);
+  assert.match(nav, /\["marketplace","Amazon research"/);
+  assert.doesNotMatch(nav, /calculator|sourcing|evidence|money|agents/);
+});
+
+test("inventory tab can add items and the marketplace tab calls keepa-search", async () => {
+  const source = await read("src/main.js");
+  assert.match(source, /id="inv-add"/);
+  assert.match(source, /from\("inventory_items"\)\.insert\(\{\.\.\.check\.row,user_id:currentUser\.id\}\)/);
+  assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
+});
+
+test("paid plan check matches the deployed keepa-search and inventory trigger rules", () => {
+  assert.equal(hasPaidPlan({ plan: "pro", status: "active" }), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "trialing" }), true);
+  assert.equal(hasPaidPlan({ plan: "power", status: "active" }), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due" }), false);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "canceled" }), false);
+  assert.equal(hasPaidPlan({ plan: "free", status: "active" }), false);
+  assert.equal(hasPaidPlan(null), false);
+});
+
+test("inventory allowance shows the five-item free limit and no limit for Pro", () => {
+  const items = [{ status: "researching" }, { status: "listed" }, { status: "sold" }];
+  assert.deepEqual(inventoryAllowance(items, null), { paid: false, active: 2, limit: 5, remaining: 3 });
+  assert.equal(inventoryAllowance(Array(7).fill({ status: "listed" }), null).remaining, 0);
+  assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
+});
+
+test("inventory database errors become plain messages", () => {
+  assert.match(inventoryErrorMessage("FREE_ACTIVE_INVENTORY_LIMIT: Free accounts can keep up to 5 active inventory items."), /up to 5 active inventory items/);
+  assert.match(inventoryErrorMessage("SALE_RECORD_INCOMPLETE: Record..."), /sale price, fees/);
+  assert.equal(inventoryErrorMessage(""), "The inventory change could not be saved.");
+  assert.equal(inventoryErrorMessage("network down"), "network down");
+});
+
+test("inventory item validation rejects bad input and builds a researching row", () => {
+  assert.equal(validateInventoryItem({ item_name: "  " }).ok, false);
+  assert.equal(validateInventoryItem({ item_name: "Mug", purchase_cost: "-1", expected_sale_price: "5" }).ok, false);
+  assert.equal(validateInventoryItem({ item_name: "Mug", purchase_cost: "abc", expected_sale_price: "5" }).ok, false);
+  assert.equal(validateInventoryItem({ item_name: "x".repeat(241), purchase_cost: "1", expected_sale_price: "5" }).ok, false);
+  assert.deepEqual(validateInventoryItem({ item_name: " Mug ", purchase_cost: "4.50", expected_sale_price: "12", marketplace: " Etsy " }).row,
+    { item_name: "Mug", purchase_cost: 4.5, expected_sale_price: 12, marketplace: "Etsy", status: "researching" });
+});
+
+test("sale record validation requires a positive sale price and non-negative costs", () => {
+  assert.equal(validateSaleRecord("0", "0", "0").ok, false);
+  assert.equal(validateSaleRecord("10", "-1", "0").ok, false);
+  assert.equal(validateSaleRecord("10", "", "0").ok, false);
+  assert.deepEqual(validateSaleRecord("10", "1.5", "0").values, [10, 1.5, 0]);
+});
+
+test("search query validation trims and limits length", () => {
+  assert.equal(validateSearchQuery("a").ok, false);
+  assert.deepEqual(validateSearchQuery("  headphones "), { ok: true, term: "headphones" });
+  assert.equal(validateSearchQuery("x".repeat(200)).term.length, 120);
+});
+
+test("keepa-search errors degrade gracefully with clear messages", () => {
+  const notConfigured = keepaErrorMessage(503, { error: "Provider is not configured. Add KEEPA_API_KEY as an Edge Function secret." });
+  assert.match(notConfigured, /not available yet/);
+  assert.doesNotMatch(notConfigured, /KEEPA_API_KEY/);
+  assert.match(keepaErrorMessage(503, { error: "Marketplace service is not configured." }), /not available yet/);
+  assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }), /Pro feature/);
+  assert.match(keepaErrorMessage(401, { error: "Invalid or expired session" }), /Sign in again/);
+  assert.match(keepaErrorMessage(502, { error: "Marketplace provider request failed" }), /did not respond/);
+  assert.equal(keepaErrorMessage(400, { error: "Enter at least 2 characters" }), "Enter at least 2 characters");
+  assert.match(keepaErrorMessage(0, null), /unavailable/);
+});
+
+test("function error reader extracts status and JSON body", async () => {
+  const response = new Response(JSON.stringify({ error: "Provider is not configured." }), { status: 503 });
+  assert.deepEqual(await readFunctionError({ context: response }), { status: 503, body: { error: "Provider is not configured." } });
+  assert.deepEqual(await readFunctionError(new Error("fetch failed")), { status: 0, body: null });
+});
+
+test("Keepa stats are summarized by price type and window", () => {
+  const stats = { current: [1999, 2199, -1, 1234], avg30: [-1, 2099, 1500, 1500], avg90: [-1, -1, -1, -1] };
+  assert.deepEqual(summarizeKeepaStats(stats), [
+    { label: "Current", amazon: 19.99, new: 21.99, used: null, salesRank: 1234 },
+    { label: "30-day avg", amazon: null, new: 20.99, used: 15, salesRank: 1500 },
+  ]);
+  assert.deepEqual(summarizeKeepaStats(null), []);
+  assert.deepEqual(summarizeKeepaStats({}), []);
+});
