@@ -1,4 +1,5 @@
 import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
+import { hasActivePaidEntitlement } from "../_shared/paid-entitlement.js";
 
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
@@ -22,13 +23,17 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const paddleKey = Deno.env.get("PADDLE_API_KEY");
-  const priceId = Deno.env.get("PADDLE_PRICE_PRO");
+  const priceNames: Record<string, Record<string, string>> = {
+    starter: { month: "PADDLE_PRICE_STARTER_MONTH", year: "PADDLE_PRICE_STARTER_YEAR" },
+    pro: { month: "PADDLE_PRICE_PRO_MONTH", year: "PADDLE_PRICE_PRO_YEAR" },
+    advanced: { month: "PADDLE_PRICE_ADVANCED_MONTH", year: "PADDLE_PRICE_ADVANCED_YEAR" },
+  };
   const billingEnabled = Deno.env.get("PADDLE_BILLING_ENABLED") === "true";
   if (!billingEnabled) return json({ error: "Paddle Live checkout is intentionally disabled until production release approval." }, 503);
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !paddleKey || !priceId) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !paddleKey) {
     return json({ error: "Live billing is not configured. No payment was created." }, 503);
   }
-  if (!paddleKey.startsWith("pdl_live_apikey_") || !priceId.startsWith("pri_")) {
+  if (!paddleKey.startsWith("pdl_live_apikey_")) {
     return json({ error: "Paddle Live credentials or price configuration are invalid." }, 503);
   }
 
@@ -89,7 +94,7 @@ Deno.serve(async (req: Request) => {
       price.unit_price?.currency_code !== "USD" ||
       price.billing_cycle?.interval !== "month" ||
       Number(price.billing_cycle?.frequency) !== 1) {
-    return json({ error: "The configured Paddle Live price must be active and exactly USD $19.00 per month. No checkout was created." }, 503);
+    return json({ error: "The selected Paddle Live price does not match the approved tier amount and billing interval. No checkout was created." }, 503);
   }
 
   let checkoutOrigin: string;
@@ -106,7 +111,7 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify({
       items: [{ price_id: priceId, quantity: 1 }],
       collection_mode: "automatic",
-      custom_data: { user_id: user.id, plan: "pro", product: "BUY SMART" },
+      custom_data: { user_id: user.id, plan, interval, product: "BUY SMART" },
       checkout: { url: checkoutOrigin },
     }),
   });
