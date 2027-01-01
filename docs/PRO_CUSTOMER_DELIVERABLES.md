@@ -104,3 +104,10 @@ The following product requirements remain incomplete or not yet evidenced:
 4. Add versioned save/reopen/edit/export workflows and quality checks.
 5. Add controlled tests for authorization, customer isolation, output integrity, exports and billing lifecycle.
 6. Only then consider enabling Paddle Live checkout.
+
+
+## Server-side Pro generation gate
+
+The full campaign generator is hosted in `supabase/functions/_shared/` and is not imported into the browser bundle. The authenticated `generate-growth-pack` Edge Function independently verifies the Supabase user, reads that user's `account_entitlements` row with the service role, and generates the full kit only for a Pro entitlement whose status is `active` or `trialing` and whose billing period has not expired. Client-side UI visibility is not treated as authorization.
+
+This gate uses the existing `account_entitlements` table and does not require applying a database migration. It does not by itself gate every existing saved-asset read/export path; those paths need a separate entitlement and customer-data-retention decision before production activation.
