@@ -1,0 +1,21 @@
+let initialized = false;
+
+export function createPaddleCheckoutOpener() {
+  return ({ paddle, clientToken, transactionId }) => {
+    if (!paddle || typeof paddle.Initialize !== "function" ||
+        typeof paddle.Checkout?.open !== "function") {
+      throw new Error("Paddle.js has not loaded. Refresh the page and try again.");
+    }
+    if (typeof clientToken !== "string" || !clientToken.startsWith("live_")) {
+      throw new Error("Paddle Live client-side token is not configured. Checkout remains unavailable.");
+    }
+    if (typeof transactionId !== "string" || !/^txn_[a-z0-9]+$/i.test(transactionId)) {
+      throw new Error("Paddle returned an invalid transaction reference. No checkout was opened.");
+    }
+    if (!initialized) {
+      paddle.Initialize({ token: clientToken });
+      initialized = true;
+    }
+    paddle.Checkout.open({ transactionId });
+  };
+}
