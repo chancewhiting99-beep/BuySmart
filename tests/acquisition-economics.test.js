@@ -27,7 +27,7 @@ test("calculates break-even and target acquisition ceilings from explicit costs"
 test("flags a planned CAC above the target ceiling without claiming negative contribution", () => {
   const result = calculateAcquisitionGuardrail({ ...base, plannedCAC: 25 });
   assert.equal(result.plannedCACWithinTarget, false);
-  assert.equal(result.contributionAfterPlannedCAC, 13.6);
+  assert.ok(Math.abs(result.contributionAfterPlannedCAC - 13.6) < 1e-9);
 });
 
 test("does not recommend ad spend when the target contribution is impossible", () => {
