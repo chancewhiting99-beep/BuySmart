@@ -133,3 +133,16 @@ test("checkout refuses to collect payment when account provisioning is suspended
   assert.match(source, /if \(accessSuspended\) return json/);
   assert.ok(source.indexOf("get_paddle_access_suspension") < source.indexOf("api.paddle.com/transactions"));
 });
+
+
+test("database RPCs reject null lifecycle fields instead of silently recording incomplete events", () => {
+  const syncSql = readFileSync(new URL("../supabase/migrations/20270101160000_paddle_live_billing.sql", import.meta.url), "utf8");
+  const adjustmentSql = readFileSync(new URL("../supabase/migrations/20270101170000_paddle_adjustment_events.sql", import.meta.url), "utf8");
+  assert.match(syncSql, /p_event_type is null/);
+  assert.match(syncSql, /p_status is null/);
+  assert.match(syncSql, /p_plan is distinct from 'pro'/);
+  assert.match(adjustmentSql, /p_event_type is null/);
+  assert.match(adjustmentSql, /p_action is null/);
+  assert.match(adjustmentSql, /p_adjustment_type is null/);
+  assert.match(adjustmentSql, /p_status is null/);
+});
