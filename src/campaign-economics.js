@@ -20,7 +20,7 @@ export function validateCampaignScorecard(metrics = {}) {
   for (const key of optionalMoneyKeys) {
     if (!isBlank(metrics[key]) && !finiteNonNegative(metrics[key])) errors.push(key + " must be blank (unknown) or a non-negative amount.");
   }
-  if (!isBlank(metrics.new_customers) && !wholeNonNegative(metrics.new_customers)) {
+  for (const key of ["first_time_gross_revenue","first_time_discounts","first_time_refunds"]) {\n    if (!isBlank(metrics[key]) && !finiteNonNegative(metrics[key])) errors.push(key + " must be blank (unknown) or a non-negative amount.");\n  }\n  if (!isBlank(metrics.first_time_orders) && !wholeNonNegative(metrics.first_time_orders)) errors.push("first_time_orders must be blank (unknown) or a non-negative whole number.");\n  if (!isBlank(metrics.new_customers) && !wholeNonNegative(metrics.new_customers)) {
     errors.push("new_customers must be blank (unknown) or a non-negative whole number.");
   }
   return { valid: errors.length === 0, errors };
@@ -57,7 +57,7 @@ export function calculateCampaignEconomics(metrics = {}) {
       ? "partial_variable_cost_data"
       : "product_and_other_variable_costs_unknown";
 
-  const newCustomersKnown = !isBlank(metrics.new_customers);
+  const firstTimeOrdersKnown = !isBlank(metrics.first_time_orders);\n  const firstTimeRevenueKnown = ["first_time_gross_revenue","first_time_discounts","first_time_refunds"].every(key => !isBlank(metrics[key]));\n  const firstTimeNetRevenue = firstTimeRevenueKnown\n    ? Number(metrics.first_time_gross_revenue) - Number(metrics.first_time_discounts) - Number(metrics.first_time_refunds)\n    : null;\n  const repeatOrders = firstTimeOrdersKnown ? Number(metrics.orders) - Number(metrics.first_time_orders) : null;\n  const repeatNetRevenue = firstTimeRevenueKnown ? revenueAfterRefunds - firstTimeNetRevenue : null;\n  const firstTimeRevenueShare = firstTimeRevenueKnown && revenueAfterRefunds > 0 ? firstTimeNetRevenue / revenueAfterRefunds : null;\n\n  const newCustomersKnown = !isBlank(metrics.new_customers);
   const newCustomers = newCustomersKnown ? Number(metrics.new_customers) : null;
   const actualCAC = newCustomersKnown && newCustomers > 0 ? marketing / newCustomers : null;
   const averageOrderValueAfterDiscounts = Number(metrics.orders) > 0
