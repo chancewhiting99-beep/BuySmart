@@ -1,3 +1,9 @@
+const clean = (value) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+const sentence = (value) => clean(value).replace(/[.!?]+$/, "");
+const lowerStart = (value) => { const text = sentence(value); return text ? text[0].toLowerCase() + text.slice(1) : text; };
+const list = (value) => clean(value).split(/[,;\n]+/).map(clean).filter(Boolean);
+const fallback = (value, text) => clean(value) || text;
+
 export function calculatePromoGuardrail(input) {
   const price = Number(input.price);
   const costOfGoods = Number(input.costOfGoods);
@@ -26,86 +32,152 @@ export function calculatePromoGuardrail(input) {
   return { price, costOfGoods, feeRate, shipping, otherCosts, targetContribution, plannedDiscountRate, plannedDiscountAmount, plannedRevenue, contributionAtFullPrice, plannedContribution, maxDiscountAmount, maxDiscountPercent, canMeetTargetAtFullPrice, safe };
 }
 
-const clean = (value) => String(value ?? "").trim();
-const sentence = (value) => clean(value).replace(/[.!?]+$/, "");
+function buildBuyerObjections(input, product, audience) {
+  const supplied = clean(input.objection);
+  const questions = supplied
+    ? [supplied]
+    : [
+        "Will this work for my situation?",
+        "What exactly do I receive, and what will I need to do?",
+        "How much time, effort or additional cost is involved?"
+      ];
+  return questions.map(question => ({
+    question: question.endsWith("?") ? question : question + "?",
+    response: "[Add a direct answer based on the actual product, terms and customer support policy. Do not guess.]",
+    evidenceNeeded: "Confirm the relevant product details, limitations, requirements, price and terms before answering."
+  }));
+}
+
 export function buildGrowthPack(input) {
   const business = clean(input.business);
   const product = clean(input.product);
   const audience = clean(input.audience);
   const problem = sentence(input.problem);
   const offer = clean(input.offer);
-  const proof = clean(input.proof) || "[Add a real customer result, review, demonstration, or product detail. Do not invent proof.]";
-  const cta = clean(input.cta) || "See how it works";
-  const channel = clean(input.channel) || "omnichannel";
-  const outcome = offer.toLowerCase().startsWith("get ") ? offer.slice(4) : offer;
-  const headline = `${offer}: a clearer way for ${audience} to ${problem.toLowerCase()}`;
-  const positioning = `${business} helps ${audience} address ${problem.toLowerCase()} with ${product}.`;
+  const suppliedProof = clean(input.proof);
+  const differentiator = clean(input.differentiator);
+  const included = list(input.included);
+  const objection = clean(input.objection);
+  const cta = fallback(input.cta, "See how it works");
+  const channel = fallback(input.channel, "omnichannel");
+  const buyerProblem = lowerStart(problem);
+  const offerText = sentence(offer);
+  const proofStatus = suppliedProof ? "owner_supplied" : "missing";
+  const proofNote = suppliedProof
+    ? "The following proof was supplied by the business owner. Verify permission, accuracy, context and substantiation before publishing."
+    : "No proof was supplied. The campaign intentionally makes no testimonial, customer-result, performance or popularity claim.";
+  const differentiatorLine = differentiator
+    ? "A stated point of difference to explain and substantiate: " + differentiator
+    : "[Explain what is meaningfully different about this product, if anything. Do not claim uniqueness without evidence.]";
+  const includedLine = included.length
+    ? included.map(item => "• " + item).join("\n")
+    : "[List the actual deliverables, features or service scope. Confirm quantities, access, timing and exclusions.]";
+  const headline = offerText;
+  const subheadline = product + " is for " + audience + " who are dealing with " + buyerProblem + ". Review the details below to decide whether it fits your situation.";
+  const positioning = business + " offers " + product + " for " + audience + " who need to address " + buyerProblem + ". The offer: " + offerText + ".";
+  const buyerSnapshot = {
+    audience,
+    problem,
+    decisionContext: "The buyer needs to understand whether the product fits their situation, what they receive, what effort or cost is involved, and what evidence supports the promise.",
+    unknowns: [
+      ...(!included.length ? ["Exact deliverables and scope"] : []),
+      ...(!differentiator ? ["Meaningful point of difference"] : []),
+      ...(!suppliedProof ? ["Credible proof or demonstration"] : []),
+      "Price, refund terms, delivery timing and support terms unless supplied elsewhere"
+    ]
+  };
   const landing = {
     headline,
-    subheadline: `${product} is designed for ${audience} who need a practical way to address ${problem.toLowerCase()}. ${proof}`,
+    subheadline,
     bullets: [
-      `Built around the problem: ${problem}.`,
-      `A clear offer: ${offer}.`,
-      `A next step customers can understand: ${cta}.`
+      "The situation this is intended to help with: " + problem + ".",
+      "What is included: " + (included.length ? included.join("; ") : "[Confirm the exact deliverables before publishing.]"),
+      differentiator ? "What to compare: " + differentiator : "[Add a specific, supportable reason to choose this offer, or remove this point.]"
     ],
+    proof: suppliedProof || null,
+    proofNote,
     cta
   };
   const social = [
-    {name:"Problem-first", copy:`If you're ${audience}, you may recognize this: ${problem}. ${business} created ${product} to make the next step clearer. ${offer}. ${cta}: [link]`},
-    {name:"Practical value", copy:`A better process starts with solving the right problem. ${product} helps ${audience} address ${problem.toLowerCase()}. ${proof} Learn more: [link]`},
-    {name:"Offer-led", copy:`For ${audience}: ${offer}. ${product} from ${business} is built to help with ${problem.toLowerCase()}. If that is a priority, ${cta.toLowerCase()}: [link]`}
+    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy:"If you are " + audience + " and " + buyerProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
+    {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " dealing with " + buyerProblem + ". Review the details: [link]"},
+    {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address " + buyerProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
   ];
+  if (suppliedProof) {
+    social[1].copy += " Owner-supplied proof to review before use: " + suppliedProof;
+  }
   const emails = [
-    {stage:"Welcome", subject:`A practical next step for ${audience}`, body:`Thanks for your interest in ${business}. You are here because ${problem.toLowerCase()}.\n\nStart by looking at ${product} and the way it is designed to help.\n\n${cta}: [link]\n\n[Business name]`},
-    {stage:"Education", subject:`A clearer way to approach ${problem.toLowerCase()}`, body:`One useful place to start is to make the problem measurable: ${problem}.\n\n${product} gives ${audience} a practical next step. Here is the real detail that matters: ${proof}\n\nExplore the approach: [link]\n\n[Business name]`},
-    {stage:"Offer", subject:`Would ${product} help with your next step?`, body:`If ${problem.toLowerCase()} is still taking time or creating friction, consider whether ${product} is a fit.\n\n${offer}.\n\n${cta}: [link]\n\nIf it is not relevant, you can ignore this message. [Include a compliant unsubscribe link when sent as marketing email.]\n\n[Business name]`}
+    {stage:"Welcome / requested information", purpose:"Set context and help the subscriber understand what they asked to receive.", subject:"A useful starting point for " + product, body:"Hello,\n\nThanks for your interest in " + business + ". You indicated that " + buyerProblem + ".\n\nHere is the information you requested: [insert the promised resource or details].\n\nIf you are evaluating " + product + ", start with the fit, inclusions and requirements: [link].\n\n" + cta + ": [link]\n\n[Business name]"},
+    {stage:"Education / decision support", purpose:"Help the reader assess the problem and compare options.", subject:"What to check before choosing a solution", body:"Hello,\n\nWhen evaluating a way to address " + buyerProblem + ", compare the actual scope, setup required, ongoing effort and total cost—not just the headline promise.\n\n" + product + " is intended for " + audience + ". Here is what is currently confirmed: " + (included.length ? included.join("; ") : "[Add verified product inclusions.]") + ".\n\nReview the full details and decide whether it fits: [link]\n\n[Business name]"},
+    {stage:"Offer / considered next step", purpose:"Present one clear action without pressure or invented urgency.", subject:"Is " + product + " a fit for you?", body:"Hello,\n\nIf " + buyerProblem + " is a priority, you can review " + product + " and decide whether the offer matches your needs.\n\n" + offerText + "\n\nWhat is included: " + (included.length ? included.join("; ") : "[Confirm deliverables and scope before sending.]") + ".\n\nQuestions to resolve before deciding: [Add accurate answers about price, requirements, timing, support and terms.]\n\n" + cta + ": [link]\n\nIf these messages are sent as marketing, send only to contacts with valid channel-specific consent and include the required sender identity and unsubscribe mechanism.\n\n[Business name]"}
   ];
   const calendar = [
-    ["Day 1","Problem recognition","Share the costly problem and who it affects."],
-    ["Day 2","How it works","Show the product or service in a real walkthrough."],
-    ["Day 3","Useful education","Teach one practical step buyers can use immediately."],
-    ["Day 4","Proof","Share a genuine review, case study, demonstration, or transparent product detail."],
-    ["Day 5","Objection handling","Answer the most common buying concern honestly."],
-    ["Day 6","Offer","Explain who the offer is for, what is included, and the next step."],
-    ["Day 7","Follow-up","Invite questions and review engagement before repeating the campaign."]
-  ].map(([day,theme,brief])=>({day,theme,brief}));
+    {day:"Day 1",theme:"Name the buyer's problem",brief:"Describe the specific situation in the buyer's language. Avoid claiming it affects everyone or inventing statistics.",asset:"Problem-recognition post",buyerQuestion:"Is this relevant to me?"},
+    {day:"Day 2",theme:"Show the product honestly",brief:"Use a real walkthrough, screenshot, sample or demonstration. Clearly distinguish what the product does from what the buyer must do.",asset:"Product demonstration",buyerQuestion:"What is it and how does it work?"},
+    {day:"Day 3",theme:"Teach something useful",brief:"Give one practical step the buyer can use even if they do not purchase.",asset:"Educational post or guide",buyerQuestion:"Can I trust this business to be useful?"},
+    {day:"Day 4",theme:"Substantiate the promise",brief:suppliedProof ? "Review and publish the owner-supplied proof only after checking accuracy, permission and context." : "Do not manufacture a testimonial or result. Publish a product demonstration, sample or transparent explanation instead.",asset:suppliedProof ? "Verified proof asset" : "Transparent product walkthrough",buyerQuestion:"What evidence supports the offer?"},
+    {day:"Day 5",theme:"Answer a real concern",brief:"Use a customer question or the supplied objection. Answer only with verified product details; leave unknown policy questions unanswered until confirmed.",asset:"FAQ / objection response",buyerQuestion:"What might make this unsuitable?"},
+    {day:"Day 6",theme:"Explain the offer clearly",brief:"State who it is for, the exact inclusions, price and requirements where confirmed, plus one next step.",asset:"Offer explanation",buyerQuestion:"What do I get and what do I do next?"},
+    {day:"Day 7",theme:"Invite a decision and learn",brief:"Invite questions or the chosen CTA. Review actual engagement and sales data before deciding what to repeat.",asset:"Follow-up / measurement review",buyerQuestion:"What is my next step?"}
+  ];
   const automation = [
-    {trigger:"A visitor requests the guide or joins the mailing list with valid consent.",step:"Send the requested resource and a short welcome message.",wait:"Immediately"},
-    {trigger:"The contact remains subscribed and has not purchased.",step:"Send one educational follow-up with a useful tip and a link to the product page.",wait:"After 2 days"},
-    {trigger:"The contact remains subscribed and has not purchased.",step:"Send the offer explanation, genuine proof, and one clear call to action.",wait:"After 3 more days"},
-    {trigger:"A purchase is confirmed by the connected store.",step:"Stop promotional follow-ups and move the customer into the post-purchase onboarding flow.",wait:"On purchase"}
+    {trigger:"A person explicitly requests a resource or subscribes with recorded, channel-specific marketing consent.",step:"Deliver the requested resource. Keep transactional delivery separate from optional marketing enrollment.",wait:"Immediately after the request"},
+    {trigger:"The contact remains eligible for marketing under the recorded consent and suppression rules.",step:"Send one useful educational follow-up. Recheck consent and suppression immediately before sending.",wait:"After 2 days"},
+    {trigger:"The contact remains eligible and has not purchased, based on a verified store event.",step:"Send the offer explanation with verified inclusions, terms and one CTA. Do not infer purchase status from email opens or clicks.",wait:"After 3 more days"},
+    {trigger:"A purchase is confirmed by a trusted commerce integration.",step:"Suppress acquisition promotions as appropriate and begin a separate post-purchase experience based on actual order details.",wait:"On verified purchase"}
   ];
   const digitalAsset = {
     title: product + " Action Kit",
-    format: channel === "digital_product" ? "Paid digital product outline" : "Lead magnet / opt-in resource outline",
-    promise: "A practical resource for " + audience + " to take the next step on " + problem.toLowerCase() + ".",
+    format: channel === "digital_product" ? "Proposed paid digital product outline — validate scope and willingness to pay" : "Proposed opt-in resource outline — confirm delivery and fulfillment",
+    promise: "A practical resource to help " + audience + " assess and take a next step on " + buyerProblem + ".",
     sections: [
-      "Problem diagnosis and who this is for",
-      "The hidden cost of leaving the problem unresolved",
-      "A step-by-step method to address the problem",
-      "A checklist or worksheet the buyer can complete",
-      "A simple implementation plan",
-      "A relevant next step connected to the core offer"
+      "Who this is for, who it is not for, and the problem being addressed",
+      "A simple way to assess the current situation",
+      "A step-by-step method with clear prerequisites",
+      "A worked example or demonstration using real, labeled assumptions",
+      "A checklist or worksheet the reader can complete",
+      "Next steps, limitations and when additional help may be needed"
     ],
-    deliverables: ["Short PDF guide", "Editable worksheet", "One-page checklist", "Welcome email that delivers the resource"]
+    deliverables: ["Short PDF guide (proposed)", "Editable worksheet (proposed)", "One-page checklist (proposed)", "Delivery email draft (proposed)"],
+    scopeNote:"These are proposed contents, not existing product features or assets. Confirm they can be created and delivered before advertising them."
   };
-  const metrics = ["Qualified landing-page visits","Opt-in conversion rate","Product-page click-through rate","Email delivery, click and unsubscribe rates","Orders attributed to each campaign","Revenue and contribution margin after discounts, fees and fulfillment","Repeat purchase or renewal rate"];
-  return {business,product,audience,problem,offer,proof,cta,channel,positioning,landing,social,emails,calendar,automation,digitalAsset,metrics,promoGuardrail:input.promoGuardrail || null};
+  const metrics = [
+    "Qualified landing-page visits and the source of each visit",
+    "Primary CTA clicks divided by eligible landing-page visits",
+    "Valid opt-ins divided by eligible landing-page visits, with consent source recorded",
+    "Orders and refunds from a verified commerce source, not inferred from clicks",
+    "Revenue less refunds, discounts, product cost, fulfillment, platform fees and campaign spend",
+    "Unsubscribe, complaint and bounce rates for consented email campaigns",
+    "Repeat purchase or renewal only where supported by verified order data"
+  ];
+  const reviewChecklist = [
+    "Can the intended buyer recognize their real situation in the opening message?",
+    "Does every stated benefit follow from the supplied product facts?",
+    "Are deliverables, exclusions, price, timing and support terms confirmed?",
+    "Is every testimonial, statistic and performance claim supplied, permissioned and substantiated?",
+    "Does every channel use the same offer and one clear primary CTA?",
+    "Are links, tracking, consent, suppression and unsubscribe requirements checked before use?"
+  ];
+  const objections = buildBuyerObjections(input, product, audience);
+  return {business,product,audience,problem,offer,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
+
 export function formatGrowthPack(pack) {
   const lines = [
-    `# ${pack.business} — Growth Campaign Kit`,
-    `## Positioning\n${pack.positioning}`,
-    ...(pack.promoGuardrail ? [`## Margin-safe promotion guardrail\n**Maximum discount:** ${pack.promoGuardrail.maxDiscountAmount.toFixed(2)} (${pack.promoGuardrail.maxDiscountPercent.toFixed(1)}%)\n**Planned discount:** ${pack.promoGuardrail.plannedDiscountRate.toFixed(1)}%\n**Contribution at planned discount:** ${pack.promoGuardrail.plannedContribution.toFixed(2)}\n**Status:** ${pack.promoGuardrail.safe ? "Within target" : "Outside target"}\n\nEstimate only. Fee and cost assumptions must match the selling channel.`] : []),
-    `## Landing page\n# ${pack.landing.headline}\n${pack.landing.subheadline}\n\n${pack.landing.bullets.map(x=>"- "+x).join("\n")}\n\n**CTA:** ${pack.landing.cta}`,
-    `## Social posts\n${pack.social.map(x=>`### ${x.name}\n${x.copy}`).join("\n\n")}`,
-    `## Email follow-up sequence\n${pack.emails.map(x=>`### ${x.stage}\n**Subject:** ${x.subject}\n\n${x.body}`).join("\n\n")}`,
-    "## Digital asset outline\n**" + pack.digitalAsset.title + "** — " + pack.digitalAsset.format + "\n\n**Promise:** " + pack.digitalAsset.promise + "\n\n**Sections:**\n" + pack.digitalAsset.sections.map(x=>"- "+x).join("\n") + "\n\n**Deliverables:** " + pack.digitalAsset.deliverables.join(", "),
-    `## Seven-day campaign plan\n${pack.calendar.map(x=>`- **${x.day} — ${x.theme}:** ${x.brief}`).join("\n")}`,
-    `## Automation blueprint (draft only)\n${pack.automation.map((x,i)=>`${i+1}. **Trigger:** ${x.trigger}\n   **Action:** ${x.step}\n   **Timing:** ${x.wait}`).join("\n")}`,
-    `## Measurement\n${pack.metrics.map(x=>"- "+x).join("\n")}`,
-    `## Proof check\n${pack.proof}`,
-    "_Draft assets only. Review claims, links, consent and channel rules before publishing or sending._"
-  ];
+    "# " + pack.business + " — Buyer-centered campaign kit",
+    "## Buyer and positioning\n" + pack.positioning,
+    "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
+    "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
+    "## Social drafts\n" + pack.social.map(x => "### " + x.name + "\n_" + x.purpose + "_\n\n" + x.copy).join("\n\n"),
+    "## Email drafts — consent required before marketing send\n" + pack.emails.map(x => "### " + x.stage + "\n_" + x.purpose + "_\n\n**Subject:** " + x.subject + "\n\n" + x.body).join("\n\n"),
+    "## Buyer questions to answer honestly\n" + pack.objections.map(x => "**" + x.question + "**\n" + x.response + "\nEvidence to gather: " + x.evidenceNeeded).join("\n\n"),
+    "## Seven-day campaign plan\n" + pack.calendar.map(x => "- **" + x.day + " — " + x.theme + ":** " + x.brief + "\n  - Asset: " + x.asset + "\n  - Buyer question: " + x.buyerQuestion).join("\n"),
+    "## Follow-up automation blueprint — inactive draft only\n" + pack.automation.map((x,i) => (i+1) + ". **Trigger:** " + x.trigger + "\n   **Action:** " + x.step + "\n   **Timing:** " + x.wait).join("\n\n"),
+    "## Proposed digital asset outline\n**" + pack.digitalAsset.title + "** — " + pack.digitalAsset.format + "\n\n**Promise:** " + pack.digitalAsset.promise + "\n\n" + pack.digitalAsset.sections.map(x => "- " + x).join("\n") + "\n\n**Proposed deliverables:** " + pack.digitalAsset.deliverables.join(", ") + "\n\n" + pack.digitalAsset.scopeNote,
+    "## Measurement plan\n" + pack.metrics.map(x => "- " + x).join("\n"),
+    "## Pre-publication review\n" + pack.reviewChecklist.map(x => "- [ ] " + x).join("\n"),
+    pack.promoGuardrail ? "## Margin-safe promotion guardrail\n**Maximum discount:** " + pack.promoGuardrail.maxDiscountAmount.toFixed(2) + " (" + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + "%)\n**Planned discount:** " + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + "%\n**Contribution at planned discount:** " + pack.promoGuardrail.plannedContribution.toFixed(2) + "\n**Status:** " + (pack.promoGuardrail.safe ? "Within target" : "Outside target") + "\n\nEstimate only. Confirm all cost and fee assumptions." : "",
+    "_Draft only. No email/SMS is sent, no social post is published and no advertising spend is initiated. Review all claims, links, consent and channel rules before use._"
+  ].filter(Boolean);
   return lines.join("\n\n");
 }
