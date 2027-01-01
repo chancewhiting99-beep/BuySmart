@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { createPaddleCheckoutOpener } from "./paddle-checkout.js";
 import { compareMarketplaceScenarios } from "./marketplace-comparison.js";
 import { classifyComparableEvidence, summarizeComparableEvidence } from "./evidence-quality.js";
 import { evaluateSourcingDecision } from "./sourcing-decision.js";
@@ -10,7 +9,6 @@ import { scoreComparableConfidence } from "./comparable-intelligence.js";
 import { wageBenchmarks } from "./agent-economic-value.js";
 import { mountGrowthStudio } from "./growth-studio-ui.js";
 import { mountCrm } from "./crm.js";
-const openPaddleCheckout = createPaddleCheckoutOpener();
 // Owner must set these before enabling direct contact routes.
 const PUBLIC_CONTACT_EMAIL = "";
 const PUBLIC_CONTACT_PHONE = "";
