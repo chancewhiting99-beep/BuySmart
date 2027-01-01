@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const pricing = readFileSync(new URL("../src/pricing.js", import.meta.url), "utf8");
+const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
+const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20270101200000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+
+test("pricing page previews all six monthly and annual Paddle price IDs", () => {
+  for (const name of ["starter_month", "starter_year", "pro_month", "pro_year", "advanced_month", "advanced_year"]) {
+    assert.match(pricing, new RegExp(name));
+  }
+  assert.match(pricing, /PricePreview/);
+  assert.match(pricing, /formattedTotals\?\.total/);
+  assert.match(pricing, /if \(countryCode\) request\.address/);
+});
+
+test("server checkout verifies plan, interval, recurring amount and currency before creating a transaction", () => {
+  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
+    assert.ok(checkout.includes(name), name);
+  }
+  assert.match(checkout, /api\.paddle\.com\/prices/);
+  assert.match(checkout, /price\.status !== "active"/);
+  assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
+  assert.match(checkout, /custom_data: \{ user_id: user\.id, plan, interval/);
+});
+
+test("signed webhook maps each configured price ID to its entitlement tier", () => {
+  assert.match(webhook, /priceToPlan\.get\(eventPriceId\)/);
+  assert.match(webhook, /p_plan: plan/);
+  assert.match(migration, /'starter', 'pro', 'advanced'/);
+  assert.match(migration, /when 'starter' then 5/);
+  assert.match(migration, /when 'pro' then 25/);
+  assert.match(migration, /else 100/);
+});
