@@ -13,7 +13,7 @@ test("initializes Paddle Live once and opens the prepared transaction", () => {
   const events = [];
   open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c", onEvent: event => events.push(["first", event.name]) });
   paddleEventCallback({ name: "checkout.closed" });
-  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c", onEvent: event => events.push(["second", event.name]) });
+  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b579d", onEvent: event => events.push(["second", event.name]) });
   paddleEventCallback({ name: "checkout.completed" });
   assert.deepEqual(calls, [
     ["initialize", { token: "live_public_client_token" }],
@@ -36,7 +36,7 @@ test("refuses sandbox or missing client-side tokens in the live-only integration
   const open = createPaddleCheckoutOpener();
   const paddle = { Initialize() {}, Checkout: { open() {} } };
   assert.throws(() => open({ paddle, clientToken: "test_sandbox_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c" }), /Live client-side token/);
-  assert.throws(() => open({ paddle, clientToken: "", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c" }), /Live client-side token/);
+  assert.throws(() => open({ paddle, clientToken: "", transactionId: "txn_01h04vsbhqc62t8hmd4z3b579d" }), /Live client-side token/);
 });
 
 test("rejects malformed transaction references before opening checkout", () => {
