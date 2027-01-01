@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity, reviewMarketingClaims } from "../src/growth-studio.js";
+import { buildGrowthPack as buildServerGrowthPack } from "../supabase/functions/_shared/growth-studio.js";
+import { formatGrowthPack as formatBrowserPack, calculatePromoGuardrail as calculateBrowserGuardrail } from "../src/growth-studio-client.js";
 
 const sample = {
   business: "Northstar Goods",
@@ -254,4 +256,16 @@ test("adds claim review to the generated pack and export", () => {
   assert.equal(pack.claimReview.status, "review_required");
   assert.match(formatGrowthPack(pack), /Marketing claim review — keyword screen only/);
   assert.match(formatGrowthPack(pack), /does not verify claims/);
+});
+
+test("server-only generator and browser-safe export utilities stay in parity", () => {
+  const sourcePack = buildGrowthPack(sample);
+  const serverPack = buildServerGrowthPack(sample);
+  assert.deepEqual(serverPack, sourcePack);
+  assert.equal(formatBrowserPack(serverPack), formatGrowthPack(sourcePack));
+  const assumptions = {
+    price: 100, costOfGoods: 35, feeRate: 0.13, shipping: 8,
+    otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
+  };
+  assert.deepEqual(calculateBrowserGuardrail(assumptions), calculatePromoGuardrail(assumptions));
 });
