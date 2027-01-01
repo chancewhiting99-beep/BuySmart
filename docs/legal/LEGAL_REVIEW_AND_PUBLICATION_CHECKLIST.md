@@ -4,7 +4,7 @@
 
 ## Required owner decisions
 
-- [ ] Confirm contracting entity name and formation jurisdiction: proposed name is SavageDeals LLC; verify legal records.
+- [ ] Confirm the contracting seller is the owner's individual sole-trader identity and use the owner's verified legal personal name. Do not identify SavageDeals LLC or SIRRAVEX LLC as seller unless the owner later explicitly changes this instruction.
 - [ ] Confirm business mailing address and customer support email.
 - [ ] Confirm governing law and dispute venue with counsel.
 - [ ] Approve policy effective date and versioning process.
