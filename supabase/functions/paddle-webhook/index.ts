@@ -2,7 +2,7 @@ import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../_shared/paddle-adjustment.js";
 import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shared/paddle-refund-cancellation.js";
 
-const PRICE_ENV: Array<[string, string]> = [
+const PRICE_ENV = [
   ["PADDLE_PRICE_STARTER_MONTH", "starter"], ["PADDLE_PRICE_STARTER_YEAR", "starter"],
   ["PADDLE_PRICE_PRO_MONTH", "pro"], ["PADDLE_PRICE_PRO_YEAR", "pro"],
   ["PADDLE_PRICE_ADVANCED_MONTH", "advanced"], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced"],
