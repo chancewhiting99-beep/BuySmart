@@ -25,8 +25,13 @@ test("builds a coordinated campaign and digital asset kit", () => {
 
 test("does not invent customer proof", () => {
   const pack = buildGrowthPack(sample);
-  assert.match(pack.proof, /Do not invent proof/);
-  assert.match(pack.emails[1].body, /Do not invent proof/);
+  assert.equal(pack.proof, "");
+  assert.equal(pack.proofStatus, "missing");
+  assert.equal(pack.landing.proof, null);
+  assert.doesNotMatch(pack.landing.subheadline, /Add a real customer result|Do not invent proof/);
+  assert.doesNotMatch(pack.social.map(x => x.copy).join(" "), /Do not invent proof|customer result/);
+  assert.match(pack.proofNote, /no proof claim is included/);
+  assert.match(formatGrowthPack(pack), /No proof supplied/);
 });
 
 test("uses supplied proof in the assets", () => {
@@ -78,4 +83,69 @@ test("rejects invalid promotion assumptions", () => {
     price: 100, costOfGoods: 35, feeRate: 1, shipping: 8,
     otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
   }), /fee below 100%/);
+});
+
+
+test("creates buyer-specific messaging without inventing buyer facts", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.positioning, /small ecommerce stores/);
+  assert.match(pack.positioning, /visitors abandon checkout before paying/);
+  assert.match(pack.social[0].copy, /If you are small ecommerce stores/);
+  assert.match(pack.emails[1].body, /actual scope, setup required, ongoing effort and total cost/);
+  assert.equal(pack.buyerSnapshot.audience, sample.audience);
+  assert.ok(pack.buyerSnapshot.unknowns.includes("Exact deliverables and scope"));
+});
+
+test("uses optional product details and supplied proof without overstating them", () => {
+  const pack = buildGrowthPack({
+    ...sample,
+    included: "Editable checklist, 4 video lessons",
+    differentiator: "Includes a guided setup review",
+    proof: "A customer-approved quote from a named case study."
+  });
+  assert.deepEqual(pack.included, ["Editable checklist", "4 video lessons"]);
+  assert.match(pack.landing.bullets.join(" "), /Editable checklist; 4 video lessons/);
+  assert.match(pack.landing.bullets.join(" "), /guided setup review/);
+  assert.equal(pack.proofStatus, "owner_supplied");
+  assert.match(pack.proofNote, /Verify permission, accuracy, context and substantiation/);
+  assert.match(pack.social[1].copy, /customer-approved quote/);
+  assert.match(pack.emails[0].body, /requested resource or details/);
+});
+
+test("keeps objections unanswered until real product terms are confirmed", () => {
+  const pack = buildGrowthPack({ ...sample, objection: "Can I use this with Shopify?" });
+  assert.equal(pack.objections.length, 1);
+  assert.equal(pack.objections[0].question, "Can I use this with Shopify?");
+  assert.match(pack.objections[0].response, /Do not guess/);
+  assert.match(pack.objections[0].evidenceNeeded, /requirements/);
+});
+
+test("one primary CTA stays consistent across the core assets", () => {
+  const pack = buildGrowthPack(sample);
+  assert.equal(pack.landing.cta, sample.cta);
+  assert.match(pack.social[0].copy, /See the workflow/);
+  assert.match(pack.social[2].copy, /See the workflow/);
+  assert.match(pack.emails[0].body, /See the workflow/);
+  assert.match(pack.emails[2].body, /See the workflow/);
+});
+
+test("marks digital asset contents as proposed rather than existing product features", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.digitalAsset.format, /Proposed/);
+  assert.match(pack.digitalAsset.scopeNote, /not existing product features/);
+});
+
+test("includes review guardrails and consent-aware automation", () => {
+  const pack = buildGrowthPack(sample);
+  assert.ok(pack.reviewChecklist.length >= 5);
+  assert.match(pack.automation[0].trigger, /channel-specific marketing consent/);
+  assert.match(pack.automation[1].step, /Recheck consent and suppression/);
+  assert.match(formatGrowthPack(pack), /consent required before marketing send/i);
+  assert.match(formatGrowthPack(pack), /Pre-publication review/);
+});
+
+test("normalizes control characters and whitespace in user-provided copy", () => {
+  const pack = buildGrowthPack({ ...sample, problem: "  checkout\\n abandonment\\u0000 " });
+  assert.equal(pack.problem, "checkout abandonment");
+  assert.doesNotMatch(formatGrowthPack(pack), /\\u0000/);
 });
