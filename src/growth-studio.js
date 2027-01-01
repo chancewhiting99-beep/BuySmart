@@ -61,6 +61,8 @@ export function buildGrowthPack(input) {
   const cta = fallback(input.cta, "See how it works");
   const channel = fallback(input.channel, "omnichannel");
   const buyerProblem = lowerStart(problem);
+  const quotedProblem = "“" + problem + "”";
+  const offerNote = "Offer wording is owner-provided. Substantiate measurable, comparative or time-bound outcome claims before publishing.";
   const offerText = sentence(offer);
   const proofStatus = suppliedProof ? "owner_supplied" : "missing";
   const proofNote = suppliedProof
@@ -73,8 +75,8 @@ export function buildGrowthPack(input) {
     ? included.map(item => "• " + item).join("\n")
     : "[List the actual deliverables, features or service scope. Confirm quantities, access, timing and exclusions.]";
   const headline = offerText;
-  const subheadline = product + " is for " + audience + " who are dealing with " + buyerProblem + ". Review the details below to decide whether it fits your situation.";
-  const positioning = business + " offers " + product + " for " + audience + " who need to address " + buyerProblem + ". The offer: " + offerText + ".";
+  const subheadline = product + " is for " + audience + " facing this problem: " + quotedProblem + ". Review the details below to decide whether it fits your situation.";
+  const positioning = business + " offers " + product + " for " + audience + " who need to address this problem: " + quotedProblem + ". The offer: " + offerText + ".";
   const buyerSnapshot = {
     audience,
     problem,
@@ -99,17 +101,17 @@ export function buildGrowthPack(input) {
     cta
   };
   const social = [
-    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy:"If you are " + audience + " and " + buyerProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
-    {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " dealing with " + buyerProblem + ". Review the details: [link]"},
-    {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address " + buyerProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
+    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy: "For " + audience + ": if this sounds familiar, " + quotedProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
+    {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " facing this problem: " + quotedProblem + ". Review the details: [link]"},
+    {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address this problem: " + quotedProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
   ];
   if (suppliedProof) {
     social[1].copy += " Owner-supplied proof to review before use: " + suppliedProof;
   }
   const emails = [
-    {stage:"Welcome / requested information", purpose:"Set context and help the subscriber understand what they asked to receive.", subject:"A useful starting point for " + product, body:"Hello,\n\nThanks for your interest in " + business + ". You indicated that " + buyerProblem + ".\n\nHere is the information you requested: [insert the promised resource or details].\n\nIf you are evaluating " + product + ", start with the fit, inclusions and requirements: [link].\n\n" + cta + ": [link]\n\n[Business name]"},
-    {stage:"Education / decision support", purpose:"Help the reader assess the problem and compare options.", subject:"What to check before choosing a solution", body:"Hello,\n\nWhen evaluating a way to address " + buyerProblem + ", compare the actual scope, setup required, ongoing effort and total cost—not just the headline promise.\n\n" + product + " is intended for " + audience + ". Here is what is currently confirmed: " + (included.length ? included.join("; ") : "[Add verified product inclusions.]") + ".\n\nReview the full details and decide whether it fits: [link]\n\n[Business name]"},
-    {stage:"Offer / considered next step", purpose:"Present one clear action without pressure or invented urgency.", subject:"Is " + product + " a fit for you?", body:"Hello,\n\nIf " + buyerProblem + " is a priority, you can review " + product + " and decide whether the offer matches your needs.\n\n" + offerText + "\n\nWhat is included: " + (included.length ? included.join("; ") : "[Confirm deliverables and scope before sending.]") + ".\n\nQuestions to resolve before deciding: [Add accurate answers about price, requirements, timing, support and terms.]\n\n" + cta + ": [link]\n\nIf these messages are sent as marketing, send only to contacts with valid channel-specific consent and include the required sender identity and unsubscribe mechanism.\n\n[Business name]"}
+    {stage:"Welcome / requested information", purpose:"Set context and help the subscriber understand what they asked to receive.", subject:"A useful starting point for " + product, body:"Hello,\n\nThanks for your interest in " + business + ". You described the issue as: " + quotedProblem + ".\n\nHere is the information you requested: [insert the promised resource or details].\n\nIf you are evaluating " + product + ", start with the fit, inclusions and requirements: [link].\n\n" + cta + ": [link]\n\n[Business name]"},
+    {stage:"Education / decision support", purpose:"Help the reader assess the problem and compare options.", subject:"What to check before choosing a solution", body:"Hello,\n\nWhen evaluating ways to address the issue you described — " + quotedProblem + " — compare the actual scope, setup required, ongoing effort and total cost—not just the headline promise.\n\n" + product + " is intended for " + audience + ". Here is what is currently confirmed: " + (included.length ? included.join("; ") : "[Add verified product inclusions.]") + ".\n\nReview the full details and decide whether it fits: [link]\n\n[Business name]"},
+    {stage:"Offer / considered next step", purpose:"Present one clear action without pressure or invented urgency.", subject:"Is " + product + " a fit for you?", body:"Hello,\n\nIf the issue you described — " + quotedProblem + " — is a priority, you can review " + product + " and decide whether the offer matches your needs.\n\n" + offerText + "\n\nWhat is included: " + (included.length ? included.join("; ") : "[Confirm deliverables and scope before sending.]") + ".\n\nQuestions to resolve before deciding: [Add accurate answers about price, requirements, timing, support and terms.]\n\n" + cta + ": [link]\n\nIf these messages are sent as marketing, send only to contacts with valid channel-specific consent and include the required sender identity and unsubscribe mechanism.\n\n[Business name]"}
   ];
   const calendar = [
     {day:"Day 1",theme:"Name the buyer's problem",brief:"Describe the specific situation in the buyer's language. Avoid claiming it affects everyone or inventing statistics.",asset:"Problem-recognition post",buyerQuestion:"Is this relevant to me?"},
@@ -129,7 +131,7 @@ export function buildGrowthPack(input) {
   const digitalAsset = {
     title: product + " Action Kit",
     format: channel === "digital_product" ? "Proposed paid digital product outline — validate scope and willingness to pay" : "Proposed opt-in resource outline — confirm delivery and fulfillment",
-    promise: "A practical resource to help " + audience + " assess and take a next step on " + buyerProblem + ".",
+    promise: "A practical resource to help " + audience + " assess and take a next step on this problem: " + quotedProblem + ".",
     sections: [
       "Who this is for, who it is not for, and the problem being addressed",
       "A simple way to assess the current situation",
@@ -159,13 +161,13 @@ export function buildGrowthPack(input) {
     "Are links, tracking, consent, suppression and unsubscribe requirements checked before use?"
   ];
   const objections = buildBuyerObjections(input, product, audience);
-  return {business,product,audience,problem,offer,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
+  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
 export function formatGrowthPack(pack) {
   const lines = [
     "# " + pack.business + " — Buyer-centered campaign kit",
-    "## Buyer and positioning\n" + pack.positioning,
+    "## Buyer and positioning\n" + pack.positioning + "\\n\\n" + pack.offerNote,
     "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
     "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
     "## Social drafts\n" + pack.social.map(x => "### " + x.name + "\n_" + x.purpose + "_\n\n" + x.copy).join("\n\n"),

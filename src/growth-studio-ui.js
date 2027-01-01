@@ -99,7 +99,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   function renderPack(pack) {
     output.innerHTML = '<div class="growth-output card"><h3>Campaign kit preview</h3>' +
       '<div class="notice success">Draft generated. Replace placeholders and review before publishing.</div>' +
-      '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p>' +
+      '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p><p class="small muted">' + esc(pack.offerNote) + '</p>' +
       '<h4>Buyer decision snapshot</h4><p><b>Who this is for:</b> ' + esc(pack.buyerSnapshot.audience) + '</p><p><b>Problem:</b> ' + esc(pack.buyerSnapshot.problem) + '</p><p>' + esc(pack.buyerSnapshot.decisionContext) + '</p>' +
       '<h4>Details to confirm before publishing</h4><ul>' + pack.buyerSnapshot.unknowns.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<h4>Proof integrity</h4><p>' + esc(pack.proofNote) + '</p>' +

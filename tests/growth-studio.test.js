@@ -90,7 +90,7 @@ test("creates buyer-specific messaging without inventing buyer facts", () => {
   const pack = buildGrowthPack(sample);
   assert.match(pack.positioning, /small ecommerce stores/);
   assert.match(pack.positioning, /visitors abandon checkout before paying/);
-  assert.match(pack.social[0].copy, /If you are small ecommerce stores/);
+  assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
   assert.match(pack.emails[1].body, /actual scope, setup required, ongoing effort and total cost/);
   assert.equal(pack.buyerSnapshot.audience, sample.audience);
   assert.ok(pack.buyerSnapshot.unknowns.includes("Exact deliverables and scope"));
@@ -148,4 +148,20 @@ test("normalizes control characters and whitespace in user-provided copy", () =>
   const pack = buildGrowthPack({ ...sample, problem: "checkout" + String.fromCharCode(10, 0) + " abandonment" });
   assert.equal(pack.problem, "checkout abandonment");
   assert.doesNotMatch(formatGrowthPack(pack), /\\u0000/);
+});
+
+
+test("frames buyer problems as quoted input rather than forcing awkward grammar", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.positioning, /address this problem: “visitors abandon checkout before paying”/);
+  assert.match(pack.landing.subheadline, /facing this problem: “visitors abandon checkout before paying”/);
+  assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
+  assert.match(pack.emails[1].body, /issue you described — “visitors abandon checkout before paying” —/);
+  assert.match(pack.digitalAsset.promise, /this problem: “visitors abandon checkout before paying”/);
+});
+
+test("labels owner-provided outcome wording as a claim that needs substantiation", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.offerNote, /owner-provided/);
+  assert.match(formatGrowthPack(pack), /Substantiate measurable, comparative or time-bound outcome claims/);
 });
