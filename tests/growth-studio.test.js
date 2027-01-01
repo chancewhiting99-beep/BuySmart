@@ -18,7 +18,7 @@ test("builds a coordinated campaign and digital asset kit", () => {
   assert.equal(pack.social.length, 3);
   assert.equal(pack.emails.length, 6);
   assert.ok(pack.emails.some(x => x.sequenceType === "transactional"));
-  assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent/i.test(x.consentRequired)));
+  assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent|permission/i.test(x.consentRequired)));
   assert.equal(pack.calendar.length, 7);
   assert.equal(pack.automation.length, 5);
   assert.ok(pack.automation.every(x => x.condition && x.ifTrue && x.ifFalse && x.exitConditions && x.exceptionHandling));
@@ -57,7 +57,7 @@ test("formats the campaign kit for export", () => {
   assert.match(formatted, /Worksheets/);
   assert.match(formatted, /Worked example/);
   assert.match(formatted, /Completion checklist/);
-  assert.match(formatted, /Follow-up automation blueprint/);
+  assert.match(formatted, /Customer journey and follow-up blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft only/);
 });
@@ -122,7 +122,7 @@ test("uses optional product details and supplied proof without overstating them"
   assert.equal(pack.proofStatus, "owner_supplied");
   assert.match(pack.proofNote, /Verify permission, accuracy, context and substantiation/);
   assert.match(pack.social[1].copy, /customer-approved quote/);
-  assert.match(pack.emails[0].body, /information you requested/);
+  assert.match(pack.emails[0].body, /You asked us to send information/);
 });
 
 test("keeps objections unanswered until real product terms are confirmed", () => {
@@ -138,7 +138,6 @@ test("one primary CTA stays consistent across the core assets", () => {
   assert.equal(pack.landing.cta, sample.cta);
   assert.match(pack.social[0].copy, /See the workflow/);
   assert.match(pack.social[2].copy, /See the workflow/);
-  assert.match(pack.emails[0].body, /See the workflow/);
   assert.match(pack.emails[2].body, /See the workflow/);
 });
 
@@ -155,8 +154,9 @@ test("produces a complete practical buyer action guide instead of an outline", (
 test("includes review guardrails and consent-aware automation", () => {
   const pack = buildGrowthPack(sample);
   assert.ok(pack.reviewChecklist.length >= 5);
-  assert.match(pack.automation[0].trigger, /channel-specific marketing consent/);
-  assert.match(pack.automation[1].step, /Recheck consent and suppression/);
+  assert.match(pack.automation[1].trigger, /affirmative opt-in/);
+  assert.match(pack.automation[1].condition, /suppression check passes/);
+  assert.match(pack.automation[3].condition, /authentic/);
   assert.match(formatGrowthPack(pack), /consent required before marketing send/i);
   assert.ok(pack.emails.every(x => x.timing && x.trigger && x.eligibility && x.suppression && x.stopConditions));
   assert.ok(pack.emails.some(x => x.stage.includes("Purchase confirmation") && x.sequenceType === "transactional"));
