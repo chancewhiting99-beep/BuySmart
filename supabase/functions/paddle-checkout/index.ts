@@ -1,4 +1,3 @@
-import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
 import { hasActivePaidEntitlement } from "../_shared/paid-entitlement.js";
 
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
