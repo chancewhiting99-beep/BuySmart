@@ -6,7 +6,14 @@ alter table private.billing_accounts
   add column if not exists paddle_customer_id text,
   add column if not exists paddle_subscription_id text,
   add column if not exists paddle_price_id text,
-  add column if not exists last_event_at timestamptz;
+  add column if not exists last_event_at timestamptz,
+  add column if not exists paddle_access_suspended boolean not null default false,
+  add column if not exists paddle_access_suspended_at timestamptz,
+  add column if not exists paddle_access_suspension_reason text check (
+    paddle_access_suspension_reason is null or
+    paddle_access_suspension_reason in ('refund', 'chargeback', 'chargeback_warning')
+  ),
+  add column if not exists paddle_access_suspension_event_id text;
 
 create unique index if not exists billing_accounts_paddle_customer_id_uidx
   on private.billing_accounts (paddle_customer_id)
@@ -47,6 +54,7 @@ set search_path = ''
 as $function$
 declare
   v_rows integer;
+  v_access_suspended boolean;
 begin
   if p_event_id is null or length(trim(p_event_id)) = 0
      or p_event_type not in ('subscription.created', 'subscription.updated')
@@ -102,12 +110,20 @@ begin
   get diagnostics v_rows = row_count;
 
   if v_rows > 0 then
+    select b.paddle_access_suspended into v_access_suspended
+    from private.billing_accounts as b
+    where b.user_id = p_user_id;
+
     insert into public.account_entitlements(user_id, plan, status, current_period_end, updated_at)
     values (
       p_user_id,
-      case when p_status in ('active', 'trialing', 'past_due') then p_plan else 'free' end,
-      case when p_status in ('active', 'trialing', 'past_due', 'canceled') then p_status else 'inactive' end,
-      p_period_end,
+      case when v_access_suspended then 'free'
+           when p_status in ('active', 'trialing', 'past_due') then p_plan
+           else 'free' end,
+      case when v_access_suspended then 'inactive'
+           when p_status in ('active', 'trialing', 'past_due', 'canceled') then p_status
+           else 'inactive' end,
+      case when v_access_suspended then null else p_period_end end,
       now()
     )
     on conflict (user_id) do update set
@@ -144,3 +160,22 @@ $function$;
 
 revoke all on function public.get_paddle_portal_context(uuid) from public, anon, authenticated;
 grant execute on function public.get_paddle_portal_context(uuid) to service_role;
+
+-- A checkout guard for accounts suspended after an approved refund/chargeback.
+-- The browser never reads the private billing table directly.
+create or replace function public.get_paddle_access_suspension(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce((
+    select b.paddle_access_suspended
+    from private.billing_accounts as b
+    where b.user_id = p_user_id
+  ), false);
+$function$;
+
+revoke all on function public.get_paddle_access_suspension(uuid) from public, anon, authenticated;
+grant execute on function public.get_paddle_access_suspension(uuid) to service_role;
