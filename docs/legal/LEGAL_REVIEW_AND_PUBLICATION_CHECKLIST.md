@@ -12,7 +12,7 @@
 - [ ] Confirm cancellation method and support escalation route.
 - [ ] Confirm whether customer-owned saved deliverables remain exportable after cancellation and define retention/deletion behavior.
 - [ ] Confirm age eligibility and geographic availability.
-- [ ] Confirm whether the Company will permit user-submitted contact data and define the Company's processor/service-provider role where applicable.
+- [ ] Confirm whether the Owner will permit user-submitted contact data and define the Owner's role as a controller/business, processor, or service provider for each applicable data flow.
 
 ## Product and operational verification
 
