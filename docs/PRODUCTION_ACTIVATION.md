@@ -64,7 +64,7 @@ Do not publish the live checkout offer until the domain is approved, the legal/r
 - Paddle Live price and domain are approved; required API scopes and secrets are verified without exposing their values.
 - Paddle webhook signature, duplicate-event, stale-event, unrelated-product, and subscription lifecycle handling are verified.
 - `adjustment.created` / `adjustment.updated` handling for approved full refunds and chargebacks is implemented and verified.
-- Past-due subscriptions retain access only through an unexpired paid period; paused and canceled subscriptions lose access.
+- `past_due` subscriptions retain access while Paddle's automatic payment recovery runs; `paused` and `canceled` subscriptions lose Pro access. Customers can use the Paddle portal to update payment methods.
 - Customer portal sessions are created only for the signed-in account and allow customers to manage billing.
 - A real customer transaction is independently observed before claiming revenue.
 
