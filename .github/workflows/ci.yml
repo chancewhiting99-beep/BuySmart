@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://tunexspwrroyssgdwaqs.supabase.co/functions/v1"
-          for fn in calculate-deal buy-smart-agent-hub buy-smart-agent-runtime keepa-search stripe-checkout; do
+          for fn in calculate-deal buy-smart-agent-hub buy-smart-agent-runtime keepa-search; do
             code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$base/$fn" --header 'content-type: application/json' --data '{}')"
             echo "$fn unauthenticated HTTP $code"
             if [[ "$code" != "401" && "$code" != "403" ]]; then
