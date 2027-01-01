@@ -16,8 +16,8 @@ export function calculateAcquisitionGuardrail(input = {}) {
   const targetContribution = number(input.targetContribution);
   const plannedCAC = input.plannedCAC === "" || input.plannedCAC === null || input.plannedCAC === undefined
     ? null : number(input.plannedCAC);
-  const expectedOrders = input.expectedOrders === "" || input.expectedOrders === null || input.expectedOrders === undefined
-    ? null : number(input.expectedOrders);
+  const expectedCustomers = input.expectedCustomers === "" || input.expectedCustomers === null || input.expectedCustomers === undefined
+    ? null : number(input.expectedCustomers);
 
   const required = [averageOrderValue, productCost, fulfillmentCost, paymentFeeRate, returnAllowance, otherVariableCosts, targetContribution];
   if (required.some(value => !Number.isFinite(value))) {
@@ -29,7 +29,7 @@ export function calculateAcquisitionGuardrail(input = {}) {
   if (plannedCAC !== null && (!Number.isFinite(plannedCAC) || plannedCAC < 0)) {
     throw new Error("Planned customer acquisition cost must be a non-negative amount.");
   }
-  if (expectedOrders !== null && (!Number.isInteger(expectedOrders) || expectedOrders < 1)) {
+  if (expectedCustomers !== null && (!Number.isInteger(expectedCustomers) || expectedCustomers < 1)) {
     throw new Error("Expected orders must be a whole number of at least 1, or left blank.");
   }
 
@@ -41,12 +41,12 @@ export function calculateAcquisitionGuardrail(input = {}) {
   const targetROAS = maxAllowableCAC > 0 ? averageOrderValue / maxAllowableCAC : null;
   const contributionAfterPlannedCAC = plannedCAC === null ? null : contributionBeforeMarketing - plannedCAC;
   const plannedCACWithinTarget = plannedCAC === null ? null : plannedCAC <= maxAllowableCAC + 0.005;
-  const maximumCampaignBudget = expectedOrders === null ? null : maxAllowableCAC * expectedOrders;
+  const maximumCampaignBudget = expectedCustomers === null ? null : maxAllowableCAC * expectedCustomers;
   const targetShortfall = Math.max(0, targetContribution - contributionBeforeMarketing);
 
   return {
     averageOrderValue, productCost, fulfillmentCost, paymentFeeRate, paymentFees,
-    returnAllowance, otherVariableCosts, targetContribution, plannedCAC, expectedOrders,
+    returnAllowance, otherVariableCosts, targetContribution, plannedCAC, expectedCustomers,
     contributionBeforeMarketing, breakEvenCAC, maxAllowableCAC, breakEvenROAS, targetROAS,
     contributionAfterPlannedCAC, plannedCACWithinTarget, maximumCampaignBudget, targetShortfall,
     viableAtTarget: targetShortfall <= 0.005
