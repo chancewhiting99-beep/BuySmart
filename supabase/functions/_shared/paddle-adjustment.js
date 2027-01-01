@@ -6,8 +6,8 @@
 // - Only an *approved* full refund, chargeback, or chargeback warning revokes Pro.
 // - Refunds pending Paddle approval, rejected refunds, partial refunds, credits,
 //   and reversals are recorded for deduplication but never change access.
-// - Access is never restored by an adjustment; only a later subscription
-//   lifecycle event can grant Pro again.
+// - Access is never restored automatically by an adjustment or subscription
+//   lifecycle event; an explicit audited reinstatement path is required.
 
 const ADJUSTMENT_EVENTS = ["adjustment.created", "adjustment.updated"];
 const ADJUSTMENT_ACTIONS = [
