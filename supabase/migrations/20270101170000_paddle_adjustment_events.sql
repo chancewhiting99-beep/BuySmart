@@ -4,9 +4,9 @@
 -- is approved. Depends on the Paddle columns and event ledger created by that
 -- earlier staged migration.
 
--- Records refund, credit, and chargeback notifications exactly once and revokes
--- Pro access only for an approved full refund, chargeback, or chargeback warning
--- that is not older than the last billing event applied to the account.
+-- Records refund, credit, and chargeback notifications exactly once. Approved
+-- full refunds, chargebacks, and chargeback warnings create a persistent access
+-- suspension that later subscription events cannot silently clear.
 --
 -- The webhook decides nothing about entitlement on its own beyond forwarding the
 -- verified adjustment fields; the revocation rule is enforced here.
@@ -41,16 +41,11 @@ begin
     raise exception 'Invalid Paddle adjustment event';
   end if;
 
-  insert into private.paddle_webhook_events(event_id, event_type, occurred_at)
-  values (p_event_id, p_event_type, p_occurred_at)
-  on conflict (event_id) do nothing;
-
-  if not found then
-    return false;
-  end if;
-
-  -- Prefer the subscription mapping; fall back to the customer mapping only
-  -- when the adjustment carries no subscription.
+  -- Resolve the account before recording the event. If Paddle delivers an
+  -- adjustment before its subscription mapping event, raise so the webhook
+  -- returns 5xx and Paddle retries instead of permanently losing the adjustment.
+  -- Prefer the subscription mapping; use customer mapping only when no
+  -- subscription ID is supplied.
   if p_subscription_id is not null then
     select b.user_id into v_user_id
     from private.billing_accounts as b
@@ -61,9 +56,15 @@ begin
     where b.paddle_customer_id = p_customer_id;
   end if;
 
-  -- An adjustment for an unknown subscription or customer is acknowledged and
-  -- recorded, but it must never touch another account.
   if v_user_id is null then
+    raise exception 'Paddle adjustment account mapping not ready';
+  end if;
+
+  insert into private.paddle_webhook_events(event_id, event_type, occurred_at)
+  values (p_event_id, p_event_type, p_occurred_at)
+  on conflict (event_id) do nothing;
+
+  if not found then
     return false;
   end if;
 
@@ -77,11 +78,19 @@ begin
   end if;
 
   update private.billing_accounts
-  set subscription_status = 'canceled',
-      last_event_at = p_occurred_at,
+  set paddle_access_suspended = true,
+      paddle_access_suspended_at = coalesce(paddle_access_suspended_at, p_occurred_at),
+      paddle_access_suspension_reason = case
+        when paddle_access_suspended then paddle_access_suspension_reason
+        else p_action
+      end,
+      paddle_access_suspension_event_id = case
+        when paddle_access_suspended then paddle_access_suspension_event_id
+        else p_event_id
+      end,
+      last_event_at = greatest(coalesce(last_event_at, p_occurred_at), p_occurred_at),
       updated_at = now()
-  where user_id = v_user_id
-    and (last_event_at is null or p_occurred_at >= last_event_at);
+  where user_id = v_user_id;
 
   get diagnostics v_rows = row_count;
 
@@ -91,6 +100,7 @@ begin
     on conflict (user_id) do update set
       plan = 'free',
       status = 'inactive',
+      current_period_end = null,
       updated_at = now();
   end if;
 
