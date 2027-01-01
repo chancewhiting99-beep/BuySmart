@@ -21,7 +21,12 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
-    PADDLE_PRICE_PRO: "pri_test",
+    PADDLE_PRICE_STARTER_MONTH: "pri_startermonth00000000000000",
+    PADDLE_PRICE_STARTER_YEAR: "pri_starteryear00000000000000",
+    PADDLE_PRICE_PRO_MONTH: "pri_promonth0000000000000000",
+    PADDLE_PRICE_PRO_YEAR: "pri_proyear0000000000000000",
+    PADDLE_PRICE_ADVANCED_MONTH: "pri_advancedmonth0000000000",
+    PADDLE_PRICE_ADVANCED_YEAR: "pri_advancedyear0000000000",
     PADDLE_API_KEY: "apiKey" in options ? options.apiKey : "test-api-key",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
@@ -56,7 +61,8 @@ function setup(options = {}) {
 
   // Run the actual webhook handler under Node 22 and later without network access.
   const source = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8")
-    .replace(/^import .*\n/gm, "")
+    .replace(/^import .*
+/gm, "")
     .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey): (Request|any|string)\b/g, "$1");
   const logger = {
     error: (...args) => errors.push(args),
