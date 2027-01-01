@@ -91,7 +91,7 @@ export function recommendNextExperiment(metrics = {}) {
   }
   return {
     status: "experiment_ready",
-    evidence: "Based on " + visits + " owner-entered landing visits. This is a heuristic diagnosis, not proof of cause or a customer-segment analysis.",
+    evidence: "Based on " + visits + " owner-entered landing visits. This is a heuristic diagnosis, not proof of cause and not a customer-segment analysis.",
     rates,
     recommendation: "Run one small, reversible test focused on " + focus.toLowerCase() + ".",
     experiment: {
