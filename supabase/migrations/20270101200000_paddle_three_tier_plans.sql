@@ -122,7 +122,7 @@ declare
 begin
   if p_event_id is null or length(trim(p_event_id)) = 0
      or p_event_type is null
-     or p_event_type not in ('subscription.created', 'subscription.updated')
+     or p_event_type not in ('subscription.created', 'subscription.updated', 'subscription.canceled')
      or p_occurred_at is null
      or p_user_id is null
      or p_customer_id is null
