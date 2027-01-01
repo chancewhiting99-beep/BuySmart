@@ -28,8 +28,8 @@ begin;
 alter table private.billing_accounts enable row level security;
 alter table private.stripe_webhook_events enable row level security;
 
-revoke all on table private.billing_accounts from anon, authenticated;
-revoke all on table private.stripe_webhook_events from anon, authenticated;
+revoke all on table private.billing_accounts from anon, authenticated, service_role;
+revoke all on table private.stripe_webhook_events from anon, authenticated, service_role;
 
 grant select, insert, update, delete on table private.billing_accounts to service_role;
 grant select, insert, update, delete on table private.stripe_webhook_events to service_role;
@@ -37,7 +37,7 @@ grant select, insert, update, delete on table private.stripe_webhook_events to s
 commit;
 ```
 
-The explicit service-role grants preserve backend operation while ensuring the client roles have no direct table privileges. The grant list is deliberately limited to ordinary DML; it does not grant TRUNCATE, REFERENCES or TRIGGER.
+The explicit service-role grants preserve ordinary backend DML while removing the previously observed TRUNCATE, REFERENCES and TRIGGER privileges. The client roles retain no direct table privileges. Existing database-owner SECURITY DEFINER functions continue to operate as their owner; do not add FORCE ROW LEVEL SECURITY because that could break those narrowly scoped functions.
 
 ## Release gate — do not run yet
 
