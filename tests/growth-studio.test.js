@@ -20,7 +20,10 @@ test("builds a coordinated campaign and digital asset kit", () => {
   assert.ok(pack.emails.some(x => x.sequenceType === "transactional"));
   assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent/i.test(x.consentRequired)));
   assert.equal(pack.calendar.length, 7);
-  assert.equal(pack.automation.length, 4);
+  assert.equal(pack.automation.length, 5);
+  assert.ok(pack.automation.every(x => x.condition && x.ifTrue && x.ifFalse && x.exitConditions && x.exceptionHandling));
+  assert.equal(pack.trackingPlan.length, 6);
+  assert.match(pack.utmPlan.campaign, /northstar-goods-checkout-recovery-kit/);
   assert.match(pack.digitalAsset.format, /Completed, editable buyer action guide/);
   assert.equal(pack.digitalAsset.steps.length, 6);
   assert.equal(pack.digitalAsset.worksheet.length, 7);
