@@ -54,3 +54,16 @@ test("metric integrity accepts consistent non-negative metrics", () => {
   const result = inspectCampaignMetrics({ landing_visits: 100, leads: 10, clicks: 20, orders: 4, gross_revenue: 400, refunds: 0, discounts: 20, fulfillment_cost: 30, platform_fees: 12, marketing_spend: 50 });
   assert.deepEqual(result.warnings, []);
 });
+
+
+test("metric integrity checks optional economics fields and sales deductions", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 4,
+    gross_revenue: 100, refunds: 80, discounts: 30,
+    fulfillment_cost: 5, platform_fees: 3, marketing_spend: 10,
+    product_cost: -2, other_variable_costs: 0, new_customers: 1.5
+  });
+  assert.ok(result.warnings.some(x => /product cost/.test(x)));
+  assert.ok(result.warnings.some(x => /new customers/.test(x)));
+  assert.ok(result.warnings.some(x => /Refunds and discounts exceed gross revenue/.test(x)));
+});
