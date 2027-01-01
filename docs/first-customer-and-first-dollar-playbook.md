@@ -18,7 +18,7 @@ Do not prioritize people who have no product, no demand signal, or expect BUY SM
 Each cycle, the owner can:
 1. Define one product, buyer, problem and offer.
 2. Check the maximum safe promotion discount.
-3. Calculate break-even CAC, maximum allowable CAC and target ROAS from actual per-order assumptions.
+3. Calculate first-order break-even CAC and maximum allowable CAC from actual per-order assumptions. ROAS equivalents are paid-media proxies only when the CAC input represents ad spend alone; they are not blended-CAC metrics.
 4. Generate a coordinated campaign kit: positioning, landing-page copy, social and email drafts, seven-day plan, follow-up blueprint, buyer action guide and measurement plan.
 5. Review and edit the drafts, then save and export the campaign assets.
 6. Enter campaign-period metrics and use the rule-based next-experiment suggestion to plan the next cycle.
