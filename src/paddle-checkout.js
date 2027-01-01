@@ -29,7 +29,7 @@ export function createPaddleCheckoutOpener() {
     }
     let success;
     try { success = new URL(successUrl); } catch { throw new Error("Checkout success URL is invalid."); }
-    if (success.protocol !== "https:" || success.pathname !== "/welcome" || success.origin !== window.location.origin) {
+    if (success.protocol !== "https:" || success.pathname !== "/welcome" || success.origin !== "https://buy-smart-s6np.onrender.com") {
       throw new Error("Checkout success URL must be the secure BUY SMART welcome page.");
     }
     initializePaddle(paddle, clientToken, onEvent);
