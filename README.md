@@ -30,7 +30,7 @@ The proposed Pro price is $19 USD/month, subject to final owner approval and liv
 
 ## Product architecture
 
-See [Growth Sprint 1 — Margin-aware customer acquisition](docs/growth-sprint-01-acquisition-economics.md) for the acquisition ceiling, formulas, assumptions and validation gates. See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
+See [Growth Sprint 1 — Margin-aware customer acquisition](docs/growth-sprint-01-acquisition-economics.md) for the acquisition ceiling, formulas, assumptions and validation gates. The [first-customer and first-dollar playbook](docs/first-customer-and-first-dollar-playbook.md) defines the initial buyer, demo, validation process and safe checkout sequence. See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
 
 The intended system covers:
 1. Business and offer workspace
