@@ -7,7 +7,7 @@ test("initializes Paddle Live once and opens the prepared transaction", () => {
   let paddleEventCallback;
   const paddle = {
     Initialize: config => { paddleEventCallback = config.eventCallback; calls.push(["initialize", { token: config.token }]); },
-    Checkout: { open: config => calls.push(["open", config]) }
+    Checkout: { open: config => calls.push(["open", config]) },\n    PricePreview: async () => ({})
   };
   const open = createPaddleCheckoutOpener();
   const events = [];
@@ -34,7 +34,7 @@ test("refuses to open checkout without a loaded Paddle.js instance", () => {
 
 test("refuses sandbox or missing client-side tokens in the live-only integration", () => {
   const open = createPaddleCheckoutOpener();
-  const paddle = { Initialize() {}, Checkout: { open() {} } };
+  const paddle = { Initialize() {}, Checkout: { open() {} }, PricePreview() {} };
   assert.throws(() => open({ paddle, clientToken: "test_sandbox_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c", customerEmail: "buyer@example.com", successUrl: "https://buy-smart-s6np.onrender.com/welcome" }), /Live client-side token/);
   assert.throws(() => open({ paddle, clientToken: "", transactionId: "txn_01h04vsbhqc62t8hmd4z3b579d", customerEmail: "buyer@example.com", successUrl: "https://buy-smart-s6np.onrender.com/welcome" }), /Live client-side token/);
 });
