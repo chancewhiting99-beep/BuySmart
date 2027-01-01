@@ -288,6 +288,11 @@ test("server-only generator and browser-safe export utilities stay in parity", (
   });
 });
 
+test("keeps the Markdown export URL alive briefly so the browser can start downloading", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /link\\.click\\(\\);[\\s\\S]*?setTimeout\\(\\(\\) => URL\\.revokeObjectURL\\(url\\), 1000\\)/);
+});
+
 test("optional product mechanism input is collected and accepted by the generation endpoint", () => {
   const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
   const endpoint = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
