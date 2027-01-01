@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const APP_ORIGIN = Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com";
+const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": APP_ORIGIN,
@@ -20,9 +20,12 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const paddleKey = Deno.env.get("PADDLE_API_KEY");
   const priceId = Deno.env.get("PADDLE_PRICE_PRO");
-  if (!supabaseUrl || !anonKey || !paddleKey || !priceId) {
+  const billingEnabled = Deno.env.get("PADDLE_BILLING_ENABLED") === "true";
+  if (!billingEnabled) return json({ error: "Paddle Live checkout is intentionally disabled until production release approval." }, 503);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !paddleKey || !priceId) {
     return json({ error: "Live billing is not configured. No payment was created." }, 503);
   }
   if (!paddleKey.startsWith("pdl_live_apikey_") || !priceId.startsWith("pri_")) {
@@ -37,6 +40,18 @@ Deno.serve(async (req: Request) => {
   if (!userResponse.ok) return json({ error: "Invalid or expired session" }, 401);
   const user = await userResponse.json();
   if (!user?.id) return json({ error: "Authenticated account could not be verified" }, 401);
+
+  // Prevent a second subscription checkout for an account that already has Pro access.
+  const entitlementResponse = await fetch(
+    supabaseUrl + "/rest/v1/account_entitlements?select=plan,status&user_id=eq." + encodeURIComponent(user.id),
+    { headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey } },
+  );
+  if (!entitlementResponse.ok) return json({ error: "Could not verify current membership before checkout." }, 503);
+  const entitlements = await entitlementResponse.json().catch(() => []);
+  const current = Array.isArray(entitlements) ? entitlements[0] : null;
+  if (current?.plan === "pro" && ["active", "trialing"].includes(current.status)) {
+    return json({ error: "This account already has an active Pro subscription." }, 409);
+  }
 
   const declaredLength = Number(req.headers.get("content-length") ?? "0");
   if (declaredLength > 4096) return json({ error: "Request too large" }, 413);
