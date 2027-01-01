@@ -19,7 +19,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions
-        run: deno check --no-check=remote supabase/functions/generate-growth-pack/index.ts supabase/functions/paddle-checkout/index.ts supabase/functions/paddle-webhook/index.ts
+        run: deno check supabase/functions/generate-growth-pack/index.ts supabase/functions/paddle-checkout/index.ts supabase/functions/paddle-webhook/index.ts
       - name: Syntax-check browser entry point
         run: node --check src/main.js
       - run: npm test
