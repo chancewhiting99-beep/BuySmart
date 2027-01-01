@@ -77,4 +77,4 @@ A fresh Edge Function inventory shows the original `paddle-checkout`, `paddle-we
 
 ## Explicitly not done
 
-No Paddle product, price, notification destination, live payment, refund, subscription, customer charge, database migration, Edge Function deployment, or production website change has been created by this staged code.
+This three-tier branch has not created Paddle products or prices, changed Paddle account settings, initiated a transaction, changed the live database, deployed updated Edge Functions, or changed the production website. Existing Paddle foundation functions and migrations were already present in production when inspected.
