@@ -50,8 +50,12 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field"><label>Discounts ($)</label><input id="scorecard-discounts" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Fulfillment cost ($)</label><input id="scorecard-fulfillment" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
     '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
     '<div class="field"><label>Total product cost / COGS for this period ($, optional)</label><input id="scorecard-product-cost" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div><div class="field"><label>Other variable costs not already listed ($, optional)</label><input id="scorecard-other-costs" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div>' +
-    '<div class="field"><label>New customers attributed to this campaign (optional)</label><input id="scorecard-new-customers" type="number" min="0" step="1" placeholder="Do not substitute total orders"></div></div>' +
-    '<p class="small muted">Product cost, other variable costs and new customers are optional, but blank means unknown—not zero. Contribution after listed variable costs appears only when both cost fields are supplied. Actual CAC uses new customers, not orders. Separate campaign attribution must be based on your own consistent method.</p>';
+    '<div class="field"><label>New customers attributed to this campaign (optional)</label><input id="scorecard-new-customers" type="number" min="0" step="1" placeholder="Distinct first-time buyers"></div>' +
+    '<div class="field"><label>First-purchase orders (optional)</label><input id="scorecard-first-orders" type="number" min="0" step="1" placeholder="First orders only; exclude repeat orders"></div>' +
+    '<div class="field"><label>First-purchase gross sales before discounts / refunds ($, optional)</label><input id="scorecard-first-revenue" type="number" min="0" step=".01" placeholder="Exclude tax; first orders only"></div>' +
+    '<div class="field"><label>Discounts on first-purchase orders ($, optional)</label><input id="scorecard-first-discounts" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div>' +
+    '<div class="field"><label>Refunds on first-purchase orders ($, optional)</label><input id="scorecard-first-refunds" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div></div>' +
+    '<p class="small muted">Blank means unknown—not zero. Actual CAC uses distinct new customers, not total orders. First-time order count and revenue are tracked separately from repeat purchases. First-time net revenue and repeat revenue are shown only when first-time gross sales, discounts and refunds are all known. Revenue is not contribution or profit; first-order costs are not yet allocated separately. Use one consistent attribution method and avoid double-counting buyers across campaigns.</p>';
     '<div class="actions"><button id="scorecard-calc">Calculate results</button><button class="primary" id="scorecard-save">Save scorecard</button></div><div id="scorecard-result"></div><div id="scorecard-history" class="small muted">Loading campaign history…</div></div></div>';
 
   const guideFields = [
@@ -368,8 +372,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   function selectedMetrics() {
     const integerIds = ["scorecard-visits","scorecard-leads","scorecard-clicks","scorecard-orders"];
     const moneyIds = ["scorecard-revenue","scorecard-refunds","scorecard-discounts","scorecard-fulfillment","scorecard-fees","scorecard-spend"];
-    const optionalMoneyIds = ["scorecard-product-cost","scorecard-other-costs"];
-    const optionalCountIds = ["scorecard-new-customers"];
+    const optionalMoneyIds = ["scorecard-product-cost","scorecard-other-costs","scorecard-first-revenue","scorecard-first-discounts","scorecard-first-refunds"];
+    const optionalCountIds = ["scorecard-new-customers","scorecard-first-orders"];
     const requiredIds = [...integerIds,...moneyIds];
     const empty = requiredIds.filter(id => document.querySelector("#" + id).value.trim() === "");
     if (empty.length) throw new Error("Complete every required scorecard field. Enter 0 only when the measured value is truly zero; do not use zero for unknown data.");
@@ -397,13 +401,22 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       marketing_spend: value("scorecard-spend"),
       product_cost: optionalValue("scorecard-product-cost"),
       other_variable_costs: optionalValue("scorecard-other-costs"),
-      new_customers: optionalValue("scorecard-new-customers")
+      new_customers: optionalValue("scorecard-new-customers"),
+      first_time_orders: optionalValue("scorecard-first-orders"),
+      first_time_gross_revenue: optionalValue("scorecard-first-revenue"),
+      first_time_discounts: optionalValue("scorecard-first-discounts"),
+      first_time_refunds: optionalValue("scorecard-first-refunds")
     };
   }
 
   function showMetrics(m) {
     const integrity = inspectCampaignMetrics(m);
     const economics = calculateCampaignEconomics(m);
+    const firstTimeKnown = m.first_time_orders !== null && m.first_time_orders !== undefined && m.first_time_orders !== "";
+    const firstRevenueKnown = [m.first_time_gross_revenue,m.first_time_discounts,m.first_time_refunds].every(value => value !== null && value !== undefined && value !== "");
+    const firstTimeNetRevenue = firstRevenueKnown ? Number(m.first_time_gross_revenue) - Number(m.first_time_discounts) - Number(m.first_time_refunds) : null;
+    const repeatOrders = firstTimeKnown ? Number(m.orders) - Number(m.first_time_orders) : null;
+    const repeatRevenue = firstRevenueKnown ? economics.revenueAfterRefunds - firstTimeNetRevenue : null;
     const visitRate = m.landing_visits ? (m.orders / m.landing_visits * 100) : 0;
     const leadRate = m.landing_visits ? (m.leads / m.landing_visits * 100) : 0;
     const clickRate = m.landing_visits ? (m.clicks / m.landing_visits * 100) : 0;
@@ -422,12 +435,16 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before product / other costs</div><div class="metric">' + money(economics.contributionBeforeProductAndOtherCosts) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">' + contributionLabel + '</div><div class="metric ' + contributionClass + '">' + contributionValue + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Actual CAC per new customer</div><div class="metric">' + (economics.actualCAC === null ? "Not available" : money(economics.actualCAC)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-purchase orders</div><div class="metric">' + (firstTimeKnown ? Number(m.first_time_orders) : "Unknown") + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Repeat orders (derived)</div><div class="metric">' + (repeatOrders === null ? "Unknown" : repeatOrders) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-purchase net revenue</div><div class="metric">' + (firstRevenueKnown ? money(firstTimeNetRevenue) : "Unknown") + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Repeat-customer net revenue (derived)</div><div class="metric">' + (repeatRevenue === null ? "Unknown" : money(repeatRevenue)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Visit-to-order rate</div><div class="metric">' + visitRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Lead conversion rate</div><div class="metric">' + leadRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Marketing spend per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Gross revenue / campaign spend</div><div class="metric">' + (economics.actualROAS === null ? "—" : economics.actualROAS.toFixed(2) + "x") + '</div></div></div>' +
-      '<div class="notice">' + (economics.actualCAC === null
+      '<div class="notice">' + (firstTimeKnown && Number(m.first_time_orders) > Number(m.orders) ? "First-purchase orders exceed total orders. Correct the reporting scope before relying on the split. " : "") + (m.new_customers !== null && m.new_customers !== undefined && firstTimeKnown && Number(m.new_customers) !== Number(m.first_time_orders) ? "New-customer count and first-purchase order count differ; review attribution, reporting period and duplicate handling. " : "") + (repeatRevenue !== null && repeatRevenue < 0 ? "Derived repeat-customer revenue is negative; the first-time / total revenue scopes do not reconcile. " : "") + (economics.actualCAC === null
         ? "Actual CAC is unavailable until you enter a known new-customer count greater than zero. Orders are not a substitute for new customers."
         : "Actual CAC is campaign spend divided by " + economics.newCustomers + " owner-attributed new customers.") +
         " Contribution after listed variable costs requires both product cost and other variable costs; blank values remain unknown, not zero.</div>" +
@@ -462,18 +479,21 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   async function loadScorecardHistory() {
     const box = document.querySelector("#scorecard-history");
     const { data, error } = await db.from("growth_campaign_metrics")
-      .select("id,growth_asset_id,period_start,period_end,landing_visits,leads,clicks,orders,gross_revenue,refunds,discounts,fulfillment_cost,platform_fees,marketing_spend,product_cost,other_variable_costs,new_customers,created_at")
+      .select("id,growth_asset_id,period_start,period_end,landing_visits,leads,clicks,orders,gross_revenue,refunds,discounts,fulfillment_cost,platform_fees,marketing_spend,product_cost,other_variable_costs,new_customers,first_time_orders,first_time_gross_revenue,first_time_discounts,first_time_refunds,created_at")
       .order("period_end", { ascending: false }).limit(20);
     if (error) { box.textContent = "Could not load scorecards: " + error.message; return; }
     const rows = data || [];
     box.innerHTML = rows.length
-      ? '<h4>Recent campaign results</h4><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Period</th><th>Visits</th><th>Orders</th><th>Revenue</th><th>Contribution after listed costs</th><th>Actual CAC</th></tr></thead><tbody>' +
+      ? '<h4>Recent campaign results</h4><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Period</th><th>Visits</th><th>Orders</th><th>Revenue</th><th>Contribution after listed costs</th><th>First orders</th><th>First-time net revenue</th><th>Repeat orders</th><th>Actual CAC</th></tr></thead><tbody>' +
         rows.map(row => {
           const asset = saved.find(item => item.id === row.growth_asset_id);
           const economics = calculateCampaignEconomics(row);
           const contribution = economics.contributionAfterListedVariableCosts === null ? "Incomplete" : money(economics.contributionAfterListedVariableCosts);
           const cac = economics.actualCAC === null ? "—" : money(economics.actualCAC);
-          return '<tr><td>' + esc(asset ? asset.asset_name : "Campaign") + '</td><td>' + esc(row.period_start) + ' – ' + esc(row.period_end) + '</td><td>' + row.landing_visits + '</td><td>' + row.orders + '</td><td>' + money(row.gross_revenue) + '</td><td>' + contribution + '</td><td>' + cac + '</td></tr>';
+          const firstKnown = row.first_time_orders !== null && row.first_time_orders !== undefined;
+          const revenueKnown = [row.first_time_gross_revenue,row.first_time_discounts,row.first_time_refunds].every(value => value !== null && value !== undefined);
+          const firstNet = revenueKnown ? Number(row.first_time_gross_revenue) - Number(row.first_time_discounts) - Number(row.first_time_refunds) : null;
+          return '<tr><td>' + esc(asset ? asset.asset_name : "Campaign") + '</td><td>' + esc(row.period_start) + ' – ' + esc(row.period_end) + '</td><td>' + row.landing_visits + '</td><td>' + row.orders + '</td><td>' + money(row.gross_revenue) + '</td><td>' + contribution + '</td><td>' + (firstKnown ? row.first_time_orders : '—') + '</td><td>' + (revenueKnown ? money(firstNet) : '—') + '</td><td>' + (firstKnown ? row.orders - row.first_time_orders : '—') + '</td><td>' + cac + '</td></tr>';
         }).join("") + '</tbody></table></div>'
       : '<p class="small muted">No campaign results recorded yet.</p>';
   }
