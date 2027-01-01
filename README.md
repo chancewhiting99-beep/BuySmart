@@ -88,6 +88,6 @@ Never put service-role keys, provider secrets, Paddle Live API keys, Keepa keys 
 
 ## Database migration safety
 
-The connected Supabase project has migration-history drift: 30 applied remote entries versus 16 repository migration files, including missing historical entries and timestamp mismatches. The missing original SQL files were not found in the repository's Git history. Do not run `supabase db push`, replay migrations, rename historical files or edit the remote migration ledger until the original SQL is recovered or a reviewed schema-only baseline and reconciliation plan are approved.
+The production migration history has been reconciled on the Paddle feature branch: all 30 applied Supabase migrations now have matching repository SQL files, including 14 original statements recovered read-only from `supabase_migrations.schema_migrations` and 8 verified filename alignments. Three additional Paddle/RLS migrations are staged but unapplied. Do not run `supabase db push` or apply staged migrations until the staged SQL, live-schema dependencies and release sequence have been reviewed.
 
-See [database migration reconciliation](docs/MIGRATION_RECONCILIATION.md). The production database remains the live authority until a reviewed, reproducible baseline and subsequent migration chain are established.
+See [database migration reconciliation](docs/MIGRATION_RECONCILIATION.md) and the [production schema inventory](docs/PRODUCTION_SCHEMA_INVENTORY.md). Production has not been changed by this repository reconciliation.
