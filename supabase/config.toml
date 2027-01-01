@@ -10,3 +10,6 @@ verify_jwt = true
 
 [functions.paddle-portal-session]
 verify_jwt = true
+
+[functions.paddle-checkout]
+verify_jwt = true
