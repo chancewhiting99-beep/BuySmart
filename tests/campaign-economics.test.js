@@ -103,3 +103,14 @@ test("rejects invalid first-time buyer counts and monetary values", () => {
   assert.ok(result.errors.some(x => /first_time_orders/.test(x)));
   assert.ok(result.errors.some(x => /first_time_gross_revenue/.test(x)));
 });
+
+
+test("does not derive repeat orders or revenue from an impossible first-time cohort", () => {
+  const result = calculateCampaignEconomics({
+    ...base, first_time_orders: 25,
+    first_time_gross_revenue: 2500, first_time_discounts: 0, first_time_refunds: 0
+  });
+  assert.equal(result.repeatOrders, null);
+  assert.equal(result.repeatNetRevenue, null);
+  assert.equal(result.firstTimeRevenueShare, null);
+});
