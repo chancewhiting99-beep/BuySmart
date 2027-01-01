@@ -1,6 +1,7 @@
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
+import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
@@ -23,7 +24,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field full"><label>Who is not a good fit for this offer? (optional)</label><textarea id="growth-fit-boundary" rows="2" maxlength="500" placeholder="Needs, situations or requirements this offer does not support"></textarea></div>' +
     '<div class="field"><label>Basis for these buyer insights</label><select id="growth-research-basis"><option value="unknown">Not specified</option><option value="customer_interviews">Customer interviews / conversations</option><option value="surveys">Customer surveys</option><option value="support_conversations">Customer support conversations</option><option value="reviews">Customer reviews / feedback</option><option value="observed_behavior">Observed customer behavior</option><option value="owner_hypothesis">Owner hypothesis / market assumption</option></select></div>' +
     '<div class="field"><label>Number of customers / observations (optional)</label><input id="growth-research-sample-size" type="number" min="1" max="1000000" step="1" placeholder="Only if known"></div>' +
-    '<p class="small muted">Use real customer patterns, not names or contact details. Do not enter sensitive personal traits. BUY SMART labels owner-reported evidence separately from assumptions; it does not independently verify research.</p>'
+    '<p class="small muted">Use real customer patterns, not names or contact details. Do not enter sensitive personal traits. BUY SMART labels owner-reported evidence separately from assumptions; it does not independently verify research.</p>' +
+    '<div class="field full"><button type="button" id="offer-audience-alignment">Review offer against buyer needs</button><div id="offer-audience-result" aria-live="polite"></div></div>' +
     '<div class="field full"><label>Offer / outcome</label><input id="growth-offer" maxlength="500" placeholder="e.g. Launch a conversion-ready product campaign in one afternoon"></div>' +
     '<div class="field full"><label>What is actually included? (optional)</label><textarea id="growth-included" rows="2" maxlength="1000" placeholder="List real deliverables, features, quantities or service scope. Separate items with commas."></textarea></div>' +
     '<div class="field full"><label>What makes this offer meaningfully different? (optional)</label><textarea id="growth-differentiator" rows="2" maxlength="1000" placeholder="A specific, verifiable difference. Leave blank if you are not sure."></textarea></div>' +
@@ -116,6 +118,18 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   };
   document.querySelector("#growth-readiness").onclick = () => renderChecks(assessGrowthReadiness(readCampaignInputs()));
   document.querySelector("#campaign-preflight").onclick = () => renderChecks(preflightCampaign(readCampaignInputs()));
+  document.querySelector("#offer-audience-alignment").onclick = () => {
+    const input = readCampaignInputs();
+    const report = assessOfferAudienceAlignment({
+      ...input,
+      included: document.querySelector("#growth-included").value.trim(),
+      differentiator: document.querySelector("#growth-differentiator").value.trim(),
+      objectionAnswer: document.querySelector("#growth-objection-answer").value.trim(),
+      proof: document.querySelector("#growth-proof").value.trim()
+    });
+    const result = document.querySelector("#offer-audience-result");
+    result.innerHTML = '<div class="notice"><b>Wording review only — not a fit score or market validation.</b><p class="small muted">' + esc(report.evidenceNote) + '</p><p class="small">Buyer attributes available: ' + report.summary.buyerAttributesAvailable + ' of ' + report.summary.buyerAttributesReviewed + ' · shared wording: ' + report.summary.textualOverlapCount + ' · no shared wording: ' + report.summary.noOverlapCount + ' · missing buyer context: ' + report.summary.missingBuyerContextCount + '</p><ul>' + report.rows.map(row => '<li><b>' + esc(row.label) + ' — ' + esc(row.statusLabel) + '</b><p class="small">' + esc(row.reviewQuestion) + '</p><p class="small muted">' + esc(row.nextStep) + (row.matchedTerms.length ? ' Shared terms: ' + esc(row.matchedTerms.join(', ')) + '.' : '') + '</p></li>').join('') + '</ul><p class="small muted">' + esc(report.privacyNote) + '</p></div>';
+  };
 
   function renderPack(pack) {
     output.innerHTML = '<div class="growth-output card"><h3>Campaign kit preview</h3>' +
