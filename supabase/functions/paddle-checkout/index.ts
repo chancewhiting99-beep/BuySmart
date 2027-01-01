@@ -95,14 +95,13 @@ Deno.serve(async (req: Request) => {
     }),
   });
   const transactionPayload = await transactionResponse.json().catch(() => ({}));
-  const checkoutUrl = transactionPayload?.data?.checkout?.url;
-  if (!transactionResponse.ok || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
+  const transactionId = transactionPayload?.data?.id;
+  if (!transactionResponse.ok || typeof transactionId !== "string" || !/^txn_[a-z0-9]+$/i.test(transactionId)) {
     return json({ error: "Paddle could not prepare a secure live checkout. No payment was confirmed." }, 502);
   }
 
   return json({
-    checkout_url: checkoutUrl,
-    transaction_id: transactionPayload.data.id,
+    transaction_id: transactionId,
     amount: "1900",
     currency: "USD",
     interval: "month",
