@@ -19,7 +19,7 @@ test("calculates break-even and target acquisition ceilings from explicit costs"
   assert.ok(Math.abs(result.maxAllowableCAC - 23.6) < 1e-9);
   assert.equal(result.plannedCACWithinTarget, true);
   assert.ok(Math.abs(result.contributionAfterPlannedCAC - 18.6) < 1e-9);
-  assert.ok(Math.abs(result.maximumCampaignBudget - 236) < 1e-9);
+  assert.ok(Math.abs(result.maximumAcquisitionBudget - 236) < 1e-9);
   assert.ok(Math.abs(result.breakEvenROAS - (80 / 38.6)) < 1e-12);
   assert.ok(Math.abs(result.targetROAS - (80 / 23.6)) < 1e-12);
 });
@@ -34,7 +34,7 @@ test("does not recommend ad spend when the target contribution is impossible", (
   const result = calculateAcquisitionGuardrail({ ...base, targetContribution: 50, expectedCustomers: 5 });
   assert.equal(result.viableAtTarget, false);
   assert.equal(result.maxAllowableCAC, 0);
-  assert.equal(result.maximumCampaignBudget, 0);
+  assert.equal(result.maximumAcquisitionBudget, 0);
   assert.ok(Math.abs(result.targetShortfall - 11.4) < 1e-9);
   assert.equal(result.targetROAS, null);
 });
@@ -52,6 +52,6 @@ test("keeps optional CAC and order budget unknown rather than inventing values",
   const result = calculateAcquisitionGuardrail(base);
   const formatted = formatAcquisitionGuardrail(result);
   assert.equal(result.plannedCACWithinTarget, null);
-  assert.equal(result.maximumCampaignBudget, null);
-  assert.equal(formatted.maximumCampaignBudget, "Enter expected orders to calculate");
+  assert.equal(result.maximumAcquisitionBudget, null);
+  assert.equal(formatted.maximumAcquisitionBudget, "Enter expected orders to calculate");
 });
