@@ -439,6 +439,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="card span-4"><div class="small muted">Repeat orders (derived)</div><div class="metric">' + (repeatOrders === null ? "Unknown" : repeatOrders) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">First-purchase net revenue</div><div class="metric">' + (firstRevenueKnown ? money(firstTimeNetRevenue) : "Unknown") + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Repeat-customer net revenue (derived)</div><div class="metric">' + (repeatRevenue === null ? "Unknown" : money(repeatRevenue)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-time share of net revenue</div><div class="metric">' + (economics.firstTimeRevenueShare === null ? "Unknown" : (economics.firstTimeRevenueShare * 100).toFixed(1) + "%") + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Visit-to-order rate</div><div class="metric">' + visitRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Lead conversion rate</div><div class="metric">' + leadRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
