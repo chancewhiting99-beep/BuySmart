@@ -71,6 +71,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   let currentPack = null;
   let saved = [];
   let currentGuardrail = null;
+  let currentAcquisitionGuardrail = null;
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
@@ -112,7 +113,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     tracking: document.querySelector("#preflight-tracking").value,
     channel: document.querySelector("#preflight-channel").value,
     consent: document.querySelector("#preflight-consent").value,
-    economicsKnown: Boolean(currentGuardrail)
+    economicsKnown: Boolean(currentGuardrail || currentAcquisitionGuardrail)
   });
   const renderChecks = report => {
     intelligenceResult.innerHTML = '<div class="notice ' + (report.blockers.length ? 'error' : report.warnings.length ? '' : 'success') + '"><b>' + esc(report.headline) + '</b>' + (report.score !== undefined ? '<div class="metric">' + report.score + '%</div>' : '') + '<p class="small">' + esc(report.summary) + '</p>' +
@@ -149,6 +150,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<h4>Proof integrity</h4><p>' + esc(pack.proofNote) + '</p>' +
       (pack.proof ? '<div class="growth-asset"><b>Owner-supplied proof — verify before use</b><p>' + esc(pack.proof) + '</p></div>' : '') +
       '<h4>Buyer questions that need real answers</h4>' + pack.objections.map(x => '<div class="growth-asset"><b>' + esc(x.question) + '</b><p>' + esc(x.response) + '</p><p class="small muted">Response status: ' + esc(x.responseStatus) + '</p><p class="small muted">' + esc(x.evidenceNeeded) + '</p></div>' ).join('') +
+      (pack.acquisitionGuardrail ? '<h4>Profit-first acquisition guardrail</h4><div class="growth-asset"><b>Allowable first-order CAC: ' + money(pack.acquisitionGuardrail.allowableCustomerAcquisitionCost) + '</b><p>Contribution before ads: ' + money(pack.acquisitionGuardrail.contributionBeforeAds) + ' · Break-even CAC: ' + money(pack.acquisitionGuardrail.breakEvenCustomerAcquisitionCost) + ' · Target ROAS: ' + (pack.acquisitionGuardrail.targetRoas === null ? 'not achievable on first order' : pack.acquisitionGuardrail.targetRoas.toFixed(2) + 'x') + ' · Campaign spend ceiling: ' + money(pack.acquisitionGuardrail.plannedCampaignSpendCeiling) + ' for ' + pack.acquisitionGuardrail.expectedOrders + ' planned orders.</p><p class="small muted">' + pack.acquisitionGuardrail.assumptions.map(esc).join(' ') + ' This is a first-order scenario, not a forecast; ROAS is not profit.</p></div>' : '') +
       (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Assumptions: selling price ' + money(pack.promoGuardrail.price) + '; product cost ' + money(pack.promoGuardrail.costOfGoods) + '; fee ' + (pack.promoGuardrail.feeRate * 100).toFixed(1) + '%; shipping/fulfillment ' + money(pack.promoGuardrail.shipping) + '; other costs ' + money(pack.promoGuardrail.otherCosts) + '. Owner-entered figures; tax is excluded unless included in other costs.</p></div>' : '') +
       '<h4>Complete landing-page package</h4><p><b>Title:</b> ' + esc(pack.landing.title) + '</p><p><b>Meta description:</b> ' + esc(pack.landing.metaDescription) + '</p><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><h5>Problem</h5><p>' + esc(pack.landing.problemSection) + '</p><h5>Intended benefits</h5><ul>' + pack.landing.benefits.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><h5>Inclusions and offer details</h5><ul>' + pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><h5>How it works</h5><ol>' + pack.landing.howItWorks.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol><h5>FAQ</h5>' + pack.landing.faq.map(x => '<p><b>' + esc(x.question) + '</b><br>' + esc(x.answer) + '</p>').join("") + '<h5>Trust and terms placeholders</h5><ul>' + pack.landing.trustAndTerms.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p><b>CTA:</b> ' + esc(pack.landing.cta) + '</p>' +
       '<h4>Social campaign and creative briefs</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + ' · ' + esc(x.channel) + '</b><p><b>Purpose:</b> ' + esc(x.purpose) + '</p><p><b>Hook:</b> ' + esc(x.hook) + '</p><p>' + esc(x.copy) + '</p><p><b>Creative direction:</b> ' + esc(x.creativeDirection) + '</p><p><b>Alt text:</b> ' + esc(x.altText) + '</p></div>').join("") +
@@ -190,6 +192,16 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     }
   };
 
+  ["acq-aov","acq-cogs","acq-fulfillment","acq-fee","acq-refunds","acq-other","acq-target","acq-orders"].forEach(id => {
+    document.querySelector("#" + id).addEventListener("input", () => {
+      if (!currentAcquisitionGuardrail) return;
+      currentAcquisitionGuardrail = null;
+      const result = document.querySelector("#acq-result");
+      result.className = "notice";
+      result.textContent = "Inputs changed. Recalculate the acquisition limits before including them in a campaign kit.";
+    });
+  });
+
   document.querySelector("#acq-calc").onclick = () => {
     const result = document.querySelector("#acq-result");
     try {
@@ -210,6 +222,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
         targetContribution: number("acq-target"),
         expectedOrders: number("acq-orders")
       });
+      currentAcquisitionGuardrail = g;
       result.className = "notice " + (g.canAcquireProfitablyAtTarget ? "success" : "error");
       result.innerHTML = "<b>" + (g.canAcquireProfitablyAtTarget ? "Your first-order acquisition guardrail" : "Do not set a paid acquisition budget from these economics") + "</b><div class='grid'>" +
         "<div class='card span-4'><div class='small muted'>Contribution before ads</div><div class='metric'>" + money(g.contributionBeforeAds) + "</div></div>" +
@@ -265,7 +278,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       if (error || data?.error || !data?.pack) {
         throw new Error(data?.error || error?.message || "The campaign kit could not be generated.");
       }
-      currentPack = data.pack;
+      currentPack = { ...data.pack, ...(currentAcquisitionGuardrail ? { acquisitionGuardrail: currentAcquisitionGuardrail } : {}) };
       renderPack(currentPack);
     } catch (error) {
       notice(error.message || "Could not generate the campaign kit.", "error");
