@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assessOfferAudienceAlignment } from "../src/offer-audience-alignment.js";
+test("maps buyer outcome and criteria to explicit offer details without claiming fit", () => {
+ const result=assessOfferAudienceAlignment({desiredOutcome:"reduce checkout abandonment",decisionCriteria:"checkout compatibility and simple setup",offer:"A checkout review workflow",included:"checkout review checklist and compatibility guide",differentiator:"A simple setup guide",researchBasis:"customer_interviews"});
+ const outcome=result.rows.find(row=>row.key==="desiredOutcome"),criteria=result.rows.find(row=>row.key==="decisionCriteria");
+ assert.equal(outcome.status,"textual_overlap_only"); assert.ok(outcome.matchedTerms.includes("checkout")); assert.equal(criteria.status,"textual_overlap_only"); assert.match(result.evidenceNote,/not semantic validation/); assert.equal(result.evidenceBasis,"customer_interviews");
+});
+test("keeps missing buyer context distinct from no offer wording overlap",()=>{const result=assessOfferAudienceAlignment({offer:"A product offer"});assert.equal(result.rows[0].status,"buyer_context_missing");assert.equal(result.summary.missingBuyerContextCount,6);assert.equal(result.summary.noOverlapCount,0)});
+test("does not treat proof or a supplied answer as independently verified",()=>{const result=assessOfferAudienceAlignment({buyerObjection:"Will this work with my store platform?",objectionAnswer:"The platform integration is supported",proof:"A customer quote about supported platform integration"});const row=result.rows.find(item=>item.key==="buyerObjection");assert.equal(row.status,"textual_overlap_only");assert.match(row.nextStep,/not treat word overlap as proof/)});
+test("ignores empty and common words and never invents buyer attributes",()=>{const result=assessOfferAudienceAlignment({desiredOutcome:"I want a better solution",offer:"A product that helps you"});assert.equal(result.rows[0].status,"no_explicit_textual_overlap");assert.equal(result.summary.missingBuyerContextCount,5);assert.equal(result.rows[0].matchedTerms.length,0)});
+test("retains fit-boundary review as a suitability question",()=>{const result=assessOfferAudienceAlignment({fitBoundary:"Stores needing full checkout replacement",offer:"A checkout review workflow",included:"Review checklist only"});const row=result.rows.find(item=>item.key==="fitBoundary");assert.equal(row.status,"textual_overlap_only");assert.match(row.reviewQuestion,/limitations/)});
