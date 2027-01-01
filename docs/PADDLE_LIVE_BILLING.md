@@ -11,7 +11,7 @@
 - The frontend loads Paddle.js directly from `https://cdn.paddle.com/paddle/v2/paddle.js` and initializes it with the publishable `VITE_PADDLE_CLIENT_TOKEN` (a client-side token, not an API key). Keep `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET` server-side only.
 - The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
-- Paid access is granted only for `active` or `trialing` subscriptions. `past_due`, `paused`, `canceled`, and inactive states do not retain Pro access.
+- Paid access is granted for `active`, `trialing`, and `past_due` subscriptions while the current billing period remains unexpired. Paddle recommends retaining access while it retries a past-due payment. `paused`, `canceled`, and inactive states do not retain Pro access.
 
 ## Required frontend configuration
 
@@ -22,7 +22,7 @@ Set `VITE_PADDLE_CLIENT_TOKEN` as a Render build environment variable. This is a
 Set these in Supabase Dashboard > Edge Functions > Secrets. Never put them in Vite, Render public environment variables, GitHub, or chat.
 
 - `PADDLE_BILLING_ENABLED`: set to `false` or omit during build and verification; only set to `true` after separate production activation approval.
-- `PADDLE_API_KEY`: Paddle Live API key with only the required price-read and transaction-write permissions.
+- `PADDLE_API_KEY`: Paddle Live API key with only the required `price.read`, `transaction.write`, and `customer_portal_session.write` permissions.
 - `PADDLE_PRICE_PRO`: Live Paddle price ID for the approved USD $19.00 monthly Pro price.
 - `PADDLE_WEBHOOK_SECRET`: signing secret for the Paddle notification destination pointing to `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`.
 - `APP_ORIGIN`: `https://buy-smart-s6np.onrender.com`.
@@ -47,10 +47,10 @@ The production project has 30 applied migration versions while `main` tracks 16 
 - Review and apply the migration through the reconciled migration workflow.
 - Set the secrets above in Supabase. Keep `PADDLE_BILLING_ENABLED=false` until every release gate is passed and the owner explicitly approves opening checkout.
 - Deploy `paddle-checkout` with JWT verification enabled.
-- Deploy `paddle-webhook` with JWT verification disabled; the handler authenticates via Paddle's signature.
+- Deploy `paddle-webhook` with JWT verification disabled; the handler authenticates via Paddle's signature.\n- Deploy `paddle-portal-session` with JWT verification enabled so signed-in customers can manage subscriptions, invoices, and payment methods through Paddle's hosted portal.
 - Register the Paddle Live notification destination and verify its signing secret.
 - Run the production CI suite and verify authenticated checkout preparation without completing a purchase.
-- Verify webhook signature, duplicate event, stale event, and tenant ownership behavior.
+- Verify webhook signature, duplicate event, stale event, tenant ownership, unrelated-product filtering, and payment-recovery behavior.\n- Verify the authenticated customer portal session is generated for the signed-in account only; never cache temporary portal URLs.
 - Remove/deactivate legacy Stripe functions and secrets only after Paddle is configured and the replacement is verified.
 - Only then publish the live $19/month offer and invite customers. A real payment must be observed before revenue is reported.
 
