@@ -57,13 +57,15 @@ declare
   v_access_suspended boolean;
 begin
   if p_event_id is null or length(trim(p_event_id)) = 0
+     or p_event_type is null
      or p_event_type not in ('subscription.created', 'subscription.updated')
      or p_occurred_at is null
      or p_user_id is null
      or p_customer_id is null
      or p_subscription_id is null
      or p_price_id is null
-     or p_plan <> 'pro'
+     or p_plan is distinct from 'pro'
+     or p_status is null
      or p_status not in ('active', 'trialing', 'past_due', 'paused', 'canceled', 'inactive') then
     raise exception 'Invalid Paddle billing event';
   end if;
