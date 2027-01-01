@@ -257,7 +257,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Keep the object URL alive long enough for browsers to start the download.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     notice("Campaign kit downloaded as a Markdown file.", "success");
   };
 
