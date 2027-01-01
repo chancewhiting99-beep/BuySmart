@@ -11,6 +11,7 @@
 - The frontend loads Paddle.js directly from `https://cdn.paddle.com/paddle/v2/paddle.js` and initializes it with the publishable `VITE_PADDLE_CLIENT_TOKEN` (a client-side token, not an API key). Keep `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET` server-side only.
 - The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
+- The new Paddle event ledger is created with RLS enabled, no policies, and no direct client or service-role table grants; the webhook uses the owner-privileged synchronization RPC.
 - **Outstanding release gap:** the current webhook only processes subscription lifecycle events. It does not yet process `adjustment.created` / `adjustment.updated` events for approved full refunds and chargebacks. Add and test that handling before launch; do not claim refund/dispute lifecycle coverage yet.
 - Paid access is granted for `active`, `trialing`, and `past_due` subscriptions while the current billing period remains unexpired. Paddle recommends retaining access while it retries a past-due payment. `paused`, `canceled`, and inactive states do not retain Pro access.
 
@@ -55,6 +56,7 @@ The production project has 30 applied migration versions while `main` tracks 16 
 - Verify webhook signature, duplicate event, stale event, tenant ownership, unrelated-product filtering, and payment-recovery behavior.
 - Implement and verify `adjustment.created` / `adjustment.updated` handling for full refunds and chargebacks before public checkout is enabled.
 - Verify the authenticated customer portal session is generated for the signed-in account only; never cache temporary portal URLs.
+- Before the first live Paddle subscription, confirm the legacy Stripe webhook cannot continue changing `account_entitlements` for the same user. The deployed Stripe webhook remains active today; its secret configuration is not visible through the available read-only inspection. Retire or isolate the Stripe webhook only after Paddle is verified and with separate explicit approval.
 - Remove/deactivate legacy Stripe functions and secrets only after Paddle is configured and the replacement is verified.
 - Only then publish the live $19/month offer and invite customers. A real payment must be observed before revenue is reported.
 
