@@ -72,15 +72,25 @@ async function initializePaddle() {
 
 async function loadPreviews() {
   await initializePaddle();
-  const items = Object.values(priceIds).filter(id => typeof id === "string" && /^pri_[a-z0-9]{26}$/i.test(id))
-    .map(priceId => ({ priceId, quantity: 1 }));
-  if (items.length !== 6) throw new Error("All six Paddle Live recurring price IDs must be configured before localized pricing can be shown.");
-  const request = { items };
-  if (countryCode) request.address = { countryCode };
-  const result = await window.Paddle.PricePreview(request);
-  const lineItems = result?.data?.details?.lineItems;
-  if (!Array.isArray(lineItems) || lineItems.length !== 6) throw new Error("Paddle did not return all six localized price previews.");
-  previews = new Map(lineItems.map(item => [item.price?.id, item]));
+  const entries = Object.entries(priceIds).filter(([, id]) =>
+    typeof id === "string" && /^pri_[a-z0-9]{26}$/i.test(id)
+  );
+  if (entries.length !== 6) throw new Error("All six Paddle Live recurring price IDs must be configured before localized pricing can be shown.");
+
+  // Preview one recurring price at a time. Monthly and annual prices cannot be
+  // combined into a single subscription preview because their billing cycles differ.
+  const results = await Promise.all(entries.map(async ([, priceId]) => {
+    const request = { items: [{ priceId, quantity: 1 }] };
+    if (countryCode) request.address = { countryCode };
+    const result = await window.Paddle.PricePreview(request);
+    const lineItems = result?.data?.details?.lineItems;
+    const item = Array.isArray(lineItems) ? lineItems[0] : null;
+    if (!item || item.price?.id !== priceId || !item.formattedTotals?.total) {
+      throw new Error("Paddle did not return a valid localized total for every plan.");
+    }
+    return [priceId, item];
+  }));
+  previews = new Map(results);
 }
 
 async function subscribe(button) {
