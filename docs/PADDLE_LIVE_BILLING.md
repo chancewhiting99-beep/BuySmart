@@ -1,0 +1,53 @@
+# BUY SMART Paddle Live billing
+
+**Provider:** Paddle Billing (Live only). Stripe is not the selected provider.
+**Offer:** BUY SMART Pro — USD $19.00, billed monthly.
+**State:** implementation staged on `feature/paddle-live-billing`; not deployed or activated.
+
+## Architecture
+
+- The authenticated `paddle-checkout` Edge Function verifies the Supabase user session, fetches the configured Paddle Live price, confirms that it is active and exactly USD $19.00/month, then creates an automatically-collected transaction with server-owned `custom_data.user_id`.
+- The function returns Paddle's hosted checkout URL. The browser never chooses the price or user mapping.
+- The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
+- The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
+- Paid access is granted only for `active` or `trialing` subscriptions. `past_due`, `paused`, `canceled`, and inactive states do not retain Pro access.
+
+## Required Supabase Edge Function secrets
+
+Set these in Supabase Dashboard > Edge Functions > Secrets. Never put them in Vite, Render public environment variables, GitHub, or chat.
+
+- `PADDLE_API_KEY`: Paddle Live API key with only the required price-read and transaction-write permissions.
+- `PADDLE_PRICE_PRO`: Live Paddle price ID for the approved USD $19.00 monthly Pro price.
+- `PADDLE_WEBHOOK_SECRET`: signing secret for the Paddle notification destination pointing to `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`.
+- `APP_ORIGIN`: `https://buy-smart-s6np.onrender.com`.
+
+Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions.
+
+## Paddle Live account prerequisites
+
+1. Complete Paddle business verification.
+2. Submit and obtain approval for `buy-smart-s6np.onrender.com`.
+3. Create the BUY SMART Pro product and an active USD $19.00/month recurring price.
+4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created` and `subscription.updated`.
+5. Store that destination's unique endpoint secret in `PADDLE_WEBHOOK_SECRET`.
+6. Authorize the live Paddle MCP connection in Codex with `codex mcp login paddle-live`; keep approval prompts enabled. This MCP authorization is separate from BUY SMART's API credentials.
+
+## Migration gate
+
+The production project has 30 applied migration versions while `main` tracks 16 migration files, including 14 missing historical migrations and 8 timestamp mismatches. This migration is therefore staged for review only. Do not apply it, use `db push`, or alter the remote migration ledger until the documented migration reconciliation is completed.
+
+## Release gates
+
+- Review and apply the migration through the reconciled migration workflow.
+- Set the secrets above in Supabase.
+- Deploy `paddle-checkout` with JWT verification enabled.
+- Deploy `paddle-webhook` with JWT verification disabled; the handler authenticates via Paddle's signature.
+- Register the Paddle Live notification destination and verify its signing secret.
+- Run the production CI suite and verify authenticated checkout preparation without completing a purchase.
+- Verify webhook signature, duplicate event, stale event, and tenant ownership behavior.
+- Remove/deactivate legacy Stripe functions and secrets only after Paddle is configured and the replacement is verified.
+- Only then publish the live $19/month offer and invite customers. A real payment must be observed before revenue is reported.
+
+## Explicitly not done
+
+No Paddle product, price, notification destination, live payment, refund, subscription, customer charge, database migration, Edge Function deployment, or production website change has been created by this staged code.
