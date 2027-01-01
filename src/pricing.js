@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createPaddleCheckoutOpener, initializePaddle } from "./paddle-checkout.js";
+import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
 
 const APP_URL = window.location.origin;
 const db = createClient(
@@ -65,7 +65,7 @@ async function initializePaddle() {
   if (!token || !token.startsWith("live_")) throw new Error("Paddle Live client token is not configured.");
   if (!window.Paddle) throw new Error("Paddle.js did not load. Refresh the page and try again.");
   if (!paddleInitialized) {
-    initializePaddle(window.Paddle, token);
+    initializePaddleSdk(window.Paddle, token);
     paddleInitialized = true;
   }
 }
