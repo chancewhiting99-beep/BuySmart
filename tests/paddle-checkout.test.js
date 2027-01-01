@@ -7,7 +7,8 @@ test("initializes Paddle Live once and opens the prepared transaction", () => {
   let paddleEventCallback;
   const paddle = {
     Initialize: config => { paddleEventCallback = config.eventCallback; calls.push(["initialize", { token: config.token }]); },
-    Checkout: { open: config => calls.push(["open", config]) },\n    PricePreview: async () => ({})
+    Checkout: { open: config => calls.push(["open", config]) },
+    PricePreview: async () => ({})
   };
   const open = createPaddleCheckoutOpener();
   const events = [];
