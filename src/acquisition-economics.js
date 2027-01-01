@@ -41,14 +41,14 @@ export function calculateAcquisitionGuardrail(input = {}) {
   const targetROAS = maxAllowableCAC > 0 ? averageOrderValue / maxAllowableCAC : null;
   const contributionAfterPlannedCAC = plannedCAC === null ? null : contributionBeforeMarketing - plannedCAC;
   const plannedCACWithinTarget = plannedCAC === null ? null : plannedCAC <= maxAllowableCAC + 0.005;
-  const maximumCampaignBudget = expectedCustomers === null ? null : maxAllowableCAC * expectedCustomers;
+  const maximumAcquisitionBudget = expectedCustomers === null ? null : maxAllowableCAC * expectedCustomers;
   const targetShortfall = Math.max(0, targetContribution - contributionBeforeMarketing);
 
   return {
     averageOrderValue, productCost, fulfillmentCost, paymentFeeRate, paymentFees,
     returnAllowance, otherVariableCosts, targetContribution, plannedCAC, expectedCustomers,
     contributionBeforeMarketing, breakEvenCAC, maxAllowableCAC, breakEvenROAS, targetROAS,
-    contributionAfterPlannedCAC, plannedCACWithinTarget, maximumCampaignBudget, targetShortfall,
+    contributionAfterPlannedCAC, plannedCACWithinTarget, maximumAcquisitionBudget, targetShortfall,
     viableAtTarget: targetShortfall <= 0.005
   };
 }
@@ -61,6 +61,6 @@ export function formatAcquisitionGuardrail(result) {
     maxAllowableCAC: fmt(result.maxAllowableCAC),
     breakEvenROAS: result.breakEvenROAS === null ? "Unavailable" : result.breakEvenROAS.toFixed(2) + "x",
     targetROAS: result.targetROAS === null ? "No positive target CAC" : result.targetROAS.toFixed(2) + "x",
-    maximumCampaignBudget: result.maximumCampaignBudget === null ? "Enter expected orders to calculate" : fmt(result.maximumCampaignBudget)
+    maximumAcquisitionBudget: result.maximumAcquisitionBudget === null ? "Enter expected orders to calculate" : fmt(result.maximumAcquisitionBudget)
   };
 }
