@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (!entitlementResponse.ok) return json({ error: "Could not verify current membership before checkout." }, 503);
   const entitlements = await entitlementResponse.json().catch(() => []);
   const current = Array.isArray(entitlements) ? entitlements[0] : null;
-  if (current?.plan === "pro" && ["active", "trialing"].includes(current.status)) {
+  if (current?.plan === "pro" && ["active", "trialing", "past_due"].includes(current.status)) {
     return json({ error: "This account already has an active Pro subscription." }, 409);
   }
 
