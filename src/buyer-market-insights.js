@@ -1,4 +1,4 @@
-const clean = value => String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim();
+const clean = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
 
 const EVIDENCE_SOURCES = {
   customer_interviews: "Customer interviews or conversations",
@@ -75,7 +75,7 @@ export function buildBuyerMarketInsights(input = {}) {
     note: evidenceBacked
       ? "The business owner identified this as customer-derived information. BUY SMART has not independently checked the source, sample, representativeness or accuracy."
       : basis === "owner_hypothesis"
-        ? "Treat these details as hypotheses to test in customer conversations, not established market facts."
+        ? "Treat these details as hypotheses to test in customer conversations; they are not customer-validated or established market facts."
         : "The evidence basis is not specified. Do not present these details as verified customer research."
   };
   const messageGuidance = [
