@@ -21,12 +21,12 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
-    PADDLE_PRICE_STARTER_MONTH: "pri_startermonth00000000000000",
-    PADDLE_PRICE_STARTER_YEAR: "pri_starteryear00000000000000",
-    PADDLE_PRICE_PRO_MONTH: "pri_promonth0000000000000000",
-    PADDLE_PRICE_PRO_YEAR: "pri_proyear0000000000000000",
-    PADDLE_PRICE_ADVANCED_MONTH: "pri_advancedmonth0000000000",
-    PADDLE_PRICE_ADVANCED_YEAR: "pri_advancedyear0000000000",
+    PADDLE_PRICE_STARTER_MONTH: "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa",
+    PADDLE_PRICE_STARTER_YEAR: "pri_bbbbbbbbbbbbbbbbbbbbbbbbbb",
+    PADDLE_PRICE_PRO_MONTH: "pri_cccccccccccccccccccccccccc",
+    PADDLE_PRICE_PRO_YEAR: "pri_dddddddddddddddddddddddddd",
+    PADDLE_PRICE_ADVANCED_MONTH: "pri_eeeeeeeeeeeeeeeeeeeeeeeeee",
+    PADDLE_PRICE_ADVANCED_YEAR: "pri_ffffffffffffffffffffffffff",
     PADDLE_API_KEY: "apiKey" in options ? options.apiKey : "test-api-key",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
