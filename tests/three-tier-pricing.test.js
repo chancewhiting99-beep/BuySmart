@@ -27,9 +27,13 @@ test("server checkout verifies plan, interval, recurring amount and currency bef
   assert.match(checkout, /custom_data: \{ user_id: user\.id, plan, interval/);
 });
 
-test("signed webhook maps each configured price ID to its entitlement tier", () => {
+test("signed webhook maps all tier price IDs and handles subscription cancellation", () => {
   assert.match(webhook, /priceToPlan\.get\(eventPriceId\)/);
-  assert.match(webhook, /p_plan: plan/);\n  assert.match(webhook, /subscription\\.canceled/);\n  assert.match(webhook, /customer\\.created.*customer\\.updated.*transaction\\.completed/s);
+  assert.match(webhook, /p_plan: plan/);
+  assert.match(webhook, /subscription\.canceled/);
+  assert.match(webhook, /customer\.created/);
+  assert.match(webhook, /customer\.updated/);
+  assert.match(webhook, /transaction\.completed/);
   assert.match(migration, /'starter', 'pro', 'advanced'/);
   assert.match(migration, /when 'starter' then 5/);
   assert.match(migration, /when 'pro' then 25/);
