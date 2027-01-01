@@ -62,7 +62,7 @@ export function reviewMarketingClaims(input) {
     { label: "guarantee or risk-free promise", regex: /\b(?:guarantee(?:d|s)?|risk[- ]free|no risk)\b/gi },
     { label: "absolute or superiority claim", regex: /(?:\b(?:best|number one|leading|top[- ]rated|industry[- ]leading)\b|#1)/gi },
     { label: "proven-result claim", regex: /\b(?:proven|clinically proven|scientifically proven)\b/gi },
-    { label: "quantified result or savings claim", regex: /\b(?:increase|boost|grow|save|earn|generate|recover|double|triple)\w*\s+(?:by\s+)?(?:\d+(?:\.\d+)?%|\$[\d,]+|\d+x)\b/gi },
+    { label: "quantified result or savings claim", regex: /\b(?:increase|boost|grow|save|earn|generate|recover|double|triple)\w*\b[^.!?]{0,60}?\b(?:by\s+)?(?:\d+(?:\.\d+)?%|\$[\d,]+|\d+x)(?![\w])/gi },
     { label: "specific speed or time promise", regex: /\b(?:instant(?:ly)?|in\s+\d+\s+(?:minutes?|hours?|days?))\b/gi }
   ];
   const findings = [];
@@ -80,7 +80,7 @@ export function reviewMarketingClaims(input) {
   return {
     status: findings.length ? "review_required" : "no_keyword_flags",
     findings,
-    disclaimer: "This is a limited keyword screen, not a fact-check. It can miss risky claims and flag harmless wording. Review every material claim and its evidence before publishing."
+    disclaimer: "This is a limited keyword screen, not a fact-check; it does not verify claims. It can miss risky claims and flag harmless wording. Review every material claim and its evidence before publishing."
   };
 }
 
