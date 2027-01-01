@@ -51,3 +51,10 @@ The project currently has 30 applied migrations, while the repository's migratio
 6. Supabase security advisors are rerun.
 
 Do not disable, drop, or otherwise modify the legacy Stripe function or tables as part of this change. Their retirement is a separate, later task after Paddle is proven and the owner explicitly approves it.
+
+
+## Staged Paddle webhook ledger
+
+The Paddle migration adds `private.paddle_webhook_events`. It will be created with RLS enabled, no policies, and no direct grants to `anon`, `authenticated`, or `service_role`. The webhook Edge Function calls the narrowly scoped `SECURITY DEFINER` RPC; it does not access the ledger through the Data API. The function is owned by `postgres`, and must not use `FORCE ROW LEVEL SECURITY`.
+
+This staged behavior is not active in production because the Paddle migration has not been applied.
