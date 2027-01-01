@@ -300,3 +300,10 @@ test("optional product mechanism input is collected and accepted by the generati
   assert.match(ui, /mechanism: document\.querySelector\("#growth-mechanism"\)\.value/);
   assert.match(endpoint, /mechanism: 800/);
 });
+
+
+test("describes Pro campaign generation as server-side and entitlement-verified", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /generated securely on the server after your membership is verified/);
+  assert.doesNotMatch(ui, /starter generator runs locally/i);
+});
