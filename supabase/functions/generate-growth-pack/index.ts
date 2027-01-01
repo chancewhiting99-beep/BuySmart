@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
   if (!user?.id) return json({ error: "Your account could not be verified." }, 401);
 
   const entitlementUrl = new URL("/rest/v1/account_entitlements", supabaseUrl);
-  entitlementUrl.searchParams.set("select", "plan,status,current_period_end");
+  entitlementUrl.searchParams.set("select", "plan,status,current_period_end,updated_at");
   entitlementUrl.searchParams.set("user_id", "eq." + user.id);
   const entitlementResponse = await fetch(entitlementUrl, {
     headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey },
