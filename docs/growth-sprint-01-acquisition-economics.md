@@ -108,3 +108,19 @@ Actual CAC:
 The scorecard remains manual and owner-entered. It does not independently verify order, customer or channel attribution. A seller must use a consistent attribution method and avoid double-counting customers across campaigns. The contribution metric excludes fixed overhead, taxes, financing and omitted costs; it is not net profit.
 
 The migration is staged and has not been applied to production. The updated UI requires that migration before deployment.
+
+
+## Sprint 3 — separate first-time buyer outcomes from repeat purchases
+
+The scorecard now has optional, separate inputs for first-purchase order count, first-purchase gross sales, discounts on first-purchase orders and refunds on first-purchase orders. Existing campaign totals continue to include both first-time and repeat purchases.
+
+- First-purchase net revenue is calculated only when first-purchase gross sales, discounts and refunds are all supplied.
+- Repeat order count is derived as total orders minus first-purchase orders only when the first-purchase order count is known.
+- Repeat net revenue is derived as total net revenue after refunds minus first-purchase net revenue only when first-purchase revenue inputs are complete.
+- Actual CAC continues to use the owner-entered distinct new-customer count, never total orders.
+- A mismatch between new-customer count and first-purchase order count is surfaced for review; the system does not silently force them to match.
+- Counts and revenue are checked for obvious scope contradictions, including first-purchase orders exceeding total orders or first-purchase gross revenue exceeding total gross revenue.
+
+All new fields are nullable. Blank means unknown, not zero. These are owner-entered attribution figures, not verified store data. Derived first-time and repeat revenue are revenue measures, not contribution or profit: this sprint does not allocate COGS, fulfillment, payment fees or other variable costs separately to the first-purchase cohort. Do not compare first-time revenue per customer with CAC as if it were profit. Do not claim acquisition success from revenue alone. A valid first-order contribution comparison requires first-order-specific variable costs and consistent customer-level attribution.
+
+The new migration is staged only and must be reviewed and applied before this UI can be deployed. No production data has been changed.
