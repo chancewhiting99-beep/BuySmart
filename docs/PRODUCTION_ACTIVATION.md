@@ -60,6 +60,7 @@ Do not publish the live checkout offer until the domain is approved, the legal/r
 - Keepa query succeeds with provider token usage visible and no false claim of eBay sold comps.
 - Paddle Live price and domain are approved; required API scopes and secrets are verified without exposing their values.
 - Paddle webhook signature, duplicate-event, stale-event, unrelated-product, and subscription lifecycle handling are verified.
+- `adjustment.created` / `adjustment.updated` handling for approved full refunds and chargebacks is implemented and verified.
 - Past-due subscriptions retain access only through an unexpired paid period; paused and canceled subscriptions lose access.
 - Customer portal sessions are created only for the signed-in account and allow customers to manage billing.
 - A real customer transaction is independently observed before claiming revenue.
