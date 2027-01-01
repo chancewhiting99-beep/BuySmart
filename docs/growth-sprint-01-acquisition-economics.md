@@ -124,3 +124,27 @@ The scorecard now has optional, separate inputs for first-purchase order count, 
 All new fields are nullable. Blank means unknown, not zero. These are owner-entered attribution figures, not verified store data. Derived first-time and repeat revenue are revenue measures, not contribution or profit: this sprint does not allocate COGS, fulfillment, payment fees or other variable costs separately to the first-purchase cohort. Do not compare first-time revenue per customer with CAC as if it were profit. Do not claim acquisition success from revenue alone. A valid first-order contribution comparison requires first-order-specific variable costs and consistent customer-level attribution.
 
 The new migration is staged only and must be reviewed and applied before this UI can be deployed. No production data has been changed.
+
+
+## Sprint 4 — first-time cohort contribution
+
+The scorecard now collects four additional nullable cost categories for first-purchase orders only:
+- First-purchase product cost / COGS.
+- First-purchase shipping and fulfillment.
+- First-purchase payment / marketplace fees.
+- Other first-purchase variable costs, excluding amounts already counted.
+
+The cohort calculation follows these rules:
+
+1. First-time net revenue is first-purchase gross sales minus first-purchase discounts and refunds.
+2. First-time contribution before acquisition is first-time net revenue minus all four first-purchase variable-cost categories. It remains unavailable unless every revenue deduction and every cost category is known.
+3. First-time cohort contribution after campaign spend subtracts the full campaign spend from that first-time contribution. It is shown only when first-time order count equals the distinct new-customer count and that count is positive.
+4. First-time contribution per new customer divides that cohort-level result by the reconciled new-customer count.
+
+This is deliberately conservative: the full campaign spend is assigned to the first-time acquisition cohort. It is not proof that every dollar of spend caused a first-time purchase, and it is not a per-order attribution model. A mismatch between first-time orders and distinct new customers prevents the post-acquisition cohort result from displaying. The scorecard still shows first-time contribution before acquisition when its cost data is complete, because that is a separate descriptive measure.
+
+All four fields are nullable; blank means unknown, not zero. The UI and migration do not backfill historic values. Cost categories should use the same reporting period and non-overlapping definitions. The integrity check flags cohort cost values greater than their campaign-wide equivalents when both are supplied.
+
+The result is contribution, not net profit. Fixed overhead, taxes, financing, unrecorded returns and omitted variable costs remain excluded. Inputs are manually entered and attribution is owner-reported, not independently verified. Do not use this metric as a guarantee or as a substitute for a reconciled store accounting report.
+
+The Sprint 4 migration is staged only. It must be reviewed and applied after the Sprint 2 and Sprint 3 migrations and before this UI can be deployed.
