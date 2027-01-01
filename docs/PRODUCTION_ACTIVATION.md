@@ -21,29 +21,26 @@ Open the project's [Supabase Edge Function Secrets page](https://supabase.com/da
 |---|---|---|
 | `OPENAI_API_KEY` | `buy-smart-agent-runtime` | Enables the seven AI analysis profiles. API usage is billed by OpenAI. |
 | `KEEPA_API_KEY` | `keepa-search` | Enables Amazon US catalog/price-history search. Keepa token usage/plan limits apply; it is not eBay sold-comps data. |
-| `STRIPE_SECRET_KEY` | `stripe-checkout`, `stripe-webhook` | Use a Stripe **test-mode** key first. |
-| `STRIPE_PRICE_PRO` | Stripe checkout/webhook | Test-mode recurring Price ID for Pro. |
-| `STRIPE_PRICE_POWER` | Stripe checkout/webhook | Test-mode recurring Price ID for Power. |
-| `STRIPE_WEBHOOK_SECRET` | `stripe-webhook` | Signing secret from the Stripe test-mode webhook endpoint. |
+| `PADDLE_API_KEY` | `paddle-checkout` | Paddle Live API key; keep it server-side. |
+| `PADDLE_PRICE_PRO` | checkout and webhook | Active Paddle Live recurring price ID for USD $19.00/month. |
+| `PADDLE_WEBHOOK_SECRET` | `paddle-webhook` | Unique signing secret from the Paddle Live notification destination. |
 
-Supabase supplies its project URL, anon key and service-role key to Edge Functions as platform environment variables. Do not manually expose the service-role key to the browser.
+Supabase supplies its project URL, anon key and service-role key to Edge Functions. Never expose the service-role key to the browser.
 
-Optional: `OPENAI_MODEL=gpt-6-luna` (the runtime already defaults to this model), and `APP_ORIGIN=https://buy-smart-s6np.onrender.com` (the checkout function already has this default).
+`APP_ORIGIN` should be `https://buy-smart-s6np.onrender.com`.
 
-## Stripe test-mode setup
+## Paddle Live setup
 
-1. In Stripe Dashboard, switch to **Test mode**.
-2. Create one recurring test Price for Pro and copy its Price ID into `STRIPE_PRICE_PRO`. The owner-approved proposed Pro price is $19.00 USD/month. Configure an active recurring Stripe test Price with exactly that amount and interval. Power is not offered.
-3. Add a webhook endpoint:
-   `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/stripe-webhook`
-4. Subscribe it to:
-   - `checkout.session.completed`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
-5. Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`.
-6. The checkout function rejects non-test Stripe secret keys and rejects any Price that is not active, USD $19.00/month, and test-mode. Use Stripe test cards only until checkout, webhook signature verification, entitlement activation, renewal/update, and cancellation have all been verified. Live mode remains disabled until separate explicit owner approval.
+1. Complete Paddle's business verification and obtain approval for the BUY SMART domain.
+2. Create the BUY SMART Pro product and an active USD $19.00/month recurring price in Paddle Live.
+3. Store a least-privilege Paddle Live API key as `PADDLE_API_KEY` and the live price ID as `PADDLE_PRICE_PRO` in Supabase Edge Function Secrets.
+4. Create a live notification destination at:
+   `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`
+5. Subscribe to `subscription.created` and `subscription.updated`; store that destination's unique endpoint secret as `PADDLE_WEBHOOK_SECRET`.
+6. Deploy the authenticated `paddle-checkout` and signature-authenticated `paddle-webhook` functions only after the migration reconciliation and Paddle schema migration are approved.
+7. Authorize Codex's `paddle-live` MCP connection with `codex mcp login paddle-live`. Keep approval prompts enabled and begin with read-only access.
 
-Do not switch to live mode or accept real payments until the owner explicitly approves the pricing, business/legal readiness, and live launch.
+Do not publish the live checkout offer until the domain is approved, the legal/refund pages and customer terms are ready, entitlement enforcement is verified, and the webhook lifecycle is confirmed.
 
 ## Safe activation order
 
