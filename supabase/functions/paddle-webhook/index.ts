@@ -39,12 +39,12 @@ Deno.serve(async (req: Request) => {
   // A single Paddle account may later contain other products. A notification
   // for an unrelated product must be acknowledged rather than retried forever.
   if (proItems.length === 0) return new Response("Ignored", { status: 200 });
-  // BUY SMART Pro is intentionally a single-item subscription. Fail closed if
-  // an unreviewed price or quantity is added to the subscription.
-  if (items.length !== 1 || proItems.length !== 1 || Number(items[0]?.quantity) !== 1) {
-    return new Response("Unsupported BUY SMART subscription composition", { status: 200 });
+  // A subscription may include other Paddle products in the future. Process
+  // lifecycle changes when exactly one configured BUY SMART Pro item is present.
+  if (proItems.length !== 1 || Number(proItems[0]?.quantity) !== 1) {
+    return new Response("Unsupported BUY SMART Pro item composition", { status: 200 });
   }
-  const eventPriceId = items[0]?.price?.id ?? items[0]?.price_id;
+  const eventPriceId = proItems[0]?.price?.id ?? proItems[0]?.price_id;
   const status = subscription.status;
   const periodEnd = subscription.current_billing_period?.ends_at ?? null;
   const allowedStatuses = ["active", "trialing", "past_due", "paused", "canceled", "inactive"];
