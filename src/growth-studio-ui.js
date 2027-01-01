@@ -70,7 +70,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
-  const saveButton = document.querySelector("#save-growth");\n  const downloadButton = document.querySelector("#download-growth");
+  const saveButton = document.querySelector("#save-growth");
+  const downloadButton = document.querySelector("#download-growth");
   const invalidateGuardrail = () => {
     if (!currentGuardrail) return;
     currentGuardrail = null;
@@ -154,7 +155,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<h4>Before you publish</h4><ul>' + pack.reviewChecklist.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<p class="small muted">The automation is a blueprint, not an active connection to your store or email provider. Email marketing requires verified channel-specific consent and suppression checks before sending.</p></div>';
     copyButton.disabled = false;
-    saveButton.disabled = false;\n    downloadButton.disabled = false;
+    saveButton.disabled = false;
+    downloadButton.disabled = false;
   }
 
   document.querySelector("#margin-calc").onclick = () => {
