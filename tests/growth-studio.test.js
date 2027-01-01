@@ -43,7 +43,7 @@ test("uses supplied proof in the assets", () => {
 test("formats the campaign kit for export", () => {
   const formatted = formatGrowthPack(buildGrowthPack(sample));
   assert.match(formatted, /Landing page/);
-  assert.match(formatted, /Proposed digital asset outline/);
+  assert.match(formatted, /Completed buyer action guide/);\n  assert.match(formatted, /Worksheets/);\n  assert.match(formatted, /Worked example/);\n  assert.match(formatted, /Completion checklist/);
   assert.match(formatted, /Follow-up automation blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft only/);
