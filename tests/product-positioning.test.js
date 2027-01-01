@@ -23,9 +23,9 @@ test("authenticated app opens with Growth Studio as its primary workspace", asyn
   assert.doesNotMatch(source, /THE RESELLER PROFIT WORKSPACE|Private reseller decision workspace|YOUR SOURCING COMMAND CENTER/);
 });
 
-test("workspace exposes only ecommerce marketing modules", async () => {
+test("workspace exposes ecommerce marketing modules plus the promised Inventory and Amazon research tabs", async () => {
   const source = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
-  assert.match(source, /if\(!\["growth","crm","billing"\]\.includes\(tab\)\)tab="growth"/);
+  assert.match(source, /tab=normalizeTab\(tab\)/);
   assert.match(source, /Campaigns connected to contribution\./);
-  assert.doesNotMatch(source.slice(source.indexOf("const nav="), source.indexOf("const labels=")), /calculator|inventory|marketplace|agents/);
+  assert.doesNotMatch(source.slice(source.indexOf("const nav="), source.indexOf("const labels=")), /calculator|sourcing|evidence|money|agents/);
 });
