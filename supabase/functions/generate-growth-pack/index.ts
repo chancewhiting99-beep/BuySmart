@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { buildGrowthPack } from "../_shared/growth-studio.js";
 import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
 
