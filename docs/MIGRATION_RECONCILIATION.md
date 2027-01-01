@@ -71,3 +71,10 @@ These are version mismatches, not evidence that the migrations are unapplied. Do
 ## Explicit non-actions
 
 No migration was applied, renamed, repaired, replayed, or marked as resolved. No production table, policy, grant, index, function, or column was changed by this inventory.
+
+
+## Repository history search — 2027-01-01
+
+Every branch and pull-request head in the GitHub repository was searched for migration files. The only migration files that have ever been committed are the 16 currently tracked on `main`, one superseded copy of `agent_activity_cost_precision` (`20261231034500`), and the staged Paddle migration. None of the 14 applied migrations listed above as missing source has ever existed in repository history, and no earlier version of the 8 timestamp-mismatched files used the applied version numbers.
+
+Result: the missing SQL cannot be recovered from Git. Reconciliation still requires either the original SQL from another source (deployment artifacts, backups, or prior working copies) or a reviewed schema-only baseline exported read-only from the live database. Until then the staged Paddle migrations, including `20270101170000_paddle_adjustment_events.sql`, remain unapplied.

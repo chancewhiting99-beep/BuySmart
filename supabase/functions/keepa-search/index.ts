@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
 
 const cors = { "Access-Control-Allow-Origin": "https://buy-smart-s6np.onrender.com", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
@@ -17,13 +18,17 @@ Deno.serve(async (req: Request) => {
   const user = await who.json();
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!service) return reply({ error: "Marketplace service is not configured." }, 503);
-  const entRes = await fetch(url + "/rest/v1/account_entitlements?user_id=eq." + encodeURIComponent(user.id) + "&select=plan,status", {
+  const entRes = await fetch(url + "/rest/v1/account_entitlements?user_id=eq." + encodeURIComponent(user.id) + "&select=plan,status,current_period_end,updated_at", {
     headers: { apikey: service, authorization: "Bearer " + service }
   });
   if (!entRes.ok) return reply({ error: "Could not verify your membership." }, 503);
   const entRows = await entRes.json();
   const entitlement = entRows?.[0];
-  if (!entitlement || !["pro","power"].includes(entitlement.plan) || !["active","trialing"].includes(entitlement.status)) {
+  // Apply the same Pro rules as campaign generation: active/trialing access ends
+  // when the paid period ends, and past_due keeps access only during Paddle's
+  // bounded payment-recovery window. Legacy Power keeps its previous status rule.
+  const legacyPower = entitlement?.plan === "power" && ["active", "trialing"].includes(entitlement.status);
+  if (!legacyPower && !hasActiveProEntitlement(entitlement)) {
     return reply({ error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }, 402);
   }
   const declaredLength = Number(req.headers.get("content-length") ?? "0");

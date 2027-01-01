@@ -1,4 +1,5 @@
 import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
+import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../_shared/paddle-adjustment.js";
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
@@ -24,6 +25,10 @@ Deno.serve(async (req: Request) => {
   try { event = JSON.parse(rawBody); } catch { return new Response("Invalid event JSON", { status: 400 }); }
   if (!event?.event_id || !event?.event_type || !event?.occurred_at || !event?.data) {
     return new Response("Malformed Paddle event", { status: 400 });
+  }
+
+  if (isPaddleAdjustmentEvent(event.event_type)) {
+    return await handleAdjustment(event, supabaseUrl, serviceRoleKey);
   }
 
   if (!["subscription.created", "subscription.updated"].includes(event.event_type)) {
@@ -77,3 +82,36 @@ Deno.serve(async (req: Request) => {
   if (!rpcResponse.ok) return new Response("Billing synchronization failed", { status: 500 });
   return new Response("ok", { status: 200 });
 });
+
+// Refunds and chargebacks arrive as adjustment notifications. The adjustment
+// carries the Paddle customer and subscription IDs but no BUY SMART user ID, so
+// the database RPC maps it to an account through the stored Paddle identifiers.
+async function handleAdjustment(event: any, supabaseUrl: string, serviceRoleKey: string) {
+  const decision = classifyPaddleAdjustment(event);
+  if (decision.outcome === "ignored") return new Response("Ignored", { status: 200 });
+  if (decision.outcome !== "process") return new Response("Malformed Paddle adjustment event", { status: 400 });
+  if (typeof event.event_id !== "string" || Number.isNaN(Date.parse(event.occurred_at))) {
+    return new Response("Malformed Paddle adjustment event", { status: 400 });
+  }
+
+  const rpcResponse = await fetch(supabaseUrl + "/rest/v1/rpc/apply_paddle_adjustment", {
+    method: "POST",
+    headers: {
+      apikey: serviceRoleKey,
+      authorization: "Bearer " + serviceRoleKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_event_id: event.event_id,
+      p_event_type: event.event_type,
+      p_occurred_at: event.occurred_at,
+      p_customer_id: decision.customerId,
+      p_subscription_id: decision.subscriptionId,
+      p_action: decision.adjustmentAction,
+      p_adjustment_type: decision.adjustmentType,
+      p_status: decision.adjustmentStatus,
+    }),
+  });
+  if (!rpcResponse.ok) return new Response("Billing synchronization failed", { status: 500 });
+  return new Response("ok", { status: 200 });
+}
