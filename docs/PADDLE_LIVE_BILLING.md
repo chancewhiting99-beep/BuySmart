@@ -47,10 +47,12 @@ The production project has 30 applied migration versions while `main` tracks 16 
 - Review and apply the migration through the reconciled migration workflow.
 - Set the secrets above in Supabase. Keep `PADDLE_BILLING_ENABLED=false` until every release gate is passed and the owner explicitly approves opening checkout.
 - Deploy `paddle-checkout` with JWT verification enabled.
-- Deploy `paddle-webhook` with JWT verification disabled; the handler authenticates via Paddle's signature.\n- Deploy `paddle-portal-session` with JWT verification enabled so signed-in customers can manage subscriptions, invoices, and payment methods through Paddle's hosted portal.
+- Deploy `paddle-webhook` with JWT verification disabled; the handler authenticates via Paddle's signature.
+- Deploy `paddle-portal-session` with JWT verification enabled so signed-in customers can manage subscriptions, invoices, and payment methods through Paddle's hosted portal.
 - Register the Paddle Live notification destination and verify its signing secret.
 - Run the production CI suite and verify authenticated checkout preparation without completing a purchase.
-- Verify webhook signature, duplicate event, stale event, tenant ownership, unrelated-product filtering, and payment-recovery behavior.\n- Verify the authenticated customer portal session is generated for the signed-in account only; never cache temporary portal URLs.
+- Verify webhook signature, duplicate event, stale event, tenant ownership, unrelated-product filtering, and payment-recovery behavior.
+- Verify the authenticated customer portal session is generated for the signed-in account only; never cache temporary portal URLs.
 - Remove/deactivate legacy Stripe functions and secrets only after Paddle is configured and the replacement is verified.
 - Only then publish the live $19/month offer and invite customers. A real payment must be observed before revenue is reported.
 
