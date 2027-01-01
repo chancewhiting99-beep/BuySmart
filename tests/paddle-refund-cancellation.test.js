@@ -61,8 +61,7 @@ function setup(options = {}) {
 
   // Run the actual webhook handler under Node 22 and later without network access.
   const source = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8")
-    .replace(/^import .*
-/gm, "")
+    .replace(/^import .*\n/gm, "")
     .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey): (Request|any|string)\b/g, "$1");
   const logger = {
     error: (...args) => errors.push(args),
