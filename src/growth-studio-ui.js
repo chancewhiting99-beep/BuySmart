@@ -1,5 +1,6 @@
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
+import { recommendNextExperiment } from "./campaign-experiment.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
@@ -23,11 +24,11 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="card span-12"><h3>Growth scorecard</h3><p class="small muted">Enter real campaign-period numbers from your store and channel analytics. This is manual attribution until store and marketing integrations are connected. Contribution = revenue minus refunds, discounts, fulfillment, platform fees and campaign spend.</p>' +
     '<div class="fields"><div class="field full"><label>Campaign asset</label><select id="scorecard-campaign"><option value="">Choose a saved campaign</option></select></div>' +
     '<div class="field"><label>Period start</label><input id="scorecard-start" type="date"></div><div class="field"><label>Period end</label><input id="scorecard-end" type="date"></div>' +
-    '<div class="field"><label>Landing page visits</label><input id="scorecard-visits" type="number" min="0" step="1" value="0"></div><div class="field"><label>Leads / opt-ins</label><input id="scorecard-leads" type="number" min="0" step="1" value="0"></div>' +
-    '<div class="field"><label>Product clicks</label><input id="scorecard-clicks" type="number" min="0" step="1" value="0"></div><div class="field"><label>Orders</label><input id="scorecard-orders" type="number" min="0" step="1" value="0"></div>' +
-    '<div class="field"><label>Gross revenue ($)</label><input id="scorecard-revenue" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Refunds ($)</label><input id="scorecard-refunds" type="number" min="0" step=".01" value="0"></div>' +
-    '<div class="field"><label>Discounts ($)</label><input id="scorecard-discounts" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Fulfillment cost ($)</label><input id="scorecard-fulfillment" type="number" min="0" step=".01" value="0"></div>' +
-    '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" value="0"></div></div>' +
+    '<div class="field"><label>Landing page visits</label><input id="scorecard-visits" type="number" min="0" step="1" placeholder="Enter measured value"></div><div class="field"><label>Leads / opt-ins</label><input id="scorecard-leads" type="number" min="0" step="1" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Product clicks</label><input id="scorecard-clicks" type="number" min="0" step="1" placeholder="Enter measured value"></div><div class="field"><label>Orders</label><input id="scorecard-orders" type="number" min="0" step="1" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Gross revenue ($)</label><input id="scorecard-revenue" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Refunds ($)</label><input id="scorecard-refunds" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Discounts ($)</label><input id="scorecard-discounts" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Fulfillment cost ($)</label><input id="scorecard-fulfillment" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" placeholder="Enter measured value"></div></div>' +
     '<div class="actions"><button id="scorecard-calc">Calculate results</button><button class="primary" id="scorecard-save">Save scorecard</button></div><div id="scorecard-result"></div><div id="scorecard-history" class="small muted">Loading campaign history…</div></div></div>';
 
   let currentPack = null;
@@ -198,10 +199,13 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   }
 
   function selectedMetrics() {
-    const value = id => Number(document.querySelector("#" + id).value || 0);
     const integerIds = ["scorecard-visits","scorecard-leads","scorecard-clicks","scorecard-orders"];
     const moneyIds = ["scorecard-revenue","scorecard-refunds","scorecard-discounts","scorecard-fulfillment","scorecard-fees","scorecard-spend"];
-    const values = [...integerIds,...moneyIds].map(value);
+    const allIds = [...integerIds,...moneyIds];
+    const empty = allIds.filter(id => document.querySelector("#" + id).value.trim() === "");
+    if (empty.length) throw new Error("Complete every scorecard field. Enter 0 only when the measured value is truly zero; do not use zero for unknown data.");
+    const value = id => Number(document.querySelector("#" + id).value);
+    const values = allIds.map(value);
     if (values.some(x => !Number.isFinite(x) || x < 0) || integerIds.some(id => !Number.isInteger(value(id)))) {
       throw new Error("Enter valid non-negative whole counts and monetary amounts.");
     }
@@ -238,7 +242,14 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Cost per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Revenue / campaign spend</div><div class="metric">' + (roas === null ? "—" : roas.toFixed(2) + "x") + '</div></div></div>' +
-      '<p class="small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
+      (() => {
+        const next = recommendNextExperiment(m);
+        const experiment = next.experiment;
+        return '<div class="card span-12"><div class="eyebrow">NEXT BEST EXPERIMENT · ' + esc(next.status.replaceAll("_", " ")) + '</div><h3>' + esc(next.recommendation) + '</h3><p class="small muted">' + esc(next.evidence) + '</p>' +
+          (experiment ? '<p><b>Focus:</b> ' + esc(experiment.focus) + '</p><p><b>Hypothesis:</b> ' + esc(experiment.hypothesis) + '</p><p><b>Smallest test:</b> ' + esc(experiment.change) + '</p><p><b>Primary metric:</b> ' + esc(experiment.primaryMetric) + '</p><p><b>Guardrail:</b> ' + esc(experiment.guardrail) + '</p><p><b>Minimum observation:</b> ' + esc(experiment.minimumWindow) + '</p><p><b>Stop condition:</b> ' + esc(experiment.stopCondition) + '</p>' : '') +
+          '<p class="small muted">This is a rule-based suggestion from manually entered counts, not live customer intelligence, causal proof or an instruction to change a live campaign.</p></div>';
+      })() +
+      '<p class=""small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
       (integrity.warnings.length ? '<div class="notice error"><b>Measurement integrity warnings</b><ul>' + integrity.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="notice success">No basic count consistency issues detected. This does not verify the source data.</div>');
   }
 
