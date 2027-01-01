@@ -66,7 +66,7 @@ test("Growth Studio exposes the acquisition guardrail with explicit assumption d
   const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
   assert.match(ui, /Profit-first customer acquisition planner/);
   assert.match(ui, /Allowable CAC/);
-  assert.match(ui, /target ROAS/);
+  assert.match(ui, /Target ROAS/);
   assert.match(ui, /repeat purchases and customer lifetime value are excluded/);
   assert.match(ui, /calculateAcquisitionGuardrail/);
 });
