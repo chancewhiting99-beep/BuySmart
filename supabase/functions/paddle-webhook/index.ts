@@ -35,15 +35,23 @@ Deno.serve(async (req: Request) => {
   const customerId = subscription.customer_id;
   const subscriptionId = subscription.id;
   const items = Array.isArray(subscription.items) ? subscription.items : [];
-  const proItem = items.find((item: any) => (item?.price?.id ?? item?.price_id) === priceId);
-  const eventPriceId = proItem?.price?.id ?? proItem?.price_id;
+  const proItems = items.filter((item: any) => (item?.price?.id ?? item?.price_id) === priceId);
+  // A single Paddle account may later contain other products. A notification
+  // for an unrelated product must be acknowledged rather than retried forever.
+  if (proItems.length === 0) return new Response("Ignored", { status: 200 });
+  // BUY SMART Pro is intentionally a single-item subscription. Fail closed if
+  // an unreviewed price or quantity is added to the subscription.
+  if (items.length !== 1 || proItems.length !== 1 || Number(items[0]?.quantity) !== 1) {
+    return new Response("Unsupported BUY SMART subscription composition", { status: 200 });
+  }
+  const eventPriceId = items[0]?.price?.id ?? items[0]?.price_id;
   const status = subscription.status;
   const periodEnd = subscription.current_billing_period?.ends_at ?? null;
   const allowedStatuses = ["active", "trialing", "past_due", "paused", "canceled", "inactive"];
 
-  if (!userId || !customerId || !subscriptionId || eventPriceId !== priceId ||
+  if (!userId || !customerId || !subscriptionId || !eventPriceId ||
       !allowedStatuses.includes(status)) {
-    return new Response("Subscription does not match the configured BUY SMART plan", { status: 400 });
+    return new Response("Malformed BUY SMART subscription event", { status: 400 });
   }
 
   const rpcResponse = await fetch(supabaseUrl + "/rest/v1/rpc/sync_billing_from_paddle", {
