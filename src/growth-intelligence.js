@@ -107,6 +107,20 @@ export function inspectCampaignMetrics(metrics = {}) {
       warnings.push(key.replaceAll("_"," ") + " must be blank (unknown) or a non-negative amount.");
     }
   }
+  if (metrics.first_time_orders !== undefined && metrics.first_time_orders !== null && metrics.first_time_orders !== "" &&
+      metrics.new_customers !== undefined && metrics.new_customers !== null && metrics.new_customers !== "" &&
+      Number(metrics.first_time_orders) !== Number(metrics.new_customers)) {
+    warnings.push("First-purchase order count differs from distinct new customers. Review first-order and customer attribution before interpreting the split.");
+  }
+  if (metrics.first_time_gross_revenue !== undefined && metrics.first_time_gross_revenue !== null && metrics.first_time_gross_revenue !== "" &&
+      metrics.first_time_discounts !== undefined && metrics.first_time_discounts !== null && metrics.first_time_discounts !== "" &&
+      metrics.first_time_refunds !== undefined && metrics.first_time_refunds !== null && metrics.first_time_refunds !== "" &&
+      Number(metrics.first_time_discounts) + Number(metrics.first_time_refunds) > Number(metrics.first_time_gross_revenue)) {
+    warnings.push("First-purchase discounts and refunds exceed first-purchase gross revenue. Review the reporting period and deduction scope.");
+  }
+  if (metrics.first_time_orders === 0 && Number(metrics.first_time_gross_revenue) > 0) {
+    warnings.push("First-purchase revenue is positive while first-purchase orders are zero. Check the count and revenue scopes.");
+  }
   if (metrics.first_time_gross_revenue !== undefined && metrics.first_time_gross_revenue !== null && metrics.first_time_gross_revenue !== "" &&
       Number(metrics.first_time_gross_revenue) > Number(metrics.gross_revenue)) {
     warnings.push("First-purchase gross revenue exceeds total gross revenue. Check that both values use the same reporting scope.");
