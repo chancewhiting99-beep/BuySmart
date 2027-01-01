@@ -224,7 +224,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
         '<div class="card span-4"><div class="small muted">Break-even CAC</div><div class="metric">' + esc(f.breakEvenCAC) + '</div></div>' +
         '<div class="card span-4"><div class="small muted">Break-even ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.breakEvenROAS) + '</div></div>' +
         '<div class="card span-4"><div class="small muted">Target ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.targetROAS) + '</div></div>' +
-        '<div class="card span-4"><div class="small muted">Maximum budget at expected new customers</div><div class="metric">' + esc(f.maximumCampaignBudget) + '</div></div></div>' +
+        '<div class="card span-4"><div class="small muted">Maximum acquisition budget at expected new customers</div><div class="metric">' + esc(f.maximumAcquisitionBudget) + '</div></div></div>' +
         (g.plannedCAC === null ? '<p class="small muted">Enter your planned CAC to check whether a proposed acquisition cost preserves your target.</p>' :
           '<p><b>Planned CAC:</b> ' + money(g.plannedCAC) + ' · <b>Contribution after planned CAC:</b> ' + money(g.contributionAfterPlannedCAC) + ' · ' +
           (g.plannedCACWithinTarget ? '<span class="good">Within target</span>' : '<span class="bad">Above your allowable CAC by ' + money(g.plannedCAC - g.maxAllowableCAC) + '</span>') + '</p>') +
