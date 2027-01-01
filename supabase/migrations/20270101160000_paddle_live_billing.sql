@@ -102,7 +102,7 @@ begin
     insert into public.account_entitlements(user_id, plan, status, current_period_end, updated_at)
     values (
       p_user_id,
-      case when p_status in ('active', 'trialing') then p_plan else 'free' end,
+      case when p_status in ('active', 'trialing', 'past_due') then p_plan else 'free' end,
       case when p_status in ('active', 'trialing', 'past_due', 'canceled') then p_status else 'inactive' end,
       p_period_end,
       now()
@@ -122,3 +122,22 @@ revoke all on function public.sync_billing_from_paddle(text, text, timestamptz, 
   from public, anon, authenticated;
 grant execute on function public.sync_billing_from_paddle(text, text, timestamptz, uuid, text, text, text, text, text, timestamptz)
   to service_role;
+
+
+-- Customer portal context is exposed only through a service-role-only RPC.
+-- Browser clients never receive access to the private billing schema.
+create or replace function public.get_paddle_portal_context(p_user_id uuid)
+returns table (paddle_customer_id text, paddle_subscription_id text)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select b.paddle_customer_id, b.paddle_subscription_id
+  from private.billing_accounts as b
+  where b.user_id = p_user_id
+  limit 1;
+$function$;
+
+revoke all on function public.get_paddle_portal_context(uuid) from public, anon, authenticated;
+grant execute on function public.get_paddle_portal_context(uuid) to service_role;
