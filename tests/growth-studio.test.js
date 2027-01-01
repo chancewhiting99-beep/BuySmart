@@ -19,7 +19,7 @@ test("builds a coordinated campaign and digital asset kit", () => {
   assert.equal(pack.emails.length, 3);
   assert.equal(pack.calendar.length, 7);
   assert.equal(pack.automation.length, 4);
-  assert.equal(pack.digitalAsset.format, "Paid digital product outline");
+  assert.match(pack.digitalAsset.format, /Proposed paid digital product outline/);
   assert.equal(pack.digitalAsset.sections.length, 6);
 });
 
@@ -30,20 +30,20 @@ test("does not invent customer proof", () => {
   assert.equal(pack.landing.proof, null);
   assert.doesNotMatch(pack.landing.subheadline, /Add a real customer result|Do not invent proof/);
   assert.doesNotMatch(pack.social.map(x => x.copy).join(" "), /Do not invent proof|customer result/);
-  assert.match(pack.proofNote, /no proof claim is included/);
+  assert.match(pack.proofNote, /makes no testimonial, customer-result, performance or popularity claim/);
   assert.match(formatGrowthPack(pack), /No proof supplied/);
 });
 
 test("uses supplied proof in the assets", () => {
   const pack = buildGrowthPack({ ...sample, proof: "Includes a tested 4-step checklist." });
-  assert.match(pack.landing.subheadline, /tested 4-step checklist/);
+  assert.equal(pack.landing.proof, "Includes a tested 4-step checklist.");
   assert.match(pack.social[1].copy, /tested 4-step checklist/);
 });
 
 test("formats the campaign kit for export", () => {
   const formatted = formatGrowthPack(buildGrowthPack(sample));
   assert.match(formatted, /Landing page/);
-  assert.match(formatted, /Digital asset outline/);
+  assert.match(formatted, /Proposed digital asset outline/);
   assert.match(formatted, /Automation blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft assets only/);
@@ -109,7 +109,7 @@ test("uses optional product details and supplied proof without overstating them"
   assert.equal(pack.proofStatus, "owner_supplied");
   assert.match(pack.proofNote, /Verify permission, accuracy, context and substantiation/);
   assert.match(pack.social[1].copy, /customer-approved quote/);
-  assert.match(pack.emails[0].body, /requested resource or details/);
+  assert.match(pack.emails[0].body, /information you requested/);
 });
 
 test("keeps objections unanswered until real product terms are confirmed", () => {
@@ -145,7 +145,7 @@ test("includes review guardrails and consent-aware automation", () => {
 });
 
 test("normalizes control characters and whitespace in user-provided copy", () => {
-  const pack = buildGrowthPack({ ...sample, problem: ["  checkout", " abandonment"].join("\\n") + "\\u0000" });
+  const pack = buildGrowthPack({ ...sample, problem: "checkout" + String.fromCharCode(10, 0) + " abandonment" });
   assert.equal(pack.problem, "checkout abandonment");
   assert.doesNotMatch(formatGrowthPack(pack), /\\u0000/);
 });
