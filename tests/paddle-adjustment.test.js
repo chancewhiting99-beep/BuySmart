@@ -54,8 +54,12 @@ test("does not revoke Pro while a refund is pending approval or after rejection"
   assert.equal(classifyPaddleAdjustment(adjustment({ status: "reversed" })).revokesPro, false);
 });
 
-test("does not revoke Pro for partial refunds, credits, or reversals", () => {
+test("does not revoke Pro for partial or nullable-type refunds, credits, or reversals", () => {
   assert.equal(classifyPaddleAdjustment(adjustment({ type: "partial" })).revokesPro, false);
+  const nullableType = classifyPaddleAdjustment(adjustment({ type: null }));
+  assert.equal(nullableType.outcome, "process");
+  assert.equal(nullableType.adjustmentType, "partial");
+  assert.equal(nullableType.revokesPro, false);
   for (const action of ["credit", "credit_reverse", "chargeback_reverse", "chargeback_warning_reverse"]) {
     assert.equal(classifyPaddleAdjustment(adjustment({ action })).revokesPro, false, action);
   }
