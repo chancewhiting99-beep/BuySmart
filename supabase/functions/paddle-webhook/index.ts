@@ -1,30 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-
-const enc = new TextEncoder();
-function toHex(bytes: ArrayBuffer): string {
-  return [...new Uint8Array(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-async function verifyPaddleSignature(rawBody: string, signature: string, secret: string): Promise<boolean> {
-  const parts = new Map<string, string[]>();
-  for (const segment of signature.split(";")) {
-    const [key, value] = segment.split("=", 2);
-    if (key && value) parts.set(key, [...(parts.get(key) ?? []), value]);
-  }
-  const timestamp = parts.get("ts")?.[0];
-  const signatures = parts.get("h1") ?? [];
-  if (!timestamp || !/^\d+$/.test(timestamp) || signatures.length === 0) return false;
-  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 5) return false;
-
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const digest = toHex(await crypto.subtle.sign("HMAC", key, enc.encode(timestamp + ":" + rawBody)));
-  return signatures.some((candidate) => constantTimeEqual(candidate.toLowerCase(), digest));
-}
+import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
