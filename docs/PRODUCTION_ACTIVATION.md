@@ -5,11 +5,13 @@ This guide is for the account owner configuring provider credentials. Do not put
 ## Current verified baseline
 
 - Render static site deploy is live.
-- The `main` branch CI has passed dependency install, Node tests, Vite production build, production HTTP checks, and protected-function auth checks. The Paddle feature branch still needs its own CI run.
-- Supabase reports eight existing Edge Functions ACTIVE. Paddle checkout, webhook, and portal functions are not deployed.
+- The `main` branch CI has passed dependency install, Node tests, Vite production build, production HTTP checks, and protected-function auth checks.
+- Paddle feature PR #13 latest verified CI passed Deno type-checking for the new Edge Functions, browser syntax, all Node tests, and the Vite production build. It remains a draft PR and is not deployed.
+- Supabase reports eight existing Edge Functions ACTIVE. `paddle-checkout`, `paddle-webhook`, `paddle-portal-session`, and `generate-growth-pack` are not deployed.
 - Latest Supabase advisor checks include a leaked-password-protection warning and performance warnings on website-inquiry RLS policies; health checks returned no warnings. Recheck before release.
 - The agent hub currently has four deterministic workflows active, two provider-gated roles, and one inactive scheduled-monitoring role. The seven specialist AI runtime profiles are analysis-only; they do not perform external actions.
 - No customer revenue, successful paid checkout, verified marketplace purchase data, or authenticated provider call has been demonstrated.
+- The live migration inventory is reconciled in [MIGRATION_RECONCILIATION.md](./MIGRATION_RECONCILIATION.md); do not apply or replay migrations until the documented recovery and baseline review is complete.
 
 ## Where to configure Edge Function secrets
 
