@@ -67,3 +67,15 @@ test("metric integrity checks optional economics fields and sales deductions", (
   assert.ok(result.warnings.some(x => /new customers/i.test(x)));
   assert.ok(result.warnings.some(x => /Refunds and discounts exceed gross revenue/.test(x)));
 });
+
+
+test("metric integrity flags first-purchase counts and revenue outside total campaign scope", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 4,
+    gross_revenue: 100, refunds: 0, discounts: 0,
+    fulfillment_cost: 5, platform_fees: 3, marketing_spend: 10,
+    first_time_orders: 5, first_time_gross_revenue: 120
+  });
+  assert.ok(result.warnings.some(x => /First-purchase orders exceed total orders/.test(x)));
+  assert.ok(result.warnings.some(x => /First-purchase gross revenue exceeds total gross revenue/.test(x)));
+});
