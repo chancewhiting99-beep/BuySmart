@@ -41,7 +41,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 ## Migration gate
 
-The production project has 30 applied migration versions while `main` tracks 16 migration files, including 14 missing historical migrations and 8 timestamp mismatches. This migration is therefore staged for review only. Do not apply it, use `db push`, or alter the remote migration ledger until the documented migration reconciliation is completed.
+The production project has 30 applied migration versions while `main` tracks 16 migration files: 14 applied migrations have no source file in the repository, and 8 tracked files have version timestamps that differ from the applied migration versions. The exact version/name comparison is recorded in [Migration reconciliation](./MIGRATION_RECONCILIATION.md). This migration is therefore staged for review only. Do not apply it, use `db push`, or alter the remote migration ledger until the documented migration reconciliation is completed.
 
 ## Release gates
 
