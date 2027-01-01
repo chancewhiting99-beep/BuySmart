@@ -79,3 +79,16 @@ test("metric integrity flags first-purchase counts and revenue outside total cam
   assert.ok(result.warnings.some(x => /First-purchase orders exceed total orders/.test(x)));
   assert.ok(result.warnings.some(x => /First-purchase gross revenue exceeds total gross revenue/.test(x)));
 });
+
+
+test("metric integrity flags inconsistent first-time deductions and customer counts", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 8,
+    gross_revenue: 1000, refunds: 20, discounts: 30,
+    fulfillment_cost: 50, platform_fees: 30, marketing_spend: 100,
+    new_customers: 6, first_time_orders: 5,
+    first_time_gross_revenue: 400, first_time_discounts: 250, first_time_refunds: 200
+  });
+  assert.ok(result.warnings.some(x => /differs from distinct new customers/.test(x)));
+  assert.ok(result.warnings.some(x => /exceed first-purchase gross revenue/.test(x)));
+});
