@@ -13,7 +13,7 @@
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
 - The new Paddle event ledger is created with RLS enabled, no policies, and no direct client or service-role table grants; the webhook uses the owner-privileged synchronization RPC.
 - **Outstanding release gap:** the current webhook only processes subscription lifecycle events. It does not yet process `adjustment.created` / `adjustment.updated` events for approved full refunds and chargebacks. Add and test that handling before launch; do not claim refund/dispute lifecycle coverage yet.
-- Paid access is granted for `active`, `trialing`, and `past_due` subscriptions while the current billing period remains unexpired. Paddle recommends retaining access while it retries a past-due payment. `paused`, `canceled`, and inactive states do not retain Pro access.
+- Paid access is granted for `active` and `trialing` subscriptions while their current billing period is unexpired. Paddle explicitly recommends full access while an automatically-collected subscription is `past_due`; access is revoked when payment recovery moves it to `paused` or `canceled`.
 
 ## Required frontend configuration
 
