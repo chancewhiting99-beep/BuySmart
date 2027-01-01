@@ -4,18 +4,23 @@ import { createPaddleCheckoutOpener } from "../src/paddle-checkout.js";
 
 test("initializes Paddle Live once and opens the prepared transaction", () => {
   const calls = [];
+  let paddleEventCallback;
   const paddle = {
-    Initialize: config => calls.push(["initialize", config]),
+    Initialize: config => { paddleEventCallback = config.eventCallback; calls.push(["initialize", { token: config.token }]); },
     Checkout: { open: config => calls.push(["open", config]) }
   };
   const open = createPaddleCheckoutOpener();
-  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01abc123" });
-  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01abc456" });
+  const events = [];
+  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01abc123", onEvent: event => events.push(["first", event.name]) });
+  paddleEventCallback({ name: "checkout.closed" });
+  open({ paddle, clientToken: "live_public_client_token", transactionId: "txn_01abc456", onEvent: event => events.push(["second", event.name]) });
+  paddleEventCallback({ name: "checkout.completed" });
   assert.deepEqual(calls, [
     ["initialize", { token: "live_public_client_token" }],
     ["open", { transactionId: "txn_01abc123" }],
     ["open", { transactionId: "txn_01abc456" }]
   ]);
+  assert.deepEqual(events, [["first", "checkout.closed"], ["second", "checkout.completed"]]);
 });
 
 test("refuses to open checkout without a loaded Paddle.js instance", () => {
