@@ -119,6 +119,7 @@ export function buildGrowthPack(input) {
   const offer = clean(input.offer);
   const suppliedProof = clean(input.proof);
   const differentiator = clean(input.differentiator);
+  const mechanism = clean(input.mechanism);
   const included = list(input.included);
   const objection = clean(input.objection);
   const objectionAnswer = clean(input.objectionAnswer);
@@ -168,7 +169,7 @@ export function buildGrowthPack(input) {
       "What is included: " + (included.length ? included.join("; ") : "[Confirm the exact deliverables before publishing.]"),
       differentiator ? "What to compare: " + differentiator : "[Add a specific, supportable reason to choose this offer, or remove this point.]"
     ],
-    howItWorks: ["Review the problem and intended buyer.", "Check the confirmed inclusions, requirements and exclusions.", "Choose the next step only if the offer fits your situation."],
+    howItWorks: mechanism ? [mechanism] : ["Review the problem and intended buyer.", "Check the confirmed inclusions, requirements and exclusions.", "Choose the next step only if the offer fits your situation."],
     inclusions: included,
     exclusionsPlaceholder: "[List what is not included, any prerequisites, limits and additional costs before publishing.]",
     proof: suppliedProof || null,

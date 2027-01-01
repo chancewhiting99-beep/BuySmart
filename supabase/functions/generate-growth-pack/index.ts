@@ -16,7 +16,7 @@ const FIELD_LIMITS: Record<string, number> = {
   business: 160, product: 160, audience: 500, problem: 1000, buyerContext: 300,
   buyingTrigger: 500, desiredOutcome: 500, decisionCriteria: 500, currentAlternative: 500,
   buyerConstraints: 500, fitBoundary: 500, researchBasis: 40, researchSampleSize: 12,
-  offer: 500, proof: 1000, included: 1000, differentiator: 1000, objection: 300,
+  offer: 500, proof: 1000, included: 1000, mechanism: 800, differentiator: 1000, objection: 300,
   objectionAnswer: 1000, cta: 120, channel: 40
 };
 const REQUIRED = ["business", "product", "audience", "problem", "offer"];

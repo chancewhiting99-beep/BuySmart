@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity, reviewMarketingClaims } from "../src/growth-studio.js";
@@ -268,4 +269,29 @@ test("server-only generator and browser-safe export utilities stay in parity", (
     otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
   };
   assert.deepEqual(calculateBrowserGuardrail(assumptions), calculatePromoGuardrail(assumptions));
+});
+
+[["local", buildGrowthPack], ["server", buildServerGrowthPack]].forEach(([name, generate]) => {
+  test(name + " generator uses the supplied product mechanism in how it works", () => {
+    const pack = generate({ ...sample, mechanism: "  Scan the saved cart.\nShow the store owner recovery steps.  " });
+    assert.deepEqual(pack.landing.howItWorks, ["Scan the saved cart. Show the store owner recovery steps."]);
+    assert.ok(formatGrowthPack(pack).includes("## How it works\n1. Scan the saved cart. Show the store owner recovery steps."));
+    assert.equal(formatBrowserPack(pack), formatGrowthPack(pack));
+  });
+
+  test(name + " generator keeps the default how it works steps when no mechanism is supplied", () => {
+    const defaults = ["Review the problem and intended buyer.", "Check the confirmed inclusions, requirements and exclusions.", "Choose the next step only if the offer fits your situation."];
+    assert.deepEqual(generate(sample).landing.howItWorks, defaults);
+    for (const mechanism of ["", "   ", null]) {
+      assert.deepEqual(generate({ ...sample, mechanism }).landing.howItWorks, defaults);
+    }
+  });
+});
+
+test("optional product mechanism input is collected and accepted by the generation endpoint", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  const endpoint = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
+  assert.match(ui, /How does your product actually work\? \(optional\)<\/label><textarea id="growth-mechanism"/);
+  assert.match(ui, /mechanism: document\.querySelector\("#growth-mechanism"\)\.value/);
+  assert.match(endpoint, /mechanism: 800/);
 });

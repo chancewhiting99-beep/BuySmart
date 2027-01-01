@@ -28,6 +28,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field full"><button type="button" id="offer-audience-alignment">Review offer against buyer needs</button><div id="offer-audience-result" aria-live="polite"></div></div>' +
     '<div class="field full"><label>Offer / outcome</label><input id="growth-offer" maxlength="500" placeholder="e.g. Launch a conversion-ready product campaign in one afternoon"></div>' +
     '<div class="field full"><label>What is actually included? (optional)</label><textarea id="growth-included" rows="2" maxlength="1000" placeholder="List real deliverables, features, quantities or service scope. Separate items with commas."></textarea></div>' +
+    '<div class="field full"><label>How does your product actually work? (optional)</label><textarea id="growth-mechanism" rows="2" maxlength="800" placeholder="Explain the method, steps or experience in plain language"></textarea></div>' +
     '<div class="field full"><label>What makes this offer meaningfully different? (optional)</label><textarea id="growth-differentiator" rows="2" maxlength="1000" placeholder="A specific, verifiable difference. Leave blank if you are not sure."></textarea></div>' +
     '<div class="field full"><label>What question or concern might stop a buyer? (optional)</label><input id="growth-objection" maxlength="300" placeholder="e.g. Will this work with my current store platform?"></div>' +
     '<div class="field full"><label>Verified answer to that concern (optional)</label><textarea id="growth-objection-answer" rows="2" maxlength="1000" placeholder="Answer only with confirmed product behavior, requirements and published terms. Leave blank if unsure."></textarea></div>' +
@@ -204,6 +205,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       offer: document.querySelector("#growth-offer").value,
       proof: document.querySelector("#growth-proof").value,
       included: document.querySelector("#growth-included").value,
+      mechanism: document.querySelector("#growth-mechanism").value,
       differentiator: document.querySelector("#growth-differentiator").value,
       objection: document.querySelector("#growth-objection").value,
       objectionAnswer: document.querySelector("#growth-objection-answer").value,
