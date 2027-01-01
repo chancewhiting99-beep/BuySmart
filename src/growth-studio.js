@@ -1,3 +1,4 @@
+import { buildBuyerMarketInsights } from "./buyer-market-insights.js";
 const clean = (value) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
 const sentence = (value) => clean(value).replace(/[.!?]+$/, "");
 const lowerStart = (value) => { const text = sentence(value); return text ? text[0].toLowerCase() + text.slice(1) : text; };
@@ -226,7 +227,8 @@ export function buildGrowthPack(input) {
   const objections = buildBuyerObjections(input);
   const offerClarity = assessOfferClarity(input);
   const claimReview = reviewMarketingClaims(input);
-  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,claimReview,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
+  const buyerInsights = buildBuyerMarketInsights({ ...input, buyerObjection: input.objection });
+  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,claimReview,buyerInsights,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
 export function formatGrowthPack(pack) {
@@ -234,6 +236,7 @@ export function formatGrowthPack(pack) {
     "# " + pack.business + " — Buyer-centered campaign kit",
     "## Buyer and positioning\n" + pack.positioning + "\\n\\n" + pack.offerNote,
     "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
+    "## Buyer market insight profile — owner-supplied, not independently verified\\n" + pack.buyerInsights.coverage.score + "/" + pack.buyerInsights.coverage.total + " attributes supplied (" + pack.buyerInsights.coverage.percentage + "% coverage; completeness only).\\n" + pack.buyerInsights.coverage.disclaimer + "\\n**Evidence basis:** " + pack.buyerInsights.evidence.label + ". " + pack.buyerInsights.evidence.note + (pack.buyerInsights.evidence.sampleSize ? " Owner-reported sample size: " + pack.buyerInsights.evidence.sampleSize + "." : "") + "\\n" + pack.buyerInsights.attributes.map(x => "- **" + x.label + ":** " + (x.value || "Unknown — " + x.prompt) + " (" + x.statusLabel + ")").join("\\n") + "\\n**Message alignment prompts:**\\n" + (pack.buyerInsights.messageGuidance.length ? pack.buyerInsights.messageGuidance.map(x => "- " + x.purpose + ": " + x.detail).join("\\n") : "No additional buyer decision context supplied.") + "\\n" + pack.buyerInsights.privacyNote,
     "## Offer detail coverage — completeness checklist, not a sales prediction\n" + pack.offerClarity.score + "/" + pack.offerClarity.total + " details supplied (" + pack.offerClarity.coveragePercent + "%).\n" + pack.offerClarity.disclaimer + "\n" + pack.offerClarity.checks.map(x => "- [" + (x.status === "missing" ? " " : "x") + "] " + x.label + ": " + (x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.")).join("\n"),
     "## Marketing claim review — keyword screen only\n" + pack.claimReview.disclaimer + "\n" + (pack.claimReview.findings.length ? pack.claimReview.findings.map(x => "- **" + x.field + " — " + x.category + ":** " + x.phrases.join(", ") + ". " + x.action).join("\n") : "No keyword flags detected. This does not verify claims or prove that copy is safe."),
     "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
