@@ -51,7 +51,7 @@ begin
 
   if v_plan not in ('starter', 'pro', 'advanced', 'power')
      or not (
-       (v_status in ('active', 'trialing') and v_period_end > now())
+       (v_status in ('active', 'trialing') and coalesce(v_period_end > now(), false))
        or (v_status = 'past_due' and v_updated_at > now() - interval '30 days')
      ) then
     return jsonb_build_object('allowed', false, 'reason', 'subscription_required');
