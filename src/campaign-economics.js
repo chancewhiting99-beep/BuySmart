@@ -66,9 +66,9 @@ export function calculateCampaignEconomics(metrics = {}) {
   const firstTimeNetRevenue = firstTimeRevenueKnown
     ? Number(metrics.first_time_gross_revenue) - Number(metrics.first_time_discounts) - Number(metrics.first_time_refunds)
     : null;
-  const repeatOrders = firstTimeOrdersKnown ? Number(metrics.orders) - Number(metrics.first_time_orders) : null;
-  const repeatNetRevenue = firstTimeRevenueKnown ? revenueAfterRefunds - firstTimeNetRevenue : null;
-  const firstTimeRevenueShare = firstTimeRevenueKnown && revenueAfterRefunds > 0 ? firstTimeNetRevenue / revenueAfterRefunds : null;
+  const repeatOrders = firstTimeOrdersKnown && Number(metrics.first_time_orders) <= Number(metrics.orders) ? Number(metrics.orders) - Number(metrics.first_time_orders) : null;
+  const repeatNetRevenue = firstTimeRevenueKnown && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= revenueAfterRefunds ? revenueAfterRefunds - firstTimeNetRevenue : null;
+  const firstTimeRevenueShare = firstTimeRevenueKnown && revenueAfterRefunds > 0 && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= revenueAfterRefunds ? firstTimeNetRevenue / revenueAfterRefunds : null;
 
   const newCustomersKnown = !isBlank(metrics.new_customers);
   const newCustomers = newCustomersKnown ? Number(metrics.new_customers) : null;
