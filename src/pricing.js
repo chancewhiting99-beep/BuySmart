@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createPaddleCheckoutOpener } from "./paddle-checkout.js";
+import { createPaddleCheckoutOpener, initializePaddle } from "./paddle-checkout.js";
 
 const APP_URL = window.location.origin;
 const db = createClient(
