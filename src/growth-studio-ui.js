@@ -34,7 +34,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field full"><label>Real proof (optional)</label><textarea id="growth-proof" rows="2" maxlength="1000" placeholder="A genuine customer quote, case study, demonstration or product detail. Do not invent proof."></textarea></div>' +
     '<div class="field"><label>Call to action</label><input id="growth-cta" maxlength="120" value="See how it works"></div>' +
     '<div class="field"><label>Primary asset focus</label><select id="growth-channel"><option value="omnichannel">Full campaign kit</option><option value="social">Social-first campaign</option><option value="email">Email nurture</option><option value="landing_page">Landing page</option><option value="digital_product">Digital product launch</option></select></div>' +
-    '</div><div class="actions"><button class="primary" id="generate-growth">Generate my campaign kit</button><button id="copy-growth" disabled>Copy complete kit</button><button id="save-growth" disabled>Save private draft</button></div><div id="growth-output"></div></div>' +
+    '</div><div class="actions"><button class="primary" id="generate-growth">Generate my campaign kit</button><button id="copy-growth" disabled>Copy complete kit</button><button id="download-growth" disabled>Download campaign kit (.md)</button><button id="save-growth" disabled>Save private draft</button></div><div id="growth-output"></div></div>' +
     '<div class="card span-4"><h3>What your kit includes</h3><p class="small muted">01 · Positioning statement</p><p class="small muted">02 · Landing page headline, subhead and benefits</p><p class="small muted">03 · Three social post drafts</p><p class="small muted">04 · Welcome, education and offer emails</p><p class="small muted">05 · Seven-day launch calendar</p><p class="small muted">06 · Trigger-based follow-up blueprint</p><p class="small muted">07 · Sales and contribution metrics</p><div class="notice">Draft only: nothing is published, sent or charged. Review all claims before use.</div></div>' +
     '<div class="card span-12"><div class="section-head"><h2>Your saved campaign assets</h2><span class="pill">Private to your account</span></div><div id="growth-library" class="small muted">Loading saved drafts…</div></div>' +
     '<div class="card span-12"><h3>Growth scorecard</h3><p class="small muted">Enter real campaign-period numbers from your store and channel analytics. This is manual attribution until store and marketing integrations are connected. Contribution = revenue minus refunds, discounts, fulfillment, platform fees and campaign spend.</p>' +
@@ -70,7 +70,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
-  const saveButton = document.querySelector("#save-growth");
+  const saveButton = document.querySelector("#save-growth");\n  const downloadButton = document.querySelector("#download-growth");
   const invalidateGuardrail = () => {
     if (!currentGuardrail) return;
     currentGuardrail = null;
@@ -151,11 +151,11 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<h4>Email sequence</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.subject) + '</b><p>' + esc(x.body).replaceAll("\n", "<br>") + '</p></div>').join("") +
       '<h4>Seven-day campaign plan</h4><ul>' + pack.calendar.map(x => '<li><b>' + esc(x.day) + ' · ' + esc(x.theme) + ':</b> ' + esc(x.brief) + ' <span class="small muted">Asset: ' + esc(x.asset) + ' · Buyer question: ' + esc(x.buyerQuestion) + '</span></li>').join("") + '</ul>' +
       '<h4>Follow-up automation blueprint</h4><ol>' + pack.automation.map(x => '<li><b>' + esc(x.wait) + ':</b> ' + esc(x.trigger) + ' — ' + esc(x.step) + '</li>').join("") + '</ol>' +
-      '<h4>Digital asset outline</h4><div class="growth-asset"><b>' + esc(pack.digitalAsset.title) + ' · ' + esc(pack.digitalAsset.format) + '</b><p>' + esc(pack.digitalAsset.promise) + '</p><ul>' + pack.digitalAsset.sections.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p>Deliverables: ' + esc(pack.digitalAsset.deliverables.join(", ")) + '</p></div><h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
+      '<h4>Completed buyer action guide</h4><div class="growth-asset"><b>' + esc(pack.digitalAsset.title) + ' · ' + esc(pack.digitalAsset.format) + '</b><p>' + esc(pack.digitalAsset.audienceFit) + '</p><p>' + esc(pack.digitalAsset.promise) + '</p><p>' + esc(pack.digitalAsset.introduction) + '</p>' + pack.digitalAsset.steps.map((step,i) => '<h5>Step ' + (i+1) + ': ' + esc(step.title) + '</h5><p>' + esc(step.purpose) + '</p><ul>' + step.instructions.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><p><b>Output:</b> ' + esc(step.output) + '</p>').join("") + '<h5>Worksheets</h5>' + pack.digitalAsset.worksheet.map(section => '<h6>' + esc(section.label) + '</h6><p>' + esc(section.prompt) + '</p><ul>' + section.fields.map(field => '<li>' + esc(field) + ': ______________________________</li>').join("") + '</ul>').join("") + '<h5>Worked example</h5><p><b>' + esc(pack.digitalAsset.workedExample.label) + '</b></p><p>' + esc(pack.digitalAsset.workedExample.context) + '</p><ul>' + pack.digitalAsset.workedExample.method.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><p>' + esc(pack.digitalAsset.workedExample.lesson) + '</p><h5>Completion checklist</h5><ul>' + pack.digitalAsset.checklist.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><h5>Decision record template</h5><p>' + esc(pack.digitalAsset.decisionTemplate) + '</p><h5>Next step</h5><p>' + esc(pack.digitalAsset.nextStep) + '</p><p class="small muted">' + esc(pack.digitalAsset.safetyNote) + '</p></div><h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<h4>Before you publish</h4><ul>' + pack.reviewChecklist.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<p class="small muted">The automation is a blueprint, not an active connection to your store or email provider. Email marketing requires verified channel-specific consent and suppression checks before sending.</p></div>';
     copyButton.disabled = false;
-    saveButton.disabled = false;
+    saveButton.disabled = false;\n    downloadButton.disabled = false;
   }
 
   document.querySelector("#margin-calc").onclick = () => {
@@ -226,6 +226,21 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     } catch {
       notice("Clipboard access is unavailable. Select and copy the preview instead.", "error");
     }
+  };
+
+  downloadButton.onclick = () => {
+    if (!currentPack) return;
+    const blob = new Blob([formatGrowthPack(currentPack)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = String(currentPack.product || "campaign-kit").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64) || "campaign-kit";
+    link.href = url;
+    link.download = safeName + "-campaign-kit.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notice("Campaign kit downloaded as a Markdown file.", "success");
   };
 
   saveButton.onclick = async () => {
