@@ -84,3 +84,7 @@ The inspected application schemas contain 19 application tables: 16 in `public` 
 The read-only inventory covered application-table columns/defaults, primary and foreign keys/check constraints, indexes, policies, triggers, table grants, function ownership/security-definer flags and function definitions. This is a catalog inspection, not a downloadable `pg_dump` or a replacement for a fully reproducible schema backup.
 
 Supabase's current issue report lists leaked-password protection as disabled and three performance warnings for owner-only `website_inquiries` policies. A direct `pg_policies` query shows the `auth.jwt()` expression already wrapped in a scalar `SELECT` in all three policies. Do not rewrite these policies based only on the warning; re-run the advisor and compare its current output before changing them. Enabling leaked-password protection is an Auth configuration change and remains a separate owner-approved security task.
+
+## Refund cancellation follow-up
+
+A fourth staged, unapplied migration, `20270101190000_paddle_refund_cancellations.sql`, records automatic subscription cancellations after approved full refunds. Apply it after the three earlier staged migrations and before deploying `paddle-webhook`.

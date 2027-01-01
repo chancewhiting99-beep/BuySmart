@@ -82,3 +82,7 @@ Leaked-password protection is an Auth configuration setting, not a database migr
 3. Apply staged migrations only in an explicitly approved controlled release. Do not run an unrestricted `supabase db push` while the three unapplied migrations are present.
 4. Validate signed webhook handling, event deduplication and ordering, entitlement transitions, customer portal ownership, and tenant isolation before enabling checkout.
 5. Obtain and retain a proper schema-only backup through an approved export path before any production DDL.
+
+## Refund cancellation follow-up
+
+A fourth staged, unapplied migration, `20270101190000_paddle_refund_cancellations.sql`, records automatic subscription cancellations after approved full refunds. Apply it after the three earlier staged migrations and before deploying `paddle-webhook`.

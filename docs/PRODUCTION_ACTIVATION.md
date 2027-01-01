@@ -24,7 +24,7 @@ Open the project's [Supabase Edge Function Secrets page](https://supabase.com/da
 |---|---|---|
 | `OPENAI_API_KEY` | `buy-smart-agent-runtime` | Enables the seven AI analysis profiles. API usage is billed by OpenAI. |
 | `KEEPA_API_KEY` | `keepa-search` | Enables Amazon US catalog/price-history search. Keepa token usage/plan limits apply; it is not eBay sold-comps data. |
-| `PADDLE_API_KEY` | `paddle-checkout`, `paddle-portal-session` | Paddle Live API key with `price.read`, `transaction.write`, and `customer_portal_session.write`; keep it server-side. |
+| `PADDLE_API_KEY` | `paddle-checkout`, `paddle-portal-session`, `paddle-webhook` | Paddle Live API key with `price.read`, `transaction.write`, `customer_portal_session.write`, and `subscription.write`; keep it server-side. |
 | `PADDLE_PRICE_PRO` | checkout and webhook | Active Paddle Live recurring price ID for USD $19.00/month. |
 | `PADDLE_WEBHOOK_SECRET` | `paddle-webhook` | Unique signing secret from the Paddle Live notification destination. |
 | `PADDLE_BILLING_ENABLED` | `paddle-checkout` | Keep `false` or unset until separate production activation approval. |

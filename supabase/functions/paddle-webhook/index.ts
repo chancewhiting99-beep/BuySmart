@@ -1,5 +1,6 @@
 import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../_shared/paddle-adjustment.js";
+import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shared/paddle-refund-cancellation.js";
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
@@ -113,5 +114,24 @@ async function handleAdjustment(event: any, supabaseUrl: string, serviceRoleKey:
     }),
   });
   if (!rpcResponse.ok) return new Response("Billing synchronization failed", { status: 500 });
+
+  // Also handle duplicate deliveries: a previous cancellation attempt may have
+  // failed. The cancellation store skips subscriptions already canceled.
+  if (shouldCancelAfterRefund(event, decision)) {
+    try {
+      await cancelSubscriptionAfterRefund({
+        event,
+        decision,
+        apiKey: Deno.env.get("PADDLE_API_KEY"),
+        supabaseUrl,
+        serviceRoleKey,
+      });
+    } catch {
+      console.error("Paddle refund cancellation failed unexpectedly", {
+        subscription_id: decision.subscriptionId,
+        event_id: event.event_id,
+      });
+    }
+  }
   return new Response("ok", { status: 200 });
 }
