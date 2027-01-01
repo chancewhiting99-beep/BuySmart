@@ -61,6 +61,6 @@ export function formatAcquisitionGuardrail(result) {
     maxAllowableCAC: fmt(result.maxAllowableCAC),
     breakEvenROAS: result.breakEvenROAS === null ? "Unavailable" : result.breakEvenROAS.toFixed(2) + "x",
     targetROAS: result.targetROAS === null ? "No positive target CAC" : result.targetROAS.toFixed(2) + "x",
-    maximumAcquisitionBudget: result.maximumAcquisitionBudget === null ? "Enter expected orders to calculate" : fmt(result.maximumAcquisitionBudget)
+    maximumAcquisitionBudget: result.maximumAcquisitionBudget === null ? "Enter expected new customers to calculate" : fmt(result.maximumAcquisitionBudget)
   };
 }
