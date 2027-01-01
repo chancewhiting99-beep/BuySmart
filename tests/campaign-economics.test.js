@@ -114,3 +114,50 @@ test("does not derive repeat orders or revenue from an impossible first-time coh
   assert.equal(result.repeatNetRevenue, null);
   assert.equal(result.firstTimeRevenueShare, null);
 });
+
+
+test("calculates first-time cohort contribution only with complete first-order revenue and costs", () => {
+  const result = calculateCampaignEconomics({
+    ...base, new_customers: 8, first_time_orders: 8,
+    first_time_gross_revenue: 800, first_time_discounts: 40, first_time_refunds: 20,
+    first_time_product_cost: 280, first_time_fulfillment_cost: 48,
+    first_time_platform_fees: 24, first_time_other_variable_costs: 16
+  });
+  assert.equal(result.firstTimeNetRevenue, 740);
+  assert.equal(result.firstTimeVariableCosts, 368);
+  assert.equal(result.firstTimeContributionBeforeMarketing, 372);
+  assert.equal(result.firstTimeContributionAfterAcquisition, 72);
+  assert.equal(result.firstTimeContributionPerNewCustomer, 9);
+  assert.equal(result.cohortCountsReconcile, true);
+});
+
+test("does not report first-time cohort contribution when any cohort cost is unknown", () => {
+  const result = calculateCampaignEconomics({
+    ...base, new_customers: 8, first_time_orders: 8,
+    first_time_gross_revenue: 800, first_time_discounts: 40, first_time_refunds: 20,
+    first_time_product_cost: 280, first_time_fulfillment_cost: 48,
+    first_time_platform_fees: 24, first_time_other_variable_costs: null
+  });
+  assert.equal(result.firstTimeContributionBeforeMarketing, null);
+  assert.equal(result.firstTimeContributionAfterAcquisition, null);
+});
+
+test("does not allocate campaign spend to a mismatched first-time cohort", () => {
+  const result = calculateCampaignEconomics({
+    ...base, new_customers: 8, first_time_orders: 7,
+    first_time_gross_revenue: 800, first_time_discounts: 40, first_time_refunds: 20,
+    first_time_product_cost: 280, first_time_fulfillment_cost: 48,
+    first_time_platform_fees: 24, first_time_other_variable_costs: 16
+  });
+  assert.equal(result.firstTimeContributionBeforeMarketing, 372);
+  assert.equal(result.firstTimeContributionAfterAcquisition, null);
+  assert.equal(result.firstTimeContributionPerNewCustomer, null);
+});
+
+test("rejects negative first-time cohort costs", () => {
+  const result = validateCampaignScorecard({
+    ...base, first_time_product_cost: -1
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(x => /first_time_product_cost/.test(x)));
+});
