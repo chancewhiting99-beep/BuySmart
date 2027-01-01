@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 
-function toHex(bytes: ArrayBuffer): string {
+function toHex(bytes) {
   return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
@@ -12,11 +12,11 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export async function verifyPaddleSignature(
-  rawBody: string,
-  signature: string,
-  secret: string,
+  rawBody,
+  signature,
+  secret,
   nowSeconds = Date.now() / 1000,
-): Promise<boolean> {
+) {
   const parts = new Map<string, string[]>();
   for (const segment of signature.split(";")) {
     const [key, value] = segment.split("=", 2);
