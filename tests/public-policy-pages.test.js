@@ -53,13 +53,24 @@ test("pricing shows Free and Pro at $19 per month and links policies", async () 
   assert.match(html, /href="\/refunds\.html"/);
 });
 
-test("refund policy states no refunds, cancel anytime, access until period end", async () => {
+test("refund policy states 14-day first-payment refund, cancel anytime, access until period end", async () => {
   const html = await read(pages.refunds);
-  assert.match(html, /non-refundable/);
   assert.match(html, /cancel anytime/i);
   assert.match(html, /until the end of the billing period you have already paid for/);
   assert.match(html, /does not limit any rights you have under applicable law/);
-  assert.match(html, /Paddle may also handle refund requests under its buyer terms/);
+  assert.match(html, /Paddle may also handle refund requests under its/);
+  for (const slug of ["refunds", "terms", "pricing"]) {
+    for (const path of ["public/" + slug + ".html", pages[slug]]) {
+      const page = await read(path);
+      assert.ok(page.includes("You can receive a full refund on the first payment of a new BUY SMART Pro subscription (USD $19.00 per month) if you request it within 14 days of that payment."), path);
+      assert.match(page, /Renewal payments are non-refundable/, path);
+      assert.ok(page.includes('To request a refund, email <a href="mailto:chancewhiting99@gmail.com">chancewhiting99@gmail.com</a> or contact Paddle at <a href="https://paddle.net">paddle.net</a>.'), path);
+      assert.match(page, /Paddle is the Merchant of Record and issues refunds to the original payment method\./, path);
+      assert.match(page, /If your subscription is refunded, you lose Pro access\./, path);
+      assert.doesNotMatch(page, /Subscription fees are non-refundable|no refunds/i, path);
+    }
+    assert.equal(await read("public/" + slug + ".html"), await read(pages[slug]), slug + " copies match");
+  }
 });
 
 test("main site footers link to pricing and policy pages", async () => {
