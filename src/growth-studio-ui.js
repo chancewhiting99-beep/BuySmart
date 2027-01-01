@@ -2,12 +2,14 @@ import { formatGrowthPack, calculatePromoGuardrail } from "./growth-studio-clien
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
 import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
+import { calculateAcquisitionGuardrail } from "./acquisition-guardrail.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
   panel.innerHTML = '<div class="grid">' +
     '<div class="card span-12"><div class="eyebrow">PROACTIVE GROWTH INTELLIGENCE</div><h3>Find the gaps before you launch</h3><p class="small muted">These checks use the information you enter. They do not access live store, ad or customer data, and they never publish, send or spend.</p><div class="fields"><div class="field"><label>Campaign destination URL</label><input id="preflight-destination" type="url" placeholder="https://yourstore.com/product"></div><div class="field"><label>Tracking readiness</label><select id="preflight-tracking"><option value="unknown">Not checked</option><option value="planned">Tracking plan documented</option><option value="verified">Events tested and verified</option></select></div><div class="field"><label>Primary customer channel</label><select id="preflight-channel"><option value="onsite">On-site / landing page</option><option value="social">Organic social</option><option value="paid">Paid advertising</option><option value="email">Email</option><option value="sms">SMS</option></select></div><div class="field"><label>Marketing consent status (email/SMS)</label><select id="preflight-consent"><option value="unknown">Not verified</option><option value="verified">Purpose- and channel-specific consent verified</option><option value="not_applicable">Not applicable to this campaign</option></select></div></div><div class="actions"><button id="growth-readiness">Check growth readiness</button><button class="primary" id="campaign-preflight">Run campaign preflight</button></div><div id="intelligence-result" aria-live="polite"></div></div>' +
     '<div class="card span-12"><h3>Margin-safe promotion planner</h3><p class="small muted">Calculate the maximum discount your product can support after product cost, channel fees, shipping and other variable costs—while protecting your target contribution.</p><div class="fields"><div class="field"><label>Selling price ($)</label><input id="margin-price" type="number" min="0.01" step=".01" value="100"></div><div class="field"><label>Product cost ($)</label><input id="margin-cogs" type="number" min="0" step=".01" value="35"></div><div class="field"><label>Marketplace / payment fee (%)</label><input id="margin-fee" type="number" min="0" max="99.9" step=".1" value="13"></div><div class="field"><label>Shipping and fulfillment ($)</label><input id="margin-shipping" type="number" min="0" step=".01" value="8"></div><div class="field"><label>Other variable costs / returns allowance ($)</label><input id="margin-other" type="number" min="0" step=".01" value="2"></div><div class="field"><label>Minimum contribution wanted ($)</label><input id="margin-target" type="number" min="0" step=".01" value="20"></div><div class="field"><label>Planned discount (%)</label><input id="margin-planned" type="number" min="0" max="100" step=".5" value="10"></div></div><div class="actions"><button class="primary" id="margin-calc">Check my promotion</button></div><div id="margin-result" class="notice">Enter your costs and check whether the planned promotion protects your target.</div></div>' +
+    '<div class="card span-12"><div class="eyebrow">PROFIT-FIRST ACQUISITION</div><h3>Profit-first customer acquisition planner</h3><p class="small muted">Find the maximum you can afford to pay for a first-time customer without giving away your chosen contribution target. This is a conservative first-order scenario, not a sales forecast.</p><div class="fields"><div class="field"><label>Average order value after discounts ($)</label><input id="acq-aov" type="number" min="0.01" step=".01" placeholder="Required"></div><div class="field"><label>Product cost per order ($)</label><input id="acq-cogs" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Fulfillment / shipping per order ($)</label><input id="acq-fulfillment" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Payment / channel fee (%)</label><input id="acq-fee" type="number" min="0" max="99.9" step=".1" placeholder="Required"></div><div class="field"><label>Expected refund allowance (%)</label><input id="acq-refunds" type="number" min="0" max="100" step=".1" placeholder="Required"></div><div class="field"><label>Other variable costs per order ($)</label><input id="acq-other" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Contribution you want to keep after ads ($)</label><input id="acq-target" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Orders you plan to acquire in this campaign</label><input id="acq-orders" type="number" min="0" step="1" placeholder="Required"></div></div><div class="actions"><button class="primary" id="acq-calc">Calculate my acquisition limits</button></div><div id="acq-result" class="notice">Enter actual or carefully estimated order economics. Use 0 only when a cost is genuinely zero.</div><p class="small muted">Conservative assumptions: refund allowance reduces revenue; product cost is treated as fully incurred; payment fees are applied to gross order value. Taxes, fixed overhead, repeat purchases and customer lifetime value are excluded unless included in your inputs. This planner does not connect to ad accounts or spend money.</p></div>' +
     '<div class="card span-8" id="first-campaign-builder"><div class="eyebrow">YOUR FIRST CAMPAIGN · GUIDED START</div><h3>Build a complete growth campaign kit</h3>' +
     '<p class="small muted">Start with one product and one buyer. Follow the three steps below; the checklist updates as you fill in the essentials.</p><div class="notice"><b>Step 1 — Define the buyer:</b> name the business, product, ideal customer and the costly problem they want solved.<br><b>Step 2 — Make the offer clear:</b> describe the outcome and add only proof you can genuinely support.<br><b>Step 3 — Build and review:</b> generate the kit, check every claim and save a private draft when it is ready.</div><div id="first-campaign-progress" class="small muted" aria-live="polite">Campaign setup: 0 of 5 essentials complete.</div><p class="small muted">Check your maximum safe discount, then turn one offer into landing-page copy, social posts, emails, a seven-day campaign plan, a follow-up blueprint and a measurement checklist. Your Pro campaign kit is generated securely on the server after your membership is verified; BUY SMART does not send campaigns or spend ad budget.</p>' +
     '<div class="fields">' +
@@ -182,6 +184,42 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     } catch (error) {
       currentGuardrail = null;
       const result = document.querySelector("#margin-result");
+      result.className = "notice error";
+      result.textContent = error.message;
+    }
+  };
+
+  document.querySelector("#acq-calc").onclick = () => {
+    const result = document.querySelector("#acq-result");
+    try {
+      const number = id => {
+        const raw = document.querySelector("#" + id).value.trim();
+        if (raw === "") throw new Error("Complete all eight fields. Use 0 only when a cost or allowance is genuinely zero.");
+        const value = Number(raw);
+        if (!Number.isFinite(value)) throw new Error("Enter valid numbers in all acquisition-planning fields.");
+        return value;
+      };
+      const g = calculateAcquisitionGuardrail({
+        averageOrderValue: number("acq-aov"),
+        productCost: number("acq-cogs"),
+        fulfillmentCost: number("acq-fulfillment"),
+        paymentFeeRate: number("acq-fee") / 100,
+        refundAllowanceRate: number("acq-refunds") / 100,
+        otherVariableCosts: number("acq-other"),
+        targetContribution: number("acq-target"),
+        expectedOrders: number("acq-orders")
+      });
+      result.className = "notice " + (g.canAcquireProfitablyAtTarget ? "success" : "error");
+      result.innerHTML = "<b>" + (g.canAcquireProfitablyAtTarget ? "Your first-order acquisition guardrail" : "Do not set a paid acquisition budget from these economics") + "</b><div class='grid'>" +
+        "<div class='card span-4'><div class='small muted'>Contribution before ads</div><div class='metric'>" + money(g.contributionBeforeAds) + "</div></div>" +
+        "<div class='card span-4'><div class='small muted'>Break-even CAC ceiling</div><div class='metric'>" + money(g.breakEvenCustomerAcquisitionCost) + "</div></div>" +
+        "<div class='card span-4'><div class='small muted'>Allowable CAC at your target</div><div class='metric'>" + money(g.allowableCustomerAcquisitionCost) + "</div></div>" +
+        "<div class='card span-6'><div class='small muted'>Break-even ROAS</div><div class='metric'>" + (g.breakEvenRoas === null ? "Not viable" : g.breakEvenRoas.toFixed(2) + "x") + "</div></div>" +
+        "<div class='card span-6'><div class='small muted'>Target ROAS to preserve your contribution</div><div class='metric'>" + (g.targetRoas === null ? "Not achievable on first order" : g.targetRoas.toFixed(2) + "x") + "</div></div>" +
+        "<div class='card span-12'><div class='small muted'>Maximum campaign spend at " + g.expectedOrders + " planned orders</div><div class='metric'>" + money(g.plannedCampaignSpendCeiling) + "</div></div></div>" +
+        (g.canAcquireProfitablyAtTarget ? "<p>At this target, keep customer acquisition cost at or below <b>" + money(g.allowableCustomerAcquisitionCost) + "</b>. The campaign spend ceiling is a planning limit, not a recommended amount to spend before results are observed.</p>" : "<p>Your first-order economics cannot support a positive acquisition cost while preserving the contribution target. Review price, costs, offer structure or validated repeat-purchase economics before considering paid acquisition.</p>") +
+        "<p class='small muted'>Assumptions: " + g.assumptions.map(esc).join(" ") + " ROAS uses gross order value divided by ad spend. Platform ROAS is not profit.</p>";
+    } catch (error) {
       result.className = "notice error";
       result.textContent = error.message;
     }
