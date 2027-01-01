@@ -61,6 +61,8 @@ export function buildGrowthPack(input) {
   const cta = fallback(input.cta, "See how it works");
   const channel = fallback(input.channel, "omnichannel");
   const buyerProblem = lowerStart(problem);
+  const quotedProblem = "“" + problem + "”";
+  const offerNote = "Offer wording is owner-provided. Substantiate measurable, comparative or time-bound outcome claims before publishing.";
   const offerText = sentence(offer);
   const proofStatus = suppliedProof ? "owner_supplied" : "missing";
   const proofNote = suppliedProof
@@ -73,8 +75,8 @@ export function buildGrowthPack(input) {
     ? included.map(item => "• " + item).join("\n")
     : "[List the actual deliverables, features or service scope. Confirm quantities, access, timing and exclusions.]";
   const headline = offerText;
-  const subheadline = product + " is for " + audience + " who are dealing with " + buyerProblem + ". Review the details below to decide whether it fits your situation.";
-  const positioning = business + " offers " + product + " for " + audience + " who need to address " + buyerProblem + ". The offer: " + offerText + ".";
+  const subheadline = product + " is for " + audience + " facing this problem: " + quotedProblem + ". Review the details below to decide whether it fits your situation.";
+  const positioning = business + " offers " + product + " for " + audience + " who need to address this problem: " + quotedProblem + ". The offer: " + offerText + ".";
   const buyerSnapshot = {
     audience,
     problem,
@@ -99,9 +101,9 @@ export function buildGrowthPack(input) {
     cta
   };
   const social = [
-    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy:"If you are " + audience + " and " + buyerProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
-    {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " dealing with " + buyerProblem + ". Review the details: [link]"},
-    {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address " + buyerProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
+    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy: "If you are " + audience + " and this sounds familiar: " + quotedProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
+    {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " facing this problem: " + quotedProblem + ". Review the details: [link]"},
+    {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address this problem: " + quotedProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
   ];
   if (suppliedProof) {
     social[1].copy += " Owner-supplied proof to review before use: " + suppliedProof;
@@ -159,7 +161,7 @@ export function buildGrowthPack(input) {
     "Are links, tracking, consent, suppression and unsubscribe requirements checked before use?"
   ];
   const objections = buildBuyerObjections(input, product, audience);
-  return {business,product,audience,problem,offer,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
+  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
 export function formatGrowthPack(pack) {
