@@ -23,22 +23,25 @@ Open the project's [Supabase Edge Function Secrets page](https://supabase.com/da
 | `KEEPA_API_KEY` | `keepa-search` | Enables Amazon US catalog/price-history search. Keepa token usage/plan limits apply; it is not eBay sold-comps data. |
 | `PADDLE_API_KEY` | `paddle-checkout`, `paddle-portal-session` | Paddle Live API key with `price.read`, `transaction.write`, and `customer_portal_session.write`; keep it server-side. |
 | `PADDLE_PRICE_PRO` | checkout and webhook | Active Paddle Live recurring price ID for USD $19.00/month. |
-| `PADDLE_WEBHOOK_SECRET` | `paddle-webhook` | Unique signing secret from the Paddle Live notification destination. |\n| `PADDLE_BILLING_ENABLED` | `paddle-checkout` | Keep `false` or unset until separate production activation approval. |
+| `PADDLE_WEBHOOK_SECRET` | `paddle-webhook` | Unique signing secret from the Paddle Live notification destination. |
+| `PADDLE_BILLING_ENABLED` | `paddle-checkout` | Keep `false` or unset until separate production activation approval. |
 
 Supabase supplies its project URL, anon key and service-role key to Edge Functions. Never expose the service-role key to the browser.
 
-`APP_ORIGIN` should be `https://buy-smart-s6np.onrender.com`.\n\nSet `VITE_PADDLE_CLIENT_TOKEN` in the Render static-site build environment. This is the publishable Paddle Live client-side token used by Paddle.js; it is safe to expose in browser code. Never put the API key or webhook secret in a `VITE_` variable.
+`APP_ORIGIN` should be `https://buy-smart-s6np.onrender.com`.
+
+Set `VITE_PADDLE_CLIENT_TOKEN` in the Render static-site build environment. This is the publishable Paddle Live client-side token used by Paddle.js; it is safe to expose in browser code. Never put the API key or webhook secret in a `VITE_` variable.
 
 ## Paddle Live setup
 
 1. Complete Paddle's business verification and obtain approval for the BUY SMART domain.
 2. Only after separate, action-specific owner approval, create the BUY SMART Pro product and an active USD $19.00/month recurring price in Paddle Live.
 3. Store a least-privilege Paddle Live API key as `PADDLE_API_KEY` and the live price ID as `PADDLE_PRICE_PRO` in Supabase Edge Function Secrets.
-4. Create a live notification destination at:
+4. After separate, action-specific owner approval, create a live notification destination at:
    `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`
 5. Subscribe to `subscription.created` and `subscription.updated`; store that destination's unique endpoint secret as `PADDLE_WEBHOOK_SECRET`.
 6. Deploy the authenticated `paddle-checkout` and `paddle-portal-session` functions, plus the signature-authenticated `paddle-webhook`, only after migration reconciliation and the Paddle schema migration are approved.
-7. Authorize Codex's `paddle-live` MCP connection with `codex mcp login paddle-live`. Keep approval prompts enabled and begin with read-only access.
+7. If using Codex with the dedicated Paddle MCP server, authorize its `paddle-live` connection separately and keep approval prompts enabled. This ChatGPT session does not currently have a Paddle account connector.
 
 Do not publish the live checkout offer until the domain is approved, the legal/refund pages and customer terms are ready, entitlement enforcement is verified, and the webhook lifecycle is confirmed.
 
