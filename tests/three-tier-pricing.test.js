@@ -29,7 +29,7 @@ test("server checkout verifies plan, interval, recurring amount and currency bef
 
 test("signed webhook maps each configured price ID to its entitlement tier", () => {
   assert.match(webhook, /priceToPlan\.get\(eventPriceId\)/);
-  assert.match(webhook, /p_plan: plan/);
+  assert.match(webhook, /p_plan: plan/);\n  assert.match(webhook, /subscription\\.canceled/);\n  assert.match(webhook, /customer\\.created.*customer\\.updated.*transaction\\.completed/s);
   assert.match(migration, /'starter', 'pro', 'advanced'/);
   assert.match(migration, /when 'starter' then 5/);
   assert.match(migration, /when 'pro' then 25/);
