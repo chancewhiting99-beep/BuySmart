@@ -11,9 +11,9 @@ This is a more consequential job than generating generic copy. It links product 
 ## Shipped in this sprint branch
 
 - A pure, dependency-free acquisition-economics calculator.
-- A Growth Studio panel for average order value, product cost, fulfillment, payment/marketplace fees, returns allowance, other variable costs, target contribution, planned CAC and expected order count.
+- A Growth Studio panel for average order value, product cost, fulfillment, payment/marketplace fees, returns allowance, other variable costs, target contribution, planned CAC and expected new-customer count.
 - Calculated contribution before marketing, break-even CAC, maximum allowable CAC, break-even ROAS, target ROAS, planned-CAC comparison and optional maximum campaign budget.
-- Explicit unknown handling: required costs cannot silently default to zero; planned CAC and expected order count remain optional.
+- Explicit unknown handling: required costs cannot silently default to zero; planned CAC and expected new-customer count remain optional.
 - Automated tests for the core formula, an above-target CAC, an impossible target, invalid input and unknown optional values.
 
 ## Formula and assumptions
@@ -26,14 +26,16 @@ Let AOV be average order value after discounts and before sales tax; COGS be pro
 - Maximum allowable CAC = max(0, contribution before marketing − T)
 - Break-even ROAS = AOV ÷ contribution before marketing, only when contribution before marketing is positive.
 - Target ROAS = AOV ÷ maximum allowable CAC, only when maximum allowable CAC is positive.
-- Maximum campaign budget = maximum allowable CAC × expected orders, only when expected orders are supplied.
+- Maximum campaign budget = maximum allowable CAC × expected new customers, only when expected new customers are supplied.
+
+The first-order comparison assumes one initial order per newly acquired customer. It does not include repeat-purchase lifetime value; do not use an unverified future value to justify a CAC above the first-order ceiling.
 
 These are planning estimates from owner-entered assumptions. They are not net profit: fixed overhead, income taxes, financing costs and any omitted costs are excluded. The fee model assumes fees are a percentage of AOV. Sellers must not count sales tax collected as revenue and should include all relevant variable costs. The result is not a guarantee of ad-platform performance.
 
 ## Acceptance criteria
 
 - All required costs are explicit; blank is not treated as zero.
-- Reject negative costs, invalid fee rates, non-finite values and fractional expected-order counts.
+- Reject negative costs, invalid fee rates, non-finite values and fractional expected new-customer counts.
 - Optional planned CAC and order volume remain unknown when blank.
 - Never return a positive allowable CAC when the target contribution is impossible.
 - Never describe break-even ROAS or target ROAS as platform-reported metrics.
@@ -55,7 +57,7 @@ Illustrative owner-entered assumptions only:
 | Other variable costs | $2.00 |
 | Target contribution | $15.00 |
 
-This produces $38.60 contribution before marketing, a $38.60 break-even CAC, a $23.60 maximum allowable CAC, approximately 2.07x break-even ROAS and approximately 3.39x target ROAS. At 10 expected orders, the maximum campaign budget consistent with the target is $236.00. These figures are a worked example, not a customer result or market benchmark.
+This produces $38.60 contribution before marketing, a $38.60 break-even CAC, a $23.60 maximum allowable CAC, approximately 2.07x break-even ROAS and approximately 3.39x target ROAS. At 10 expected new customers, the maximum campaign budget consistent with the target is $236.00. These figures are a worked example, not a customer result or market benchmark.
 
 ## $19/month offer
 
