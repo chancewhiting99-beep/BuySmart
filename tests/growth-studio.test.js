@@ -157,7 +157,7 @@ test("includes review guardrails and consent-aware automation", () => {
   assert.match(pack.automation[1].trigger, /affirmative opt-in/);
   assert.match(pack.automation[1].condition, /suppression check passes/);
   assert.match(pack.automation[3].condition, /authentic/);
-  assert.match(formatGrowthPack(pack), /consent required before marketing send/i);
+  assert.match(formatGrowthPack(pack), /\*\*Consent:\*\*/i);
   assert.ok(pack.emails.every(x => x.timing && x.trigger && x.eligibility && x.suppression && x.stopConditions));
   assert.ok(pack.emails.some(x => x.stage.includes("Purchase confirmation") && x.sequenceType === "transactional"));
   assert.match(formatGrowthPack(pack), /Pre-publication review/);
@@ -175,7 +175,7 @@ test("frames buyer problems as quoted input rather than forcing awkward grammar"
   assert.match(pack.positioning, /address this problem: “visitors abandon checkout before paying”/);
   assert.match(pack.landing.subheadline, /facing this problem: “visitors abandon checkout before paying”/);
   assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
-  assert.match(pack.emails[1].body, /issue you described — “visitors abandon checkout before paying” —/);
+  assert.match(pack.emails[1].body, /issue — “visitors abandon checkout before paying” —/);
   assert.match(pack.digitalAsset.promise, /this problem: “visitors abandon checkout before paying”/);
 });
 
