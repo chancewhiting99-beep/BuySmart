@@ -1,15 +1,15 @@
 # BUY SMART Paddle Live billing
 
 **Provider:** Paddle Billing (Live only). Stripe is not the selected provider.
-**Offer:** BUY SMART Pro — USD $19.00, billed monthly.
+**Offers:** Starter $9/month or $90/year; Pro $19/month or $190/year; Advanced $39/month or $390/year. All are recurring USD prices; annual prices equal ten monthly payments.
 **State:** implementation staged on `feature/paddle-live-billing`; not deployed or activated.
 
 ## Architecture
 
-- The authenticated `paddle-checkout` Edge Function verifies the Supabase user session, fetches the configured Paddle Live price, confirms that it is active and exactly USD $19.00/month, then creates an automatically-collected transaction with server-owned `custom_data.user_id`.
+- The authenticated `paddle-checkout` Edge Function verifies the Supabase user session, fetches the configured Paddle Live price for the requested plan and interval, confirms that it is active and matches the approved USD amount and monthly/annual billing cycle, then creates an automatically-collected transaction with server-owned `custom_data.user_id`.
 - The function returns a Paddle transaction ID. The browser opens the official Paddle.js overlay using `Paddle.Checkout.open({ transactionId })`; the browser never chooses the price or user mapping.
 - The frontend loads Paddle.js directly from `https://cdn.paddle.com/paddle/v2/paddle.js` and initializes it with the publishable `VITE_PADDLE_CLIENT_TOKEN` (a client-side token, not an API key). Keep `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET` server-side only.
-- The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
+- The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the six configured Starter, Pro and Advanced prices, mapping each signed price ID to its corresponding entitlement tier.
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
 - The new Paddle event ledger is created with RLS enabled, no policies, and no direct client or service-role table grants; the webhook uses the owner-privileged synchronization RPC.
 - The webhook also accepts `adjustment.created` / `adjustment.updated` notifications. A second staged migration, `20270101170000_paddle_adjustment_events.sql`, adds the service-role-only `public.apply_paddle_adjustment(...)` RPC. It records each adjustment event once in `private.paddle_webhook_events`, maps the adjustment to an account by `paddle_subscription_id` (or by `paddle_customer_id` only when the adjustment has no subscription). If the mapping is not yet available, the RPC fails before recording the event so Paddle retries rather than the event being permanently discarded.
@@ -30,7 +30,7 @@ Set these in Supabase Dashboard > Edge Functions > Secrets. Never put them in Vi
 
 - `PADDLE_BILLING_ENABLED`: set to `false` or omit during build and verification; only set to `true` after separate production activation approval.
 - `PADDLE_API_KEY`: Paddle Live API key with only the required `price.read`, `transaction.write`, `customer_portal_session.write`, and `subscription.write` permissions. Also read by `paddle-webhook` to cancel fully refunded subscriptions.
-- `PADDLE_PRICE_PRO`: Live Paddle price ID for the approved USD $19.00 monthly Pro price.
+- the six `PADDLE_PRICE_*` secrets: Live Paddle price ID for the approved USD $19.00 monthly Pro price.
 - `PADDLE_WEBHOOK_SECRET`: signing secret for the Paddle notification destination pointing to `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`.
 - `APP_ORIGIN`: `https://buy-smart-s6np.onrender.com`.
 
@@ -40,14 +40,14 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 1. Complete Paddle business verification.
 2. Submit and obtain approval for `buy-smart-s6np.onrender.com`.
-3. Create the BUY SMART Pro product and an active USD $19.00/month recurring price.
+3. Create the BUY SMART subscription product and six active recurring Live prices: Starter USD $9/month and $90/year; Pro USD $19/month and $190/year; Advanced USD $39/month and $390/year.
 4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created` and `subscription.updated`.
 5. Store that destination's unique endpoint secret in `PADDLE_WEBHOOK_SECRET`.
 6. Authorize the live Paddle MCP connection in Codex with `codex mcp login paddle-live`; keep approval prompts enabled. This MCP authorization is separate from BUY SMART's API credentials.
 
-## Migration gate
+## Tier allowances\n\n- Starter: 5 complete campaign kits per UTC calendar month.\n- Pro: 25 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.\n- Advanced: 100 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.\n- Campaign-kit usage is enforced by a service-role-only database RPC. The new quota migration is staged and must be applied after the existing Paddle/RLS/refund migrations.\n\n## Migration gate
 
-The production project has 30 applied migration versions. The `feature/paddle-live-billing` branch now contains 30 matching applied-version migration files, including 14 statements recovered from the remote migration-history table and 8 filenames aligned after SQL-body comparison. Four additional Paddle/RLS migrations remain staged and unapplied, including `20270101190000_paddle_refund_cancellations.sql`, which must be applied last before deploying `paddle-webhook`. The exact version/name comparison is recorded in [Migration reconciliation](./MIGRATION_RECONCILIATION.md). These migrations are staged for review only; do not apply them or run an unrestricted `db push`.
+The production project has 30 applied migration versions. The `feature/paddle-live-billing` branch now contains 30 matching applied-version migration files, including 14 statements recovered from the remote migration-history table and 8 filenames aligned after SQL-body comparison. Four initial Paddle/RLS migrations plus `20270101200000_paddle_three_tier_plans.sql` are staged and unapplied. Apply the three-tier/quota migration after the refund-cancellation migration and before deploying the updated checkout and webhook functions. The exact version/name comparison is recorded in [Migration reconciliation](./MIGRATION_RECONCILIATION.md). These migrations are staged for review only; do not apply them or run an unrestricted `db push`.
 
 ## Release gates
 
