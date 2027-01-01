@@ -207,7 +207,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
         averageOrderValue:value("acq-aov"),
         productCost:value("acq-cogs"),
         fulfillmentCost:value("acq-fulfillment"),
-        paymentFeeRate:value("acq-fee") / 100,
+        paymentFeeRate:value("acq-fee") === "" ? "" : value("acq-fee") / 100,
         returnAllowance:value("acq-returns"),
         otherVariableCosts:value("acq-other"),
         targetContribution:value("acq-target"),
