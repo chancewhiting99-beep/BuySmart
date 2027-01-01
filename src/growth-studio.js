@@ -101,7 +101,7 @@ export function buildGrowthPack(input) {
     cta
   };
   const social = [
-    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy: "If you are " + audience + " and this sounds familiar: " + quotedProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
+    {name:"Problem recognition", purpose:"Help the right buyer recognize the situation without implying everyone has it.", copy: "For " + audience + ": if this sounds familiar, " + quotedProblem + ", this may be worth a closer look. " + product + " is offered to help address that situation. " + offerText + " " + cta + ": [link]"},
     {name:"What to evaluate", purpose:"Make the offer easier to assess rather than relying on hype.", copy:"Before choosing a solution, get clear on the problem, what is included and what the next step requires. " + product + " is designed for " + audience + " facing this problem: " + quotedProblem + ". Review the details: [link]"},
     {name:"Offer and fit", purpose:"Invite a qualified next step and let unsuitable buyers self-select out.", copy:"Considering " + product + "? It is intended for " + audience + " who want to address this problem: " + quotedProblem + ". " + offerText + " Check the details to see whether it fits your needs. " + cta + ": [link]"}
   ];
@@ -131,7 +131,7 @@ export function buildGrowthPack(input) {
   const digitalAsset = {
     title: product + " Action Kit",
     format: channel === "digital_product" ? "Proposed paid digital product outline — validate scope and willingness to pay" : "Proposed opt-in resource outline — confirm delivery and fulfillment",
-    promise: "A practical resource to help " + audience + " assess and take a next step on " + buyerProblem + ".",
+    promise: "A practical resource to help " + audience + " assess and take a next step on this problem: " + quotedProblem + ".",
     sections: [
       "Who this is for, who it is not for, and the problem being addressed",
       "A simple way to assess the current situation",
