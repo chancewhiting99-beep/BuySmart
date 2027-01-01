@@ -83,6 +83,19 @@ export function inspectCampaignMetrics(metrics = {}) {
   for (const key of ["gross_revenue","refunds","discounts","fulfillment_cost","platform_fees","marketing_spend"]) {
     if (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0) warnings.push(key.replaceAll("_"," ") + " must be a non-negative amount.");
   }
+  for (const key of ["product_cost","other_variable_costs"]) {
+    if (metrics[key] !== undefined && metrics[key] !== null && metrics[key] !== "" &&
+        (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0)) {
+      warnings.push(key.replaceAll("_"," ") + " must be blank (unknown) or a non-negative amount.");
+    }
+  }
+  if (metrics.new_customers !== undefined && metrics.new_customers !== null && metrics.new_customers !== "" &&
+      (!Number.isInteger(Number(metrics.new_customers)) || Number(metrics.new_customers) < 0)) {
+    warnings.push("New customers must be blank (unknown) or a non-negative whole number.");
+  }
+  if (Number(metrics.refunds) + Number(metrics.discounts) > Number(metrics.gross_revenue)) {
+    warnings.push("Refunds and discounts exceed gross revenue. Check whether reporting periods, tax treatment or discount deductions are being double-counted.");
+  }
   if (visits === 0 && (Number(metrics.leads) > 0 || Number(metrics.clicks) > 0 || Number(metrics.orders) > 0)) {
     warnings.push("Activity exists with zero recorded visits. The traffic denominator may be missing or events may use different scopes.");
   }
