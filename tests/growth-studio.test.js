@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity } from "../src/growth-studio.js";
+import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity, reviewMarketingClaims } from "../src/growth-studio.js";
 
 const sample = {
   business: "Northstar Goods",
@@ -202,4 +202,37 @@ test("keeps unanswered objections visibly unanswered when no verified answer is 
   const pack = buildGrowthPack({ ...sample, objection: "Can I cancel anytime?" });
   assert.equal(pack.objections[0].responseStatus, "answer_needed");
   assert.match(pack.objections[0].response, /Do not guess/);
+});
+
+
+test("flags common high-risk marketing claim language without claiming to fact-check it", () => {
+  const review = reviewMarketingClaims({
+    offer: "Guaranteed to double revenue in 7 days",
+    differentiator: "The best checkout tool",
+    proof: "Proven to increase conversion by 25%",
+    included: "4 video lessons"
+  });
+  assert.equal(review.status, "review_required");
+  assert.ok(review.findings.some(x => x.category === "guarantee or risk-free promise"));
+  assert.ok(review.findings.some(x => x.category === "absolute or superiority claim"));
+  assert.ok(review.findings.some(x => x.category === "proven-result claim"));
+  assert.ok(review.findings.some(x => x.category === "quantified result or savings claim"));
+  assert.ok(review.findings.some(x => x.category === "specific speed or time promise"));
+  assert.match(review.disclaimer, /not a fact-check/);
+});
+
+test("does not flag ordinary concrete product inclusions as quantified performance claims", () => {
+  const review = reviewMarketingClaims({
+    offer: "A practical checkout review workflow",
+    included: "4 video lessons, 2 worksheets and a setup checklist"
+  });
+  assert.equal(review.status, "no_keyword_flags");
+  assert.equal(review.findings.length, 0);
+});
+
+test("adds claim review to the generated pack and export", () => {
+  const pack = buildGrowthPack({ ...sample, offer: "Guaranteed to double revenue" });
+  assert.equal(pack.claimReview.status, "review_required");
+  assert.match(formatGrowthPack(pack), /Marketing claim review — keyword screen only/);
+  assert.match(formatGrowthPack(pack), /does not verify claims/);
 });
