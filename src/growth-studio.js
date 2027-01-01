@@ -32,20 +32,48 @@ export function calculatePromoGuardrail(input) {
   return { price, costOfGoods, feeRate, shipping, otherCosts, targetContribution, plannedDiscountRate, plannedDiscountAmount, plannedRevenue, contributionAtFullPrice, plannedContribution, maxDiscountAmount, maxDiscountPercent, canMeetTargetAtFullPrice, safe };
 }
 
-function buildBuyerObjections(input, product, audience) {
+function buildBuyerObjections(input) {
   const supplied = clean(input.objection);
-  const questions = supplied
-    ? [supplied]
-    : [
-        "Will this work for my situation?",
-        "What exactly do I receive, and what will I need to do?",
-        "How much time, effort or additional cost is involved?"
-      ];
+  const answer = clean(input.objectionAnswer);
+  const questions = supplied ? [supplied] : [
+    "Will this work for my situation?",
+    "What exactly do I receive, and what will I need to do?",
+    "How much time, effort or additional cost is involved?"
+  ];
   return questions.map(question => ({
     question: question.endsWith("?") ? question : question + "?",
-    response: "[Add a direct answer based on the actual product, terms and customer support policy. Do not guess.]",
-    evidenceNeeded: "Confirm the relevant product details, limitations, requirements, price and terms before answering."
+    response: answer || "[Add a direct answer based on confirmed product details, requirements and terms. Do not guess.]",
+    responseStatus: answer ? "owner_supplied_needs_verification" : "answer_needed",
+    evidenceNeeded: answer
+      ? "Verify this answer against current product behavior, limitations, requirements, price and published terms."
+      : "Confirm the relevant product details, limitations, requirements, price and terms before answering."
   }));
+}
+
+export function assessOfferClarity(input) {
+  const checks = [
+    { key: "business", label: "Business identity", provided: Boolean(clean(input.business)), why: "The buyer should know who is making the offer.", nextStep: "Use the public-facing business or brand name." },
+    { key: "product", label: "What is being sold", provided: Boolean(clean(input.product)), why: "A buyer needs to understand the actual product or service.", nextStep: "Name the product or service in plain language." },
+    { key: "audience", label: "Intended buyer", provided: Boolean(clean(input.audience)), why: "Specific buyer context helps relevant buyers recognize fit.", nextStep: "Describe the people or businesses most likely to need this." },
+    { key: "problem", label: "Buyer problem", provided: Boolean(clean(input.problem)), why: "A recognizable problem gives the offer a meaningful reason to exist.", nextStep: "Describe the real situation in the buyer's own words." },
+    { key: "offer", label: "Offer and intended outcome", provided: Boolean(clean(input.offer)), why: "The buyer needs to understand what is offered and what it is intended to help with.", nextStep: "State the offer plainly. Substantiate measurable or time-bound claims." },
+    { key: "included", label: "Deliverables and scope", provided: list(input.included).length > 0, why: "Specific inclusions reduce uncertainty about what the buyer receives.", nextStep: "List real features, quantities, access, service scope and exclusions." },
+    { key: "differentiator", label: "Meaningful difference", provided: Boolean(clean(input.differentiator)), why: "A concrete difference helps buyers compare options without empty superlatives.", nextStep: "Name a verifiable difference, or leave this blank rather than inventing one." },
+    { key: "proof", label: "Credible proof", provided: Boolean(clean(input.proof)), why: "Evidence helps a buyer judge whether the offer deserves trust.", nextStep: "Add permissioned proof, a demonstration, sample or documented product fact. Never manufacture proof." },
+    { key: "objectionAnswer", label: "Answer to a buyer concern", provided: Boolean(clean(input.objectionAnswer)), why: "An unanswered concern can prevent a confident decision.", nextStep: "Answer using confirmed product behavior and published terms." },
+    { key: "cta", label: "Next step", provided: Boolean(clean(input.cta)), why: "A clear next step helps an interested buyer act without guessing.", nextStep: "Choose one action that accurately describes what happens after the click." }
+  ];
+  const provided = checks.filter(check => check.provided).length;
+  return {
+    score: provided, total: checks.length,
+    coveragePercent: Math.round(provided / checks.length * 100),
+    label: "Offer detail coverage",
+    disclaimer: "This is a completeness checklist based only on information entered. It does not measure copy quality, predict conversion or guarantee sales.",
+    checks: checks.map(({ key, label, provided, why, nextStep }) => ({
+      key, label, status: provided ? "provided_needs_review" : "missing", why, nextStep
+    })),
+    nextPriority: checks.find(check => !check.provided)?.label || "Review every supplied claim, term and deliverable before publishing."
+  };
 }
 
 export function buildGrowthPack(input) {
@@ -58,6 +86,7 @@ export function buildGrowthPack(input) {
   const differentiator = clean(input.differentiator);
   const included = list(input.included);
   const objection = clean(input.objection);
+  const objectionAnswer = clean(input.objectionAnswer);
   const cta = fallback(input.cta, "See how it works");
   const channel = fallback(input.channel, "omnichannel");
   const buyerProblem = lowerStart(problem);
@@ -160,8 +189,9 @@ export function buildGrowthPack(input) {
     "Does every channel use the same offer and one clear primary CTA?",
     "Are links, tracking, consent, suppression and unsubscribe requirements checked before use?"
   ];
-  const objections = buildBuyerObjections(input, product, audience);
-  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
+  const objections = buildBuyerObjections(input);
+  const offerClarity = assessOfferClarity(input);
+  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
 export function formatGrowthPack(pack) {
@@ -169,6 +199,7 @@ export function formatGrowthPack(pack) {
     "# " + pack.business + " — Buyer-centered campaign kit",
     "## Buyer and positioning\n" + pack.positioning + "\\n\\n" + pack.offerNote,
     "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
+    "## Offer detail coverage — completeness checklist, not a sales prediction\n" + pack.offerClarity.score + "/" + pack.offerClarity.total + " details supplied (" + pack.offerClarity.coveragePercent + "%).\n" + pack.offerClarity.disclaimer + "\n" + pack.offerClarity.checks.map(x => "- [" + (x.status === "missing" ? " " : "x") + "] " + x.label + ": " + (x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.")).join("\n"),
     "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
     "## Social drafts\n" + pack.social.map(x => "### " + x.name + "\n_" + x.purpose + "_\n\n" + x.copy).join("\n\n"),
     "## Email drafts — consent required before marketing send\n" + pack.emails.map(x => "### " + x.stage + "\n_" + x.purpose + "_\n\n**Subject:** " + x.subject + "\n\n" + x.body).join("\n\n"),

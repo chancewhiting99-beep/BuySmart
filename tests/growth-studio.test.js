@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "../src/growth-studio.js";
+import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity } from "../src/growth-studio.js";
 
 const sample = {
   business: "Northstar Goods",
@@ -164,4 +164,42 @@ test("labels owner-provided outcome wording as a claim that needs substantiation
   const pack = buildGrowthPack(sample);
   assert.match(pack.offerNote, /owner-provided/);
   assert.match(formatGrowthPack(pack), /Substantiate measurable, comparative or time-bound outcome claims/);
+});
+
+
+test("scores offer detail coverage transparently without presenting it as a sales prediction", () => {
+  const report = assessOfferClarity(sample);
+  assert.equal(report.total, 10);
+  assert.equal(report.score, 6);
+  assert.equal(report.checks.find(x => x.key === "proof").status, "missing");
+  assert.match(report.disclaimer, /does not measure copy quality, predict conversion or guarantee sales/);
+  assert.equal(report.nextPriority, "Deliverables and scope");
+});
+
+test("offer detail coverage improves only when actual buyer-facing details are supplied", () => {
+  const report = assessOfferClarity({
+    ...sample, included: "Setup checklist, 3 guided lessons",
+    differentiator: "Includes a live setup review", proof: "Permissioned customer quote",
+    objection: "Will it work with Shopify?",
+    objectionAnswer: "It supports Shopify stores using the documented checkout event integration.",
+    cta: "View the setup guide"
+  });
+  assert.equal(report.score, 10);
+  assert.ok(report.checks.every(x => x.status === "provided_needs_review"));
+});
+
+test("uses an owner-supplied objection answer but labels it for verification", () => {
+  const pack = buildGrowthPack({
+    ...sample, objection: "Will it work with Shopify?",
+    objectionAnswer: "It supports Shopify stores using the documented checkout event integration."
+  });
+  assert.equal(pack.objections[0].response, "It supports Shopify stores using the documented checkout event integration.");
+  assert.equal(pack.objections[0].responseStatus, "owner_supplied_needs_verification");
+  assert.match(pack.objections[0].evidenceNeeded, /Verify this answer/);
+});
+
+test("keeps unanswered objections visibly unanswered when no verified answer is supplied", () => {
+  const pack = buildGrowthPack({ ...sample, objection: "Can I cancel anytime?" });
+  assert.equal(pack.objections[0].responseStatus, "answer_needed");
+  assert.match(pack.objections[0].response, /Do not guess/);
 });
