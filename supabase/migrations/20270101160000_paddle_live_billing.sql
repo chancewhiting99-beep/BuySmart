@@ -23,7 +23,10 @@ create table if not exists private.paddle_webhook_events (
   processed_at timestamptz not null default now()
 );
 
-revoke all on table private.paddle_webhook_events from public, anon, authenticated;
+-- This ledger is accessed through the owner-privileged billing sync RPC only.
+-- No browser or service-role table grants are required.
+alter table private.paddle_webhook_events enable row level security;
+revoke all on table private.paddle_webhook_events from public, anon, authenticated, service_role;
 
 create or replace function public.sync_billing_from_paddle(
   p_event_id text,
