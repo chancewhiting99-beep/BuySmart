@@ -7,3 +7,4 @@ verify_jwt = false
 
 [functions.generate-growth-pack]
 verify_jwt = true
+\n[functions.paddle-portal-session]\nverify_jwt = true\n
