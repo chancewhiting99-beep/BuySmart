@@ -7,12 +7,12 @@ This guide is for the account owner configuring provider credentials. Do not put
 - Render static site deploy is live.
 - The `main` branch CI has passed dependency install, Node tests, Vite production build, production HTTP checks, and protected-function auth checks.
 - Paddle billing foundation PR #13 has been merged to GitHub. The new three-tier pricing work is being prepared separately and is not deployed.
-- Supabase reports eight existing Edge Functions ACTIVE. `paddle-checkout`, `paddle-webhook`, `paddle-portal-session`, and `generate-growth-pack` are not deployed.
+- Supabase currently reports 13 Edge Functions ACTIVE. `paddle-checkout`, `paddle-webhook`, `paddle-portal-session`, and `generate-growth-pack` are deployed at the original single-Pro foundation version; their presence does not mean three-tier billing is deployed or activated. `paddle-pricing-config` is not yet deployed.
 - Latest Supabase checks flag leaked-password protection as disabled and three website-inquiry RLS policy performance warnings.
 - Supabase's table inspector also flags `private.billing_accounts` and `private.stripe_webhook_events` because RLS is disabled. A separate live privilege query showed only `postgres` and `service_role` have direct table grants; no `anon` or `authenticated` table grants or RLS policies were found. The advisory's claim of direct client access is therefore not supported by the observed grants, but RLS should still be enabled as defense in depth after migration reconciliation. The prepared remediation is documented in `docs/PRIVATE_BILLING_RLS_REMEDIATION.md`; it has not been applied.
 - The agent hub currently has four deterministic workflows active, two provider-gated roles, and one inactive scheduled-monitoring role. The seven specialist AI runtime profiles are analysis-only; they do not perform external actions.
 - No customer revenue, successful paid checkout, verified marketplace purchase data, or authenticated provider call has been demonstrated.
-- The live migration inventory is reconciled in [MIGRATION_RECONCILIATION.md](./MIGRATION_RECONCILIATION.md); do not apply or replay migrations until the documented recovery and baseline review is complete.
+- The live migration ledger now contains 34 applied migrations, including the four Paddle foundation/refund migrations (`20270101160000` through `20270101190000`). The new three-tier/quota migration `20270101200000_paddle_three_tier_plans.sql` is still staged and unapplied. See [MIGRATION_RECONCILIATION.md](./MIGRATION_RECONCILIATION.md).
 
 ## Where to configure Edge Function secrets
 
@@ -53,7 +53,7 @@ Do not publish the live checkout offer until the domain is approved, the legal/r
 1. Configure OpenAI key only if the owner approves metered API usage. Start with low-volume manual tests; the runtime enforces a 10-call-per-user-per-UTC-day limit.
 2. Configure Keepa only after confirming the current provider plan and token costs. Search is restricted to active Pro and Advanced entitlements.
 3. Keep `PADDLE_BILLING_ENABLED=false` while reviewing the staged implementation. Do not create live Paddle products, prices, notification destinations, transactions, or subscriptions without action-specific owner approval.
-4. Apply the reviewed staged Paddle migrations in order, ending with `20270101200000_paddle_three_tier_plans.sql`; do not run an unrestricted `db push`.
+4. Apply only the reviewed `20270101200000_paddle_three_tier_plans.sql` migration after explicit release approval. The four Paddle foundation migrations are already recorded as applied. Do not run an unrestricted `db push`.
 5. After the account and domain are approved, configure least-privilege Live credentials, deploy the reviewed Edge Functions, and verify signed webhook processing, duplicate/out-of-order handling, entitlement transitions, and customer portal ownership without initiating a customer charge.
 6. Keep checkout disabled until the owner separately approves activation.
 
