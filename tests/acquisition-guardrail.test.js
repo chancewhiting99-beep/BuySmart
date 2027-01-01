@@ -81,3 +81,10 @@ test("keeps the five first-campaign essentials visible and collapses optional re
   assert.ok(proof > optional, "optional proof details are inside the disclosure section");
   assert.match(ui, /Optional: refine buyer research, proof and offer details/);
 });
+
+test("carries a calculated acquisition guardrail into the generated and saved Pro kit", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /currentPack = \{ \.\.\.data\.pack, \.\.\.\(currentAcquisitionGuardrail/);
+  assert.match(ui, /pack\.acquisitionGuardrail \? '<h4>Profit-first acquisition guardrail/);
+  assert.match(ui, /Inputs changed\. Recalculate the acquisition limits/);
+});
