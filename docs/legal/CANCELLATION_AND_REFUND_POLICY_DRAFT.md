@@ -79,6 +79,6 @@ Mail: [BUSINESS MAILING ADDRESS]
 3. Confirm cancellation is available in the Paddle customer portal and test it end to end.
 4. Confirm cancellation stops renewal while preserving access through the paid-through date.
 5. Decide how to handle partial periods, duplicate transactions, failed payments, past-due recovery, pauses, full refunds, partial refunds, chargebacks, and disputes.
-6. Ensure webhook handling and account entitlements match the approved refund and dispute policy. The currently staged Paddle implementation does not yet process adjustment/refund/chargeback events.
+6. Ensure webhook handling and account entitlements match the approved refund and dispute policy. Paddle adjustment handling is now implemented in staged code but is not deployed or verified against live Paddle. The current proposed technical behavior creates a persistent Pro-access suspension for approved full refunds, chargebacks, and chargeback warnings; partial refunds and reversals do not automatically change access, and reinstatement requires a future explicit review workflow. The Owner and counsel must approve the customer-facing policy and technical behavior together.
 7. Match the policy to the actual checkout disclosures, Paddle's required customer terms, applicable consumer law, and the Terms of Service.
 8. Obtain qualified legal review.
