@@ -37,7 +37,7 @@ These are planning estimates from owner-entered assumptions. CAC can include mor
 - All required costs are explicit; blank is not treated as zero.
 - Reject negative costs, invalid fee rates, non-finite values and fractional expected new-customer counts.
 - Optional planned CAC and order volume remain unknown when blank.
-- Never return a positive allowable CAC when the target contribution is impossible.
+- Never return a positive allowable CAC when the target contribution is impossible or first-order contribution is already negative.
 - Never describe break-even ROAS or target ROAS as platform-reported metrics.
 - Input changes invalidate the previous displayed result.
 - Existing promotion guardrail, campaign generation, saved assets and scorecard behavior remain intact.
