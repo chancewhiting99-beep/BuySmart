@@ -88,3 +88,18 @@ Supabase's current issue report lists leaked-password protection as disabled and
 ## Refund cancellation follow-up
 
 A fourth staged, unapplied migration, `20270101190000_paddle_refund_cancellations.sql`, records automatic subscription cancellations after approved full refunds. Apply it after the three earlier staged migrations and before deploying `paddle-webhook`.
+
+
+
+## Live follow-up verification — 2027-01-01 (after the original inventory)
+
+A fresh Supabase migration-ledger read reports **34 applied migrations**. The four Paddle foundation migrations are now applied in production:
+
+- `20270101160000_paddle_live_billing`
+- `20270101170000_paddle_adjustment_events`
+- `20270101180000_private_billing_rls_hardening`
+- `20270101190000_paddle_refund_cancellations`
+
+The next migration, `20270101200000_paddle_three_tier_plans.sql`, is staged on the three-tier feature branch and is not applied. It adds Starter/Advanced entitlement values and the server-side campaign-kit quota ledger. Apply it only after explicit release approval and review of the exact migration file.
+
+A fresh Edge Function inventory shows 13 active functions. The deployed Paddle checkout, webhook, portal-session and campaign-generation functions are the original single-Pro foundation versions. They are not the new six-price Starter/Pro/Advanced implementation. The new public `paddle-pricing-config` function is not deployed. The legacy Stripe checkout and webhook functions also remain active; do not remove them without a separate migration/cutover plan.
