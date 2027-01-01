@@ -3,7 +3,7 @@ const moneyKeys = [
   "platform_fees", "marketing_spend"
 ];
 const countKeys = ["landing_visits", "leads", "clicks", "orders"];
-const optionalMoneyKeys = ["product_cost", "other_variable_costs"];
+const optionalMoneyKeys = ["product_cost", "other_variable_costs", "first_time_product_cost", "first_time_fulfillment_cost", "first_time_platform_fees", "first_time_other_variable_costs"];
 
 const isBlank = value => value === undefined || value === null || value === "";
 const finiteNonNegative = value => !isBlank(value) && Number.isFinite(Number(value)) && Number(value) >= 0;
@@ -69,10 +69,26 @@ export function calculateCampaignEconomics(metrics = {}) {
   const repeatOrders = firstTimeOrdersKnown && Number(metrics.first_time_orders) <= Number(metrics.orders) ? Number(metrics.orders) - Number(metrics.first_time_orders) : null;
   const repeatNetRevenue = firstTimeRevenueKnown && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= revenueAfterRefunds ? revenueAfterRefunds - firstTimeNetRevenue : null;
   const firstTimeRevenueShare = firstTimeRevenueKnown && revenueAfterRefunds > 0 && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= revenueAfterRefunds ? firstTimeNetRevenue / revenueAfterRefunds : null;
+  const firstTimeCostKeys = ["first_time_product_cost","first_time_fulfillment_cost","first_time_platform_fees","first_time_other_variable_costs"];
+  const firstTimeCostsKnown = firstTimeCostKeys.every(key => !isBlank(metrics[key]));
+  const firstTimeVariableCosts = firstTimeCostsKnown
+    ? firstTimeCostKeys.reduce((sum, key) => sum + Number(metrics[key]), 0)
+    : null;
+  const firstTimeContributionBeforeMarketing = firstRevenueKnown && firstTimeCostsKnown
+    ? firstTimeNetRevenue - firstTimeVariableCosts
+    : null;
 
   const newCustomersKnown = !isBlank(metrics.new_customers);
   const newCustomers = newCustomersKnown ? Number(metrics.new_customers) : null;
   const actualCAC = newCustomersKnown && newCustomers > 0 ? marketing / newCustomers : null;
+  const cohortCountsReconcile = firstTimeOrdersKnown && newCustomersKnown &&
+    newCustomers > 0 && Number(metrics.first_time_orders) === newCustomers;
+  const firstTimeContributionAfterAcquisition = firstTimeContributionBeforeMarketing !== null && cohortCountsReconcile
+    ? firstTimeContributionBeforeMarketing - marketing
+    : null;
+  const firstTimeContributionPerNewCustomer = firstTimeContributionAfterAcquisition !== null
+    ? firstTimeContributionAfterAcquisition / newCustomers
+    : null;
   const averageOrderValueAfterDiscounts = Number(metrics.orders) > 0
     ? netSalesBeforeRefunds / Number(metrics.orders)
     : null;
@@ -92,6 +108,12 @@ export function calculateCampaignEconomics(metrics = {}) {
     repeatOrders,
     repeatNetRevenue,
     firstTimeRevenueShare,
+    firstTimeCostsKnown,
+    firstTimeVariableCosts,
+    firstTimeContributionBeforeMarketing,
+    firstTimeContributionAfterAcquisition,
+    firstTimeContributionPerNewCustomer,
+    cohortCountsReconcile,
     averageOrderValueAfterDiscounts,
     actualROAS,
     orders: Number(metrics.orders),
@@ -99,7 +121,7 @@ export function calculateCampaignEconomics(metrics = {}) {
     notes: [
       "All figures are owner-entered and attribution is not independently verified.",
       "Contribution is not net profit; fixed overhead, taxes, financing and omitted costs are excluded.",
-      "Actual CAC uses new customers, not orders. Do not substitute orders for new customers.",
+      "Actual CAC uses new customers, not orders. Do not substitute orders for new customers.",\n      "First-time cohort contribution requires complete first-purchase revenue and cost inputs, plus matching first-time order and new-customer counts.",\n      "First-time contribution after acquisition subtracts the full owner-attributed campaign spend from the first-time cohort; it is a conservative campaign-level allocation, not order-level causal attribution.",
       "ROAS uses gross revenue divided by campaign spend and is not profit or proof of incrementality."
     ]
   };
