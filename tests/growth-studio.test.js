@@ -90,7 +90,7 @@ test("creates buyer-specific messaging without inventing buyer facts", () => {
   const pack = buildGrowthPack(sample);
   assert.match(pack.positioning, /small ecommerce stores/);
   assert.match(pack.positioning, /visitors abandon checkout before paying/);
-  assert.match(pack.social[0].copy, /If you are small ecommerce stores/);
+  assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
   assert.match(pack.emails[1].body, /actual scope, setup required, ongoing effort and total cost/);
   assert.equal(pack.buyerSnapshot.audience, sample.audience);
   assert.ok(pack.buyerSnapshot.unknowns.includes("Exact deliverables and scope"));
