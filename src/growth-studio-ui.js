@@ -415,8 +415,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     const firstTimeKnown = m.first_time_orders !== null && m.first_time_orders !== undefined && m.first_time_orders !== "";
     const firstRevenueKnown = [m.first_time_gross_revenue,m.first_time_discounts,m.first_time_refunds].every(value => value !== null && value !== undefined && value !== "");
     const firstTimeNetRevenue = firstRevenueKnown ? Number(m.first_time_gross_revenue) - Number(m.first_time_discounts) - Number(m.first_time_refunds) : null;
-    const repeatOrders = firstTimeKnown ? Number(m.orders) - Number(m.first_time_orders) : null;
-    const repeatRevenue = firstRevenueKnown ? economics.revenueAfterRefunds - firstTimeNetRevenue : null;
+    const repeatOrders = firstTimeKnown && Number(m.first_time_orders) <= Number(m.orders) ? Number(m.orders) - Number(m.first_time_orders) : null;
+    const repeatRevenue = firstRevenueKnown && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= economics.revenueAfterRefunds ? economics.revenueAfterRefunds - firstTimeNetRevenue : null;
     const visitRate = m.landing_visits ? (m.orders / m.landing_visits * 100) : 0;
     const leadRate = m.landing_visits ? (m.leads / m.landing_visits * 100) : 0;
     const clickRate = m.landing_visits ? (m.clicks / m.landing_visits * 100) : 0;
