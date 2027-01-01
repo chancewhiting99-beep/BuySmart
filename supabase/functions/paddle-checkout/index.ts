@@ -1,3 +1,4 @@
+import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
 
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
@@ -42,13 +43,13 @@ Deno.serve(async (req: Request) => {
 
   // Prevent a second subscription checkout for an account that already has Pro access.
   const entitlementResponse = await fetch(
-    supabaseUrl + "/rest/v1/account_entitlements?select=plan,status&user_id=eq." + encodeURIComponent(user.id),
+    supabaseUrl + "/rest/v1/account_entitlements?select=plan,status,current_period_end,updated_at&user_id=eq." + encodeURIComponent(user.id),
     { headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey } },
   );
   if (!entitlementResponse.ok) return json({ error: "Could not verify current membership before checkout." }, 503);
   const entitlements = await entitlementResponse.json().catch(() => []);
   const current = Array.isArray(entitlements) ? entitlements[0] : null;
-  if (current?.plan === "pro" && ["active", "trialing", "past_due"].includes(current.status)) {
+  if (hasActiveProEntitlement(current)) {
     return json({ error: "This account already has an active Pro subscription." }, 409);
   }
 
