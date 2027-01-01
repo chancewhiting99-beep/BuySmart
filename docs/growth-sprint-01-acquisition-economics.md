@@ -12,6 +12,9 @@ This is a more consequential job than generating generic copy. It links product 
 
 - A pure, dependency-free acquisition-economics calculator.
 - A Growth Studio panel for average order value, product cost, fulfillment, payment/marketplace fees, returns allowance, other variable costs, target contribution, planned CAC and expected new-customer count.
+- A scorecard extension for owner-entered product cost, other variable costs and attributed new customers, with blank values preserved as unknown.
+- Actual CAC calculated as campaign spend divided by attributed new customers—not total orders—and contribution after listed variable costs only when both additional cost categories are known.
+- A staged database migration adding nullable fields to preserve historical scorecards without inventing zero values.
 - Calculated contribution before marketing, break-even CAC, maximum allowable CAC, break-even ROAS, target ROAS, planned-CAC comparison and optional maximum acquisition budget.
 - Explicit unknown handling: required costs cannot silently default to zero; planned CAC and expected new-customer count remain optional.
 - Automated tests for the core formula, an above-target CAC, an impossible target, invalid input and unknown optional values.
@@ -40,7 +43,7 @@ These are planning estimates from owner-entered assumptions. CAC can include mor
 - Never return a positive allowable CAC when the target contribution is impossible or first-order contribution is already negative.
 - Never describe break-even ROAS or target ROAS as platform-reported metrics.
 - Input changes invalidate the previous displayed result.
-- Existing promotion guardrail, campaign generation, saved assets and scorecard behavior remain intact.
+- Existing promotion guardrail, campaign generation and saved assets remain intact. Historical scorecards retain unknown product cost, other variable costs and new-customer counts until owners provide them.
 - Tests run through the repository's normal Node test suite and production build.
 
 ## Example calculation
@@ -70,7 +73,7 @@ BUY SMART Pro should be sold as a repeatable monthly campaign operating workflow
 5. Enter actual period results in the scorecard.
 6. Use the next-experiment suggestion to choose the next small test.
 
-The calculator, scorecard and draft workflow have no per-use AI API cost. The current campaign generator uses local playbooks and server-side entitlement checks. This keeps marginal software cost low, but it does not establish willingness to pay or customer demand.
+The calculator, expanded scorecard and draft workflow have no per-use AI API cost. The current campaign generator uses local playbooks and server-side entitlement checks. This keeps marginal software cost low, but it does not establish willingness to pay or customer demand.
 
 ## Validation plan — not yet validated
 
@@ -83,3 +86,25 @@ The calculator, scorecard and draft workflow have no per-use AI API cost. The cu
 - Record actual paid revenue only from a verified payment-provider event.
 
 Do not buy ads, scrape prospects, send unsolicited bulk messages, claim customer outcomes or activate live billing as part of this sprint.
+
+
+## Sprint 2 — close the measurement gap
+
+The previous scorecard calculated contribution before product cost and divided marketing spend by total orders. Those figures were not sufficient to describe true contribution after product cost or customer-acquisition cost.
+
+The staged Sprint 2 change adds three nullable database fields:
+- `product_cost`: total cost of goods for the reporting period.
+- `other_variable_costs`: other variable costs not already included in fulfillment or platform fees.
+- `new_customers`: campaign-attributed first-time customers, not total orders.
+
+The interface keeps these fields optional. Blank means unknown; it is never silently converted to zero. Contribution after listed variable costs is unavailable until both cost categories are supplied. Actual CAC is unavailable until a positive new-customer count is supplied. Historical records are not backfilled with invented values.
+
+Contribution calculation:
+`gross revenue − discounts − refunds − fulfillment − platform fees − product cost − other variable costs − marketing spend`.
+
+Actual CAC:
+`campaign marketing spend ÷ campaign-attributed new customers`.
+
+The scorecard remains manual and owner-entered. It does not independently verify order, customer or channel attribution. A seller must use a consistent attribution method and avoid double-counting customers across campaigns. The contribution metric excludes fixed overhead, taxes, financing and omitted costs; it is not net profit.
+
+The migration is staged and has not been applied to production. The updated UI requires that migration before deployment.
