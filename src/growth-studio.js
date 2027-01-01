@@ -189,7 +189,8 @@ export function buildGrowthPack(input) {
     "Does every channel use the same offer and one clear primary CTA?",
     "Are links, tracking, consent, suppression and unsubscribe requirements checked before use?"
   ];
-  const objections = buildBuyerObjections(input);\n  const offerClarity = assessOfferClarity(input);
+  const objections = buildBuyerObjections(input);
+  const offerClarity = assessOfferClarity(input);
   return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
