@@ -14,7 +14,7 @@ Help a seller make a safer campaign decision, turn one product and buyer into a 
 
 1. Diagnose the buyer, expensive problem, offer, proof, fit boundaries and conversion bottleneck.
 2. Calculate the maximum safe promotion discount from price, product cost, channel fees, fulfillment, other variable costs and target contribution.
-3. Calculate first-order break-even CAC, maximum allowable CAC, break-even ROAS and target ROAS from explicit per-order assumptions.
+3. Calculate first-order break-even CAC, maximum allowable CAC and paid-media ROAS equivalents from explicit per-order assumptions.
 4. Create a coordinated campaign kit: landing-page copy, social posts, email drafts, buyer action guide and seven-day launch calendar.
 5. Map consent-aware customer follow-up, including eligibility, suppression, purchase-stop and exit conditions.
 6. Measure visits, leads, clicks, orders, refunds, discounts, fulfillment, fees and marketing spend, then choose a small next experiment from available evidence.
