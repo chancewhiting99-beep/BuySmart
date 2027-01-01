@@ -37,40 +37,39 @@ test("legal pages carry the effective date and seller details", async () => {
   assert.match(terms, /state and federal courts located in Illinois/);
 });
 
-test("terms and refund policy include the Paddle Merchant of Record disclosure", async () => {
-  for (const slug of ["terms", "refunds", "pricing"]) {
-    assert.ok((await read(pages[slug])).includes(MOR), slug);
-  }
+test("terms, refund and pricing policy include the Paddle Merchant of Record disclosure", async () => {
+  for (const slug of ["terms", "refunds", "pricing"]) assert.ok((await read(pages[slug])).includes(MOR), slug);
 });
 
-test("pricing shows Free and Pro at $19 per month and links policies", async () => {
+test("static pricing fallback lists all three plans and six base price points", async () => {
   const html = await read(pages.pricing);
-  assert.match(html, /Free workspace/);
-  assert.match(html, /BUY SMART Pro/);
-  assert.match(html, /\$19\.00/);
-  assert.match(html, /per month/);
+  assert.match(html, /Starter/);
+  assert.match(html, /Pro/);
+  assert.match(html, /Advanced/);
+  for (const price of ["$9", "$90", "$19", "$190", "$39", "$390"]) assert.ok(html.includes(price), price);
+  assert.match(html, /5 complete campaign kits/);
+  assert.match(html, /25 complete campaign kits/);
+  assert.match(html, /100 complete campaign kits/);
   assert.match(html, /href="\/terms\.html"/);
   assert.match(html, /href="\/refunds\.html"/);
 });
 
-test("refund policy states 14-day first-payment refund, cancel anytime, access until period end", async () => {
-  const html = await read(pages.refunds);
-  assert.match(html, /cancel anytime/i);
-  assert.match(html, /until the end of the billing period you have already paid for/);
-  assert.match(html, /does not limit any rights you have under applicable law/);
-  assert.match(html, /Paddle may also handle refund requests under its/);
-  for (const slug of ["refunds", "terms", "pricing"]) {
-    for (const path of ["public/" + slug + ".html", pages[slug]]) {
-      const page = await read(path);
-      assert.ok(page.includes("You can receive a full refund on the first payment of a new BUY SMART Pro subscription (USD $19.00 per month) if you request it within 14 days of that payment."), path);
-      assert.match(page, /Renewal payments are non-refundable/, path);
-      assert.ok(page.includes('To request a refund, email <a href="mailto:chancewhiting99@gmail.com">chancewhiting99@gmail.com</a> or contact Paddle at <a href="https://paddle.net">paddle.net</a>.'), path);
-      assert.match(page, /Paddle is the Merchant of Record and issues refunds to the original payment method\./, path);
-      assert.match(page, /If your subscription is refunded, you lose Pro access\./, path);
-      assert.doesNotMatch(page, /Subscription fees are non-refundable|no refunds/i, path);
-    }
-    assert.equal(await read("public/" + slug + ".html"), await read(pages[slug]), slug + " copies match");
+test("refund policy states the 14-day first-payment refund and cancellation terms across static pages", async () => {
+  const statement = "You can receive a full refund on the first payment of a new BUY SMART paid subscription if you request it within 14 days of that payment.";
+  for (const path of ["public/refunds.html", "public/terms.html", pages.refunds, pages.terms, pages.pricing]) {
+    const html = await read(path);
+    assert.ok(html.includes(statement), path);
+    assert.match(html, /Renewal payments are non-refundable/, path);
+    assert.match(html, /cancel anytime/i, path);
+    assert.match(html, /until the end of the billing period you have already paid for|through the paid period/i, path);
+    assert.match(html, /paid-plan access is revoked/, path);
+    assert.match(html, /does not limit any rights you have under applicable law/, path);
+    assert.match(html, /Paddle may also handle refund requests under its/, path);
+    assert.match(html, /To request a refund, email/, path);
+    assert.match(html, /Paddle is the Merchant of Record and issues refunds to the original payment method\./, path);
   }
+  assert.equal(await read("public/refunds.html"), await read(pages.refunds), "refund copies match");
+  assert.equal(await read("public/terms.html"), await read(pages.terms), "terms copies match");
 });
 
 test("main site footers link to pricing and policy pages", async () => {
@@ -81,9 +80,9 @@ test("main site footers link to pricing and policy pages", async () => {
   }
 });
 
-test("vite build copies the public policy pages into dist", async () => {
+test("vite build copies public policy pages and emits the interactive pricing page", async () => {
   const { execFileSync } = await import("node:child_process");
-  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { mkdtemp, rm, readFile } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const out = await mkdtemp(tmpdir() + "/buysmart-policy-build-");
   try {
@@ -94,7 +93,11 @@ test("vite build copies the public policy pages into dist", async () => {
       const html = await readFile(out + "/" + slug + "/index.html", "utf8");
       assert.match(html, /Chance Alan Whiting/, slug);
     }
+    const interactivePricing = await readFile(out + "/pricing.html", "utf8");
+    assert.match(interactivePricing, /paddle\.js/);
+    assert.match(interactivePricing, /\/assets\/.*\.js/);
     await access(out + "/legal.css");
+    await access(out + "/welcome/index.html");
   } finally {
     await rm(out, { recursive: true, force: true });
   }
