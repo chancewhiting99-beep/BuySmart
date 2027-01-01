@@ -64,6 +64,6 @@ test("metric integrity checks optional economics fields and sales deductions", (
     product_cost: -2, other_variable_costs: 0, new_customers: 1.5
   });
   assert.ok(result.warnings.some(x => /product cost/.test(x)));
-  assert.ok(result.warnings.some(x => /new customers/.test(x)));
+  assert.ok(result.warnings.some(x => /new customers/i.test(x)));
   assert.ok(result.warnings.some(x => /Refunds and discounts exceed gross revenue/.test(x)));
 });
