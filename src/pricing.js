@@ -65,7 +65,7 @@ async function initializePaddle() {
   if (!token || !token.startsWith("live_")) throw new Error("Paddle Live client token is not configured.");
   if (!window.Paddle) throw new Error("Paddle.js did not load. Refresh the page and try again.");
   if (!paddleInitialized) {
-    window.Paddle.Initialize({ token });
+    initializePaddle(window.Paddle, token);
     paddleInitialized = true;
   }
 }
