@@ -149,3 +149,19 @@ test("normalizes control characters and whitespace in user-provided copy", () =>
   assert.equal(pack.problem, "checkout abandonment");
   assert.doesNotMatch(formatGrowthPack(pack), /\\u0000/);
 });
+
+
+test("frames buyer problems as quoted input rather than forcing awkward grammar", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.positioning, /address this problem: “visitors abandon checkout before paying”/);
+  assert.match(pack.landing.subheadline, /facing this problem: “visitors abandon checkout before paying”/);
+  assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
+  assert.match(pack.emails[1].body, /issue you described — “visitors abandon checkout before paying” —/);
+  assert.match(pack.digitalAsset.promise, /this problem: “visitors abandon checkout before paying”/);
+});
+
+test("labels owner-provided outcome wording as a claim that needs substantiation", () => {
+  const pack = buildGrowthPack(sample);
+  assert.match(pack.offerNote, /owner-provided/);
+  assert.match(formatGrowthPack(pack), /Substantiate measurable, comparative or time-bound outcome claims/);
+});
