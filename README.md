@@ -69,7 +69,7 @@ Keep email confirmation enabled for production and ensure the project's email de
 - Publish directory: `dist`
 - Frontend environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-Never put service-role keys, provider secrets, Stripe secrets, Keepa keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
+Never put service-role keys, provider secrets, Paddle Live API keys, Keepa keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
 
 ## Data and measurement integrity
 
