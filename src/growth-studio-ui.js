@@ -222,14 +222,14 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
         '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before marketing</div><div class="metric">' + esc(f.contributionBeforeMarketing) + '</div></div>' +
         '<div class="card span-4"><div class="small muted">Maximum CAC at your target</div><div class="metric">' + esc(f.maxAllowableCAC) + '</div></div>' +
         '<div class="card span-4"><div class="small muted">Break-even CAC</div><div class="metric">' + esc(f.breakEvenCAC) + '</div></div>' +
-        '<div class="card span-4"><div class="small muted">Break-even ROAS</div><div class="metric">' + esc(f.breakEvenROAS) + '</div></div>' +
-        '<div class="card span-4"><div class="small muted">ROAS needed for target</div><div class="metric">' + esc(f.targetROAS) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Break-even ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.breakEvenROAS) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Target ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.targetROAS) + '</div></div>' +
         '<div class="card span-4"><div class="small muted">Maximum budget at expected new customers</div><div class="metric">' + esc(f.maximumCampaignBudget) + '</div></div></div>' +
         (g.plannedCAC === null ? '<p class="small muted">Enter your planned CAC to check whether a proposed acquisition cost preserves your target.</p>' :
           '<p><b>Planned CAC:</b> ' + money(g.plannedCAC) + ' · <b>Contribution after planned CAC:</b> ' + money(g.contributionAfterPlannedCAC) + ' · ' +
           (g.plannedCACWithinTarget ? '<span class="good">Within target</span>' : '<span class="bad">Above your allowable CAC by ' + money(g.plannedCAC - g.maxAllowableCAC) + '</span>') + '</p>') +
         (g.targetShortfall > 0.005 ? '<p><b>Target shortfall:</b> ' + money(g.targetShortfall) + ' per order before acquisition. Review price, product cost or fulfillment assumptions.</p>' : '') +
-        '<p class="small muted">Calculated from the assumptions shown. Break-even ROAS uses gross order value divided by contribution before marketing; target ROAS uses gross order value divided by your maximum allowable CAC. These are planning ratios, not platform-reported results.</p>';
+        '<p class="small muted">Calculated from the assumptions shown. ROAS equivalents divide gross order value by the CAC ceiling. Use them as paid-media ROAS targets only when the CAC amount represents paid media alone; blended CAC also includes sales labor, software, content, agency and other acquisition costs. These are planning ratios, not platform-reported results.</p>';
     } catch (error) {
       currentAcquisitionGuardrail = null;
       const result = document.querySelector("#acq-result");
