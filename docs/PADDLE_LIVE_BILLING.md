@@ -2,7 +2,7 @@
 
 **Provider:** Paddle Billing (Live only). Stripe is not the selected provider.
 **Offers:** Starter $9/month or $90/year; Pro $19/month or $190/year; Advanced $39/month or $390/year. All are recurring USD prices; annual prices equal ten monthly payments.
-**State:** implementation staged on `feature/paddle-live-billing`; not deployed or activated.
+**State:** three-tier implementation staged on `feature/paddle-three-tier-pricing`; not deployed or activated. The earlier single-Pro Paddle foundation is already deployed.
 
 ## Architecture
 
