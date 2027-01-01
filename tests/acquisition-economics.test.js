@@ -53,5 +53,5 @@ test("keeps optional CAC and order budget unknown rather than inventing values",
   const formatted = formatAcquisitionGuardrail(result);
   assert.equal(result.plannedCACWithinTarget, null);
   assert.equal(result.maximumAcquisitionBudget, null);
-  assert.equal(formatted.maximumAcquisitionBudget, "Enter expected orders to calculate");
+  assert.equal(formatted.maximumAcquisitionBudget, "Enter expected new customers to calculate");
 });
