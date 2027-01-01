@@ -328,3 +328,13 @@ test("scorecard history reports incomplete contribution and actual new-customer 
   assert.match(ui, /economics\.actualCAC === null \? "—"/);
   assert.match(ui, /product_cost,other_variable_costs,new_customers/);
 });
+
+
+test("campaign economics migration preserves unknown historical values as NULL", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270101200000_growth_campaign_economics.sql", import.meta.url), "utf8");
+  assert.match(migration, /add column if not exists product_cost numeric\(12,2\)/);
+  assert.match(migration, /add column if not exists other_variable_costs numeric\(12,2\)/);
+  assert.match(migration, /add column if not exists new_customers integer/);
+  assert.doesNotMatch(migration, /product_cost numeric\(12,2\) not null|other_variable_costs numeric\(12,2\) not null|new_customers integer not null/);
+  assert.match(migration, /NULL means the owner has not supplied the figure/);
+});
