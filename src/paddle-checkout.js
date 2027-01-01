@@ -1,6 +1,5 @@
-let initialized = false;
-
 export function createPaddleCheckoutOpener() {
+  let initialized = false;
   return ({ paddle, clientToken, transactionId }) => {
     if (!paddle || typeof paddle.Initialize !== "function" ||
         typeof paddle.Checkout?.open !== "function") {
