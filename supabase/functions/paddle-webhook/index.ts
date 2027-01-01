@@ -35,7 +35,12 @@ Deno.serve(async (req: Request) => {
     return new Response("Malformed Paddle event", { status: 400 });
   }
   if (isPaddleAdjustmentEvent(event.event_type)) return await handleAdjustment(event, supabaseUrl, serviceRoleKey);
-  if (!["subscription.created", "subscription.updated"].includes(event.event_type)) return new Response("Ignored", { status: 200 });
+  // Customer and transaction notifications are acknowledged but do not grant
+  // entitlements. The signed subscription lifecycle event is the source of truth.
+  if (["customer.created", "customer.updated", "transaction.completed"].includes(event.event_type)) {
+    return new Response("Acknowledged; subscription event controls access", { status: 200 });
+  }
+  if (!["subscription.created", "subscription.updated", "subscription.canceled"].includes(event.event_type)) return new Response("Ignored", { status: 200 });
 
   const subscription = event.data;
   const userId = subscription.custom_data?.user_id;
