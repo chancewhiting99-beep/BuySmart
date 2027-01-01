@@ -13,6 +13,10 @@
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
 - Paid access is granted only for `active` or `trialing` subscriptions. `past_due`, `paused`, `canceled`, and inactive states do not retain Pro access.
 
+## Required frontend configuration
+
+Set `VITE_PADDLE_CLIENT_TOKEN` as a Render build environment variable. This is a publishable Paddle Live client-side token used only to initialize Paddle.js. It is safe to expose in browser code. Never put `PADDLE_API_KEY` or `PADDLE_WEBHOOK_SECRET` in a `VITE_` variable.
+
 ## Required Supabase Edge Function secrets
 
 Set these in Supabase Dashboard > Edge Functions > Secrets. Never put them in Vite, Render public environment variables, GitHub, or chat.
