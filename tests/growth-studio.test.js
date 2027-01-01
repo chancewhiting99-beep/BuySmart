@@ -46,7 +46,7 @@ test("formats the campaign kit for export", () => {
   assert.match(formatted, /Proposed digital asset outline/);
   assert.match(formatted, /Follow-up automation blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
-  assert.match(formatted, /Draft assets only/);
+  assert.match(formatted, /Draft only/);
 });
 
 test("calculates the maximum discount while protecting target contribution", () => {
