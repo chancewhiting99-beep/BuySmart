@@ -47,7 +47,10 @@ export function classifyPaddleAdjustment(event) {
   if (!ADJUSTMENT_STATUSES.includes(data.status)) {
     return { outcome: "malformed", reason: "unknown_adjustment_status" };
   }
-  if (!ADJUSTMENT_TYPES.includes(data.type)) {
+  // Paddle documents adjustment.type as nullable. Treat null conservatively as
+  // partial: it must never be mistaken for a full refund for access revocation.
+  const adjustmentType = data.type == null ? "partial" : data.type;
+  if (!ADJUSTMENT_TYPES.includes(adjustmentType)) {
     return { outcome: "malformed", reason: "unknown_adjustment_type" };
   }
 
@@ -80,7 +83,7 @@ export function classifyPaddleAdjustment(event) {
     outcome: "process",
     adjustmentId: data.id,
     adjustmentAction: data.action,
-    adjustmentType: data.type,
+    adjustmentType,
     adjustmentStatus: data.status,
     customerId,
     subscriptionId,
