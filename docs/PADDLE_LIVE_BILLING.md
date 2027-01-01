@@ -7,7 +7,8 @@
 ## Architecture
 
 - The authenticated `paddle-checkout` Edge Function verifies the Supabase user session, fetches the configured Paddle Live price, confirms that it is active and exactly USD $19.00/month, then creates an automatically-collected transaction with server-owned `custom_data.user_id`.
-- The function returns Paddle's hosted checkout URL. The browser never chooses the price or user mapping.
+- The function returns a Paddle transaction ID. The browser opens the official Paddle.js overlay using `Paddle.Checkout.open({ transactionId })`; the browser never chooses the price or user mapping.
+- The frontend loads Paddle.js directly from `https://cdn.paddle.com/paddle/v2/paddle.js` and initializes it with the publishable `VITE_PADDLE_CLIENT_TOKEN` (a client-side token, not an API key). Keep `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET` server-side only.
 - The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
 - Paid access is granted only for `active` or `trialing` subscriptions. `past_due`, `paused`, `canceled`, and inactive states do not retain Pro access.
