@@ -31,6 +31,8 @@ The proposed Pro price is $19 USD/month, subject to final owner approval and liv
 
 See [the product value proposition, initial customer profile, recurring job, pricing economics and first-customer validation plan](docs/PRODUCT_VALUE_AND_DEMAND_VALIDATION.md). The profit-first acquisition planner calculates conservative first-order allowable CAC and ROAS from owner-entered costs; it does not forecast sales or include unverified lifetime value.
 
+The [first-customer pilot playbook](docs/FIRST_CUSTOMER_PILOT_PLAYBOOK.md) defines the initial buyer profile, discovery conversation, honest demo sequence, $19/month sales motion, objection handling and verified-revenue criteria.
+
 ## Product architecture
 
 See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
