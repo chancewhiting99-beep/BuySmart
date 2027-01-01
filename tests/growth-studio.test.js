@@ -338,3 +338,25 @@ test("campaign economics migration preserves unknown historical values as NULL",
   assert.doesNotMatch(migration, /product_cost numeric\(12,2\) not null|other_variable_costs numeric\(12,2\) not null|new_customers integer not null/);
   assert.match(migration, /NULL means the owner has not supplied the figure/);
 });
+
+
+test("scorecard collects first-purchase metrics separately from total campaign outcomes", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  for (const id of ["scorecard-first-orders","scorecard-first-revenue","scorecard-first-discounts","scorecard-first-refunds"]) {
+    assert.match(ui, new RegExp(id));
+  }
+  assert.match(ui, /first_time_orders: optionalValue\("scorecard-first-orders"\)/);
+  assert.match(ui, /first_time_gross_revenue: optionalValue\("scorecard-first-revenue"\)/);
+  assert.match(ui, /firstTimeNetRevenue/);
+  assert.match(ui, /Repeat-customer net revenue \(derived\)/);
+  assert.match(ui, /first_time_orders,first_time_gross_revenue,first_time_discounts,first_time_refunds/);
+});
+
+test("first-order outcomes migration preserves unknown history as NULL", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270101210000_first_order_outcomes.sql", import.meta.url), "utf8");
+  assert.match(migration, /add column if not exists first_time_orders integer/);
+  assert.match(migration, /add column if not exists first_time_gross_revenue numeric/);
+  assert.match(migration, /add column if not exists first_time_discounts numeric/);
+  assert.match(migration, /add column if not exists first_time_refunds numeric/);
+  assert.doesNotMatch(migration, /not null|default 0/i);
+});
