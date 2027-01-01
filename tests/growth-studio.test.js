@@ -307,3 +307,24 @@ test("describes Pro campaign generation as server-side and entitlement-verified"
   assert.match(ui, /generated securely on the server after your membership is verified/);
   assert.doesNotMatch(ui, /starter generator runs locally/i);
 });
+
+
+test("scorecard captures product costs and new customers without treating blanks as zero", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /scorecard-product-cost/);
+  assert.match(ui, /scorecard-other-costs/);
+  assert.match(ui, /scorecard-new-customers/);
+  assert.match(ui, /product_cost: optionalValue\("scorecard-product-cost"\)/);
+  assert.match(ui, /other_variable_costs: optionalValue\("scorecard-other-costs"\)/);
+  assert.match(ui, /new_customers: optionalValue\("scorecard-new-customers"\)/);
+  assert.match(ui, /blank values remain unknown, not zero/);
+  assert.match(ui, /Actual CAC uses new customers rather than orders/);
+});
+
+test("scorecard history reports incomplete contribution and actual new-customer CAC honestly", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /calculateCampaignEconomics\(row\)/);
+  assert.match(ui, /contributionAfterListedVariableCosts === null \? "Incomplete"/);
+  assert.match(ui, /economics\.actualCAC === null \? "—"/);
+  assert.match(ui, /product_cost,other_variable_costs,new_customers/);
+});
