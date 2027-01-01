@@ -4,7 +4,7 @@
 >
 > This draft is based on the current documented product architecture. It is not a completed data inventory or legal compliance certification. Verify actual production logs, analytics, cookies, subprocessors, retention, deletion, and account workflows before publishing.
 
-**Proposed operator:** SavageDeals LLC (“Company,” “we,” “us,” or “our”)  
+**Proposed operator:** [OWNER'S VERIFIED LEGAL NAME], an individual sole trader operating BUY SMART (“Owner,” “we,” “us,” or “our”)  
 **Service:** BUY SMART  
 **Draft date:** January 1, 2027  
 **Proposed effective date:** [DATE — OWNER TO APPROVE]  
@@ -13,7 +13,7 @@
 
 ## 1. Scope
 
-This Privacy Policy explains how the Company may collect, use, disclose, and retain personal information when you visit the BUY SMART website, create an account, use the application, contact support, or otherwise interact with BUY SMART (the “Service”).
+This Privacy Policy explains how the Owner may collect, use, disclose, and retain personal information when you visit the BUY SMART website, create an account, use the application, contact support, or otherwise interact with BUY SMART (the “Service”).
 
 This draft applies to information processed by BUY SMART. Third-party websites and providers have their own privacy practices. Review their notices before connecting an account or completing payment.
 
@@ -75,7 +75,7 @@ This list must be reconciled with the actual production subprocessor and infrast
 We may also disclose information:
 - At your direction or with your authorization, such as when you connect a third-party provider.
 - To comply with law, valid legal process, or lawful requests.
-- To protect the rights, safety, and security of users, the Company, or others.
+- To protect the rights, safety, and security of users, the Owner, or others.
 - In connection with a merger, financing, acquisition, restructuring, or sale of assets, subject to applicable law.
 
 We do not authorize service providers to use personal information for their own unrelated purposes. Actual provider terms and contractual restrictions must be confirmed.
@@ -108,7 +108,7 @@ You may submit a request to [PRIVACY EMAIL]. We may need to verify your identity
 
 If you entered information about another person into your workspace, that person may have rights in relation to their information. You are responsible for responding to requests concerning information you control and for using BUY SMART lawfully.
 
-**Owner/legal action required:** identify which state privacy laws apply, whether the Company meets their thresholds, whether the Service is a controller/business or processor/service provider for each processing activity, and the required request/appeal workflow. Add jurisdiction-specific notices and links where required. Do not claim that all statutory rights apply identically to every user.
+**Owner/legal action required:** identify which state privacy laws apply, whether the Owner meets their thresholds, whether the Service is a controller/business or processor/service provider for each processing activity, and the required request/appeal workflow. Add jurisdiction-specific notices and links where required. Do not claim that all statutory rights apply identically to every user.
 
 ## 9. Marketing communications
 
@@ -126,7 +126,7 @@ No system can guarantee absolute security. You are responsible for using a stron
 
 ## 11. International processing
 
-The Company and its service providers may process information in countries other than the country where you live. Where required, we will use appropriate safeguards for international transfers and explain those safeguards in supplemental notices or contractual terms.
+The Owner and its service providers may process information in countries other than the country where you live. Where required, we will use appropriate safeguards for international transfers and explain those safeguards in supplemental notices or contractual terms.
 
 **Owner/legal action required:** confirm actual hosting, backup, support, and provider processing locations and applicable transfer mechanisms before publication.
 
@@ -142,7 +142,7 @@ We may update this Policy as the Service, providers, or legal requirements chang
 
 Privacy questions or requests:
 
-**SavageDeals LLC / BUY SMART**  
+**[OWNER'S VERIFIED LEGAL NAME] / BUY SMART**  
 Email: [PRIVACY EMAIL]  
 Mail: [BUSINESS MAILING ADDRESS]
 
