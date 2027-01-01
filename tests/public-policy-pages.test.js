@@ -60,13 +60,19 @@ test("refund policy states the 14-day first-payment refund and cancellation term
     const html = await read(path);
     assert.ok(html.includes(statement), path);
     assert.match(html, /Renewal payments are non-refundable/, path);
-    assert.match(html, /cancel anytime/i, path);
+    assert.match(html, /cancel (anytime|your subscription at any time)/i, path);
     assert.match(html, /until the end of the billing period you have already paid for|through the paid period/i, path);
     assert.match(html, /paid-plan access is revoked/, path);
     assert.match(html, /does not limit any rights you have under applicable law/, path);
     assert.match(html, /Paddle may also handle refund requests under its/, path);
     assert.match(html, /To request a refund, email/, path);
     assert.match(html, /Paddle is the Merchant of Record and issues refunds to the original payment method\./, path);
+  }
+  for (const path of [pages.pricing]) {
+    const html = await read(path);
+    assert.ok(html.includes(statement), path);
+    assert.match(html, /Renewal payments are non-refundable/, path);
+    assert.match(html, /paid-plan access is revoked/, path);
   }
   assert.equal(await read("public/refunds.html"), await read(pages.refunds), "refund copies match");
   assert.equal(await read("public/terms.html"), await read(pages.terms), "terms copies match");
