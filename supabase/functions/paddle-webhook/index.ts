@@ -5,10 +5,10 @@ import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shar
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
   const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
-  const priceId = Deno.env.get("PADDLE_PRICE_PRO");
+  const priceToPlan = new Map<string, string>();\n  const configuredPrices = [\n    ["PADDLE_PRICE_STARTER_MONTH", "starter"], ["PADDLE_PRICE_STARTER_YEAR", "starter"],\n    ["PADDLE_PRICE_PRO_MONTH", "pro"], ["PADDLE_PRICE_PRO_YEAR", "pro"],\n    ["PADDLE_PRICE_ADVANCED_MONTH", "advanced"], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced"],\n  ];\n  for (const [name, plan] of configuredPrices) {\n    const id = Deno.env.get(name);\n    if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, plan);\n  }
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || !priceId || !supabaseUrl || !serviceRoleKey) {
+  if (!secret || priceToPlan.size !== 6 || !supabaseUrl || !serviceRoleKey) {
     return new Response("Webhook not configured", { status: 503 });
   }
 
@@ -41,10 +41,10 @@ Deno.serve(async (req: Request) => {
   const customerId = subscription.customer_id;
   const subscriptionId = subscription.id;
   const items = Array.isArray(subscription.items) ? subscription.items : [];
-  const proItems = items.filter((item: any) => (item?.price?.id ?? item?.price_id) === priceId);
+  const paidItems = items.filter((item: any) => priceToPlan.has(item?.price?.id ?? item?.price_id));
   // A single Paddle account may later contain other products. A notification
   // for an unrelated product must be acknowledged rather than retried forever.
-  if (proItems.length === 0) return new Response("Ignored", { status: 200 });
+  if (paidItems.length === 0) return new Response("Ignored", { status: 200 });
   // A subscription may include other Paddle products in the future. Process
   // lifecycle changes when exactly one configured BUY SMART Pro item is present.
   if (proItems.length !== 1 || Number(proItems[0]?.quantity) !== 1) {
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
       p_customer_id: customerId,
       p_subscription_id: subscriptionId,
       p_price_id: eventPriceId,
-      p_plan: "pro",
+      p_plan: plan,
       p_status: status,
       p_period_end: periodEnd,
     }),
