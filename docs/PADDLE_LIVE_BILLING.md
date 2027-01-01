@@ -30,7 +30,7 @@ Set these in Supabase Dashboard > Edge Functions > Secrets. Never put them in Vi
 
 - `PADDLE_BILLING_ENABLED`: set to `false` or omit during build and verification; only set to `true` after separate production activation approval.
 - `PADDLE_API_KEY`: Paddle Live API key with only the required `price.read`, `transaction.write`, `customer_portal_session.write`, and `subscription.write` permissions. Also read by `paddle-webhook` to cancel fully refunded subscriptions.
-- the six `PADDLE_PRICE_*` secrets: Live Paddle price ID for the approved USD $19.00 monthly Pro price.
+- Six price secrets: `PADDLE_PRICE_STARTER_MONTH`, `PADDLE_PRICE_STARTER_YEAR`, `PADDLE_PRICE_PRO_MONTH`, `PADDLE_PRICE_PRO_YEAR`, `PADDLE_PRICE_ADVANCED_MONTH`, and `PADDLE_PRICE_ADVANCED_YEAR`.
 - `PADDLE_WEBHOOK_SECRET`: signing secret for the Paddle notification destination pointing to `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`.
 - `APP_ORIGIN`: `https://buy-smart-s6np.onrender.com`.
 
@@ -45,7 +45,14 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 5. Store that destination's unique endpoint secret in `PADDLE_WEBHOOK_SECRET`.
 6. Authorize the live Paddle MCP connection in Codex with `codex mcp login paddle-live`; keep approval prompts enabled. This MCP authorization is separate from BUY SMART's API credentials.
 
-## Tier allowances\n\n- Starter: 5 complete campaign kits per UTC calendar month.\n- Pro: 25 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.\n- Advanced: 100 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.\n- Campaign-kit usage is enforced by a service-role-only database RPC. The new quota migration is staged and must be applied after the existing Paddle/RLS/refund migrations.\n\n## Migration gate
+## Tier allowances
+
+- Starter: 5 complete campaign kits per UTC calendar month.
+- Pro: 25 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.
+- Advanced: 100 complete campaign kits per UTC calendar month and Keepa Amazon US catalog/price-history research.
+- Campaign-kit usage is enforced by a service-role-only database RPC. The new quota migration is staged and must be applied after the existing Paddle/RLS/refund migrations.
+
+## Migration gate
 
 The production project has 30 applied migration versions. The `feature/paddle-live-billing` branch now contains 30 matching applied-version migration files, including 14 statements recovered from the remote migration-history table and 8 filenames aligned after SQL-body comparison. Four initial Paddle/RLS migrations plus `20270101200000_paddle_three_tier_plans.sql` are staged and unapplied. Apply the three-tier/quota migration after the refund-cancellation migration and before deploying the updated checkout and webhook functions. The exact version/name comparison is recorded in [Migration reconciliation](./MIGRATION_RECONCILIATION.md). These migrations are staged for review only; do not apply them or run an unrestricted `db push`.
 
@@ -64,7 +71,7 @@ The production project has 30 applied migration versions. The `feature/paddle-li
 - Verify the authenticated customer portal session is generated for the signed-in account only; never cache temporary portal URLs.
 - Before the first live Paddle subscription, confirm the legacy Stripe webhook cannot continue changing `account_entitlements` for the same user. The deployed Stripe webhook remains active today; its secret configuration is not visible through the available read-only inspection. Retire or isolate the Stripe webhook only after Paddle is verified and with separate explicit approval.
 - Remove/deactivate legacy Stripe functions and secrets only after Paddle is configured and the replacement is verified.
-- Only then publish the live $19/month offer and invite customers. A real payment must be observed before revenue is reported.
+- Only then publish the three-tier offer and invite customers. A real payment must be observed before revenue is reported.
 
 ## Explicitly not done
 
