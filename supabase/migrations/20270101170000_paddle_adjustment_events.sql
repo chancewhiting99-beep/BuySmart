@@ -31,12 +31,16 @@ declare
   v_revoke boolean;
 begin
   if p_event_id is null or length(trim(p_event_id)) = 0
+     or p_event_type is null
      or p_event_type not in ('adjustment.created', 'adjustment.updated')
      or p_occurred_at is null
      or (p_customer_id is null and p_subscription_id is null)
+     or p_action is null
      or p_action not in ('credit', 'refund', 'chargeback', 'chargeback_reverse',
                          'chargeback_warning', 'chargeback_warning_reverse', 'credit_reverse')
+     or p_adjustment_type is null
      or p_adjustment_type not in ('full', 'partial')
+     or p_status is null
      or p_status not in ('pending_approval', 'approved', 'rejected', 'reversed') then
     raise exception 'Invalid Paddle adjustment event';
   end if;
