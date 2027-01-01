@@ -70,3 +70,14 @@ test("Growth Studio exposes the acquisition guardrail with explicit assumption d
   assert.match(ui, /repeat purchases and customer lifetime value are excluded/);
   assert.match(ui, /calculateAcquisitionGuardrail/);
 });
+
+test("keeps the five first-campaign essentials visible and collapses optional research details", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  const offer = ui.indexOf('id="growth-offer"');
+  const optional = ui.indexOf('<details id="optional-campaign-research">');
+  const proof = ui.indexOf('id="growth-proof"');
+  assert.ok(offer > -1 && optional > -1 && proof > -1);
+  assert.ok(offer < optional, "the offer is part of the visible first-pass setup");
+  assert.ok(proof > optional, "optional proof details are inside the disclosure section");
+  assert.match(ui, /Optional: refine buyer research, proof and offer details/);
+});
