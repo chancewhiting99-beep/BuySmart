@@ -12,7 +12,9 @@ test("pricing page previews all six monthly and annual Paddle price IDs", () => 
   for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
     assert.ok(config.includes(name), name);
   }
-  assert.match(pricing, /PricePreview/);\n  assert.match(pricing, /\.map\(priceId => \(\{ priceId, quantity: 1 \}\)\)/);\n  assert.match(pricing, /const request = \{ items \}/);
+  assert.match(pricing, /PricePreview/);
+  assert.match(pricing, /\.map\(priceId => \(\{ priceId, quantity: 1 \}\)\)/);
+  assert.match(pricing, /const request = \{ items \}/);
   assert.match(pricing, /formattedTotals\?\.total/);
   assert.match(pricing, /if \(countryCode\) request\.address/);
 });
