@@ -30,7 +30,7 @@ BUY SMART does not promise sales, guaranteed ROAS, automatic recovery revenue or
 ## Product capability sequence
 
 1. **Free value:** offer clarity checks, promotion guardrail, first-order acquisition planner, campaign readiness/preflight, manual scorecard and exportable starter planning.
-2. **Pro value ($19/month proposed):** full coordinated campaign kits, reusable private campaign library, richer saved planning, repeated campaign measurement and next-experiment guidance. The paid workflow must save meaningful time and produce usable outputs each month.
+2. **Pro value ($19/month proposed):** full coordinated campaign kits, reusable private campaign library, richer saved planning, repeated campaign measurement and next-experiment guidance. When the merchant calculates acquisition limits before generating a kit, the first-order contribution, allowable CAC, ROAS targets and campaign spend ceiling are carried into the saved kit and Markdown export. The paid workflow must save meaningful time and produce usable outputs each month.
 3. **Next high-value build:** a read-only commerce connection to one platform, with verified orders/refunds and event freshness, only after tenant isolation and integration gates pass.
 4. **Then:** auditable consent/suppression records, read-only lifecycle provider data, and only later explicitly approved outbound execution.
 
