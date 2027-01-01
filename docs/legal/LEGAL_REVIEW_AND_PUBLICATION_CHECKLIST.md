@@ -28,7 +28,7 @@
 - [ ] Confirm security incident response and legal notification process.
 - [ ] Verify Paddle's seller/merchant-of-record arrangement, required terms, customer disclosures, refund workflow, and privacy disclosures.
 - [ ] Test cancellation, renewal, payment failure, past-due recovery, pause, cancellation, refund, dispute, and entitlement changes.
-- [ ] Add and test Paddle adjustment/refund/chargeback webhook handling before live checkout; the staged implementation does not yet handle these events.
+- [ ] Review and test the staged Paddle adjustment/refund/chargeback webhook handling before live checkout. The current code creates a persistent Pro-access suspension for approved full refunds, chargebacks, and chargeback warnings; partial refunds and reversals do not automatically change access, and no reinstatement workflow exists yet. Confirm this matches the approved customer refund policy and Paddle's actual event payloads.
 - [ ] Ensure the checkout price, billing interval, cancellation language, and refund policy are identical across product UI, Paddle checkout, receipts, and policy pages.
 - [ ] Ensure the live checkout remains disabled until all release gates pass and the owner separately approves activation.
 
