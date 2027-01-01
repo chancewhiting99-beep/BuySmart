@@ -50,6 +50,40 @@ function buildBuyerObjections(input) {
   }));
 }
 
+export function reviewMarketingClaims(input) {
+  const fields = [
+    ["Offer wording", input.offer],
+    ["Differentiator", input.differentiator],
+    ["Proof", input.proof],
+    ["Deliverables", input.included],
+    ["Buyer objection answer", input.objectionAnswer]
+  ];
+  const patterns = [
+    { label: "guarantee or risk-free promise", regex: /\b(?:guarantee(?:d|s)?|risk[- ]free|no risk)\b/gi },
+    { label: "absolute or superiority claim", regex: /(?:\b(?:best|number one|leading|top[- ]rated|industry[- ]leading)\b|#1)/gi },
+    { label: "proven-result claim", regex: /\b(?:proven|clinically proven|scientifically proven)\b/gi },
+    { label: "quantified result or savings claim", regex: /\b(?:increase|boost|grow|save|earn|generate|recover|double|triple)\w*\s+(?:by\s+)?(?:\d+(?:\.\d+)?%|\$[\d,]+|\d+x)\b/gi },
+    { label: "specific speed or time promise", regex: /\b(?:instant(?:ly)?|in\s+\d+\s+(?:minutes?|hours?|days?))\b/gi }
+  ];
+  const findings = [];
+  for (const [field, raw] of fields) {
+    const text = clean(raw);
+    if (!text) continue;
+    for (const pattern of patterns) {
+      const matches = [...text.matchAll(new RegExp(pattern.regex.source, pattern.regex.flags))].map(match => match[0]);
+      if (matches.length) findings.push({
+        field, category: pattern.label, phrases: [...new Set(matches)],
+        action: "Provide reliable evidence and confirm the wording is accurate, current, permissioned where relevant, and not misleading before publishing."
+      });
+    }
+  }
+  return {
+    status: findings.length ? "review_required" : "no_keyword_flags",
+    findings,
+    disclaimer: "This is a limited keyword screen, not a fact-check. It can miss risky claims and flag harmless wording. Review every material claim and its evidence before publishing."
+  };
+}
+
 export function assessOfferClarity(input) {
   const checks = [
     { key: "business", label: "Business identity", provided: Boolean(clean(input.business)), why: "The buyer should know who is making the offer.", nextStep: "Use the public-facing business or brand name." },
@@ -191,7 +225,8 @@ export function buildGrowthPack(input) {
   ];
   const objections = buildBuyerObjections(input);
   const offerClarity = assessOfferClarity(input);
-  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
+  const claimReview = reviewMarketingClaims(input);
+  return {business,product,audience,problem,offer,offerNote,proof:suppliedProof,proofStatus,proofNote,differentiator,included,objection,objectionAnswer,offerClarity,claimReview,cta,channel,positioning,buyerSnapshot,landing,social,emails,calendar,automation,digitalAsset,metrics,reviewChecklist,objections,promoGuardrail:input.promoGuardrail || null};
 }
 
 export function formatGrowthPack(pack) {
@@ -200,6 +235,7 @@ export function formatGrowthPack(pack) {
     "## Buyer and positioning\n" + pack.positioning + "\\n\\n" + pack.offerNote,
     "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
     "## Offer detail coverage — completeness checklist, not a sales prediction\n" + pack.offerClarity.score + "/" + pack.offerClarity.total + " details supplied (" + pack.offerClarity.coveragePercent + "%).\n" + pack.offerClarity.disclaimer + "\n" + pack.offerClarity.checks.map(x => "- [" + (x.status === "missing" ? " " : "x") + "] " + x.label + ": " + (x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.")).join("\n"),
+    "## Marketing claim review — keyword screen only\n" + pack.claimReview.disclaimer + "\n" + (pack.claimReview.findings.length ? pack.claimReview.findings.map(x => "- **" + x.field + " — " + x.category + ":** " + x.phrases.join(", ") + ". " + x.action).join("\n") : "No keyword flags detected. This does not verify claims or prove that copy is safe."),
     "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
     "## Social drafts\n" + pack.social.map(x => "### " + x.name + "\n_" + x.purpose + "_\n\n" + x.copy).join("\n\n"),
     "## Email drafts — consent required before marketing send\n" + pack.emails.map(x => "### " + x.stage + "\n_" + x.purpose + "_\n\n**Subject:** " + x.subject + "\n\n" + x.body).join("\n\n"),
