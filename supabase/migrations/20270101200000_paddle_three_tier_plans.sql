@@ -128,6 +128,7 @@ begin
      or p_customer_id is null
      or p_subscription_id is null
      or p_price_id is null
+     or p_plan is null
      or p_plan not in ('starter', 'pro', 'advanced')
      or p_status is null
      or p_status not in ('active', 'trialing', 'past_due', 'paused', 'canceled', 'inactive') then
