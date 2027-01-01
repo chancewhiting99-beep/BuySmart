@@ -2,9 +2,9 @@
 
 > **DRAFT FOR OWNER, PADDLE, AND LEGAL REVIEW — NOT EFFECTIVE OR READY FOR CUSTOMER DISPLAY.**
 >
-> This draft proposes a straightforward subscription policy. It must be reconciled with Paddle's approved live configuration, mandatory consumer law, checkout wording, customer-portal behavior, and the Company's actual refund authority before publication.
+> This draft proposes a straightforward subscription policy. It must be reconciled with Paddle's approved live configuration, mandatory consumer law, checkout wording, customer-portal behavior, and the Owner's actual refund authority before publication.
 
-**Proposed operator:** SavageDeals LLC (“Company,” “we,” “us,” or “our”)  
+**Proposed operator:** [OWNER'S VERIFIED LEGAL NAME], an individual sole trader operating BUY SMART (“Owner,” “we,” “us,” or “our”)  
 **Service:** BUY SMART  
 **Draft date:** January 1, 2027  
 **Proposed effective date:** [DATE — OWNER TO APPROVE]  
@@ -40,7 +40,7 @@ If a subscription is paused, past due, or otherwise in a payment-recovery state,
 
 You may request a refund by contacting [SUPPORT EMAIL] or using the refund/support route displayed by the payment provider. Include the transaction date, account email, and a brief explanation. Do not send payment-card details or authentication codes.
 
-**Proposed default policy for owner approval:** subscription fees are generally non-refundable once a billing period has begun, except where a refund is required by applicable law or approved by the Company. We will review requests involving duplicate charges, billing errors, unauthorized transactions, material failure to provide paid access, or other circumstances that warrant correction. Any refund approved will be processed through the original payment method or the payment provider's supported process.
+**Proposed default policy for owner approval:** subscription fees are generally non-refundable once a billing period has begun, except where a refund is required by applicable law or approved by the Owner. We will review requests involving duplicate charges, billing errors, unauthorized transactions, material failure to provide paid access, or other circumstances that warrant correction. Any refund approved will be processed through the original payment method or the payment provider's supported process.
 
 This proposed default is not final. The owner must decide whether to offer a first-purchase cooling-off period or a goodwill refund window and confirm that the policy is permitted by law and supported by Paddle. Do not advertise a refund window until the workflow and funding responsibility are verified.
 
@@ -66,7 +66,7 @@ Nothing in this Policy excludes, restricts, or replaces any refund, cancellation
 
 ## 9. Contact
 
-**SavageDeals LLC / BUY SMART**  
+**[OWNER'S VERIFIED LEGAL NAME] / BUY SMART**  
 Email: [SUPPORT EMAIL]  
 Mail: [BUSINESS MAILING ADDRESS]
 
