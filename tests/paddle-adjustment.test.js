@@ -100,11 +100,32 @@ test("staged adjustment migration keeps the revocation rule and service-role-onl
   assert.match(sql, /set search_path = ''/);
   assert.match(sql, /revoke all on function public\.apply_paddle_adjustment[^;]*from public, anon, authenticated;/);
   assert.match(sql, /grant execute on function public\.apply_paddle_adjustment[^;]*to service_role;/);
-  assert.match(sql, /p_occurred_at >= last_event_at/);
+  assert.match(sql, /paddle_access_suspended = true/);
+  assert.match(sql, /greatest\(coalesce\(last_event_at, p_occurred_at\), p_occurred_at\)/);
+  assert.match(sql, /Paddle adjustment account mapping not ready/);
+  assert.ok(sql.indexOf("select b.user_id") < sql.indexOf("insert into private.paddle_webhook_events"), "mapping must resolve before event deduplication so Paddle can retry out-of-order delivery");
+  assert.match(sql, /current_period_end = null/);
 });
 
 test("Keepa research uses the shared Pro entitlement rule, including period expiry", () => {
   const source = readFileSync(new URL("../supabase/functions/keepa-search/index.ts", import.meta.url), "utf8");
   assert.match(source, /hasActiveProEntitlement/);
   assert.match(source, /current_period_end,updated_at/);
+});
+
+
+test("subscription lifecycle sync cannot restore Pro while an adjustment suspension is active", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20270101160000_paddle_live_billing.sql", import.meta.url), "utf8");
+  assert.match(sql, /paddle_access_suspended boolean not null default false/);
+  assert.match(sql, /when v_access_suspended then 'free'/);
+  assert.match(sql, /when v_access_suspended then 'inactive'/);
+  assert.match(sql, /when v_access_suspended then null else p_period_end/);
+  assert.match(sql, /get_paddle_access_suspension/);
+});
+
+test("checkout refuses to collect payment when account provisioning is suspended", () => {
+  const source = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
+  assert.match(source, /rpc\/get_paddle_access_suspension/);
+  assert.match(source, /if \(accessSuspended\) return json/);
+  assert.ok(source.indexOf("get_paddle_access_suspension") < source.indexOf("api.paddle.com/transactions"));
 });
