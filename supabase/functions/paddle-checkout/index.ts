@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
   });
   const transactionPayload = await transactionResponse.json().catch(() => ({}));
   const transactionId = transactionPayload?.data?.id;
-  if (!transactionResponse.ok || typeof transactionId !== "string" || !/^txn_[a-z0-9]+$/i.test(transactionId)) {
+  if (!transactionResponse.ok || typeof transactionId !== "string" || !/^txn_[a-z0-9]{26}$/i.test(transactionId)) {
     return json({ error: "Paddle could not prepare a secure live checkout. No payment was confirmed." }, 502);
   }
 
