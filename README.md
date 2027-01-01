@@ -12,7 +12,7 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 
 - **Campaign Studio:** free offer planning and campaign-readiness checks, plus a Pro campaign-kit generator that prepares buyer and offer briefs, landing-page copy, social drafts, lifecycle-message drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
 - **Margin-Safe Promotion Planner:** calculates a maximum discount from owner-entered selling price, product cost, fees, fulfillment, other variable costs and target contribution.
-- **Customer Acquisition Economics:** calculates contribution before marketing, break-even CAC, maximum allowable CAC at the seller's target contribution, break-even/target ROAS and an optional campaign budget ceiling from explicit owner-entered costs.
+- **Customer Acquisition Economics:** calculates contribution before marketing, break-even CAC, maximum allowable CAC at the seller's target contribution, paid-media ROAS equivalents (when ad spend is the acquisition cost) and an optional acquisition budget ceiling from explicit owner-entered costs.
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
 - **CRM & Leads:** private contact records, follow-up dates and an owner-only website inquiry inbox.
