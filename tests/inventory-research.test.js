@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   WORKSPACE_TABS, normalizeTab, hasPaidPlan, inventoryAllowance, inventoryErrorMessage,
-  validateInventoryItem, validateSaleRecord, validateSearchQuery, keepaErrorMessage, readFunctionError, summarizeKeepaStats,
+  validateInventoryItem, validateSaleRecord, validateSearchQuery, keepaErrorMessage, readFunctionError, summarizeKeepaStats, hasMarketplaceProAccess,
 } from "../src/inventory-research.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -99,4 +99,20 @@ test("Keepa stats are summarized by price type and window", () => {
   ]);
   assert.deepEqual(summarizeKeepaStats(null), []);
   assert.deepEqual(summarizeKeepaStats({}), []);
+});
+
+test("Amazon research access mirrors the deployed keepa-search Pro rules", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  const future = "2027-02-01T00:00:00Z";
+  const past = "2026-12-01T00:00:00Z";
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "trialing", current_period_end: future }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: past }, now), false);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active" }, now), false);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "canceled", current_period_end: future }, now), false);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
+  assert.equal(hasMarketplaceProAccess({ plan: "power", status: "active" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "free", status: "active", current_period_end: future }, now), false);
+  assert.equal(hasMarketplaceProAccess(null, now), false);
 });

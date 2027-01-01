@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail, assessOfferClarity, reviewMarketingClaims } from "../src/growth-studio.js";
+import { buildGrowthPack as buildServerGrowthPack } from "../supabase/functions/_shared/growth-studio.js";
+import { formatGrowthPack as formatBrowserPack, calculatePromoGuardrail as calculateBrowserGuardrail } from "../src/growth-studio-client.js";
 
 const sample = {
   business: "Northstar Goods",
@@ -16,11 +19,19 @@ const sample = {
 test("builds a coordinated campaign and digital asset kit", () => {
   const pack = buildGrowthPack(sample);
   assert.equal(pack.social.length, 3);
-  assert.equal(pack.emails.length, 3);
+  assert.equal(pack.emails.length, 6);
+  assert.ok(pack.emails.some(x => x.sequenceType === "transactional"));
+  assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent|permission/i.test(x.consentRequired)));
   assert.equal(pack.calendar.length, 7);
-  assert.equal(pack.automation.length, 4);
-  assert.match(pack.digitalAsset.format, /Proposed paid digital product outline/);
-  assert.equal(pack.digitalAsset.sections.length, 6);
+  assert.equal(pack.automation.length, 5);
+  assert.ok(pack.automation.every(x => x.condition && x.ifTrue && x.ifFalse && x.exitConditions && x.exceptionHandling));
+  assert.equal(pack.trackingPlan.length, 6);
+  assert.match(pack.utmPlan.campaign, /northstar-goods-checkout-recovery-kit/);
+  assert.match(pack.digitalAsset.format, /Completed, editable buyer action guide/);
+  assert.equal(pack.digitalAsset.steps.length, 6);
+  assert.equal(pack.digitalAsset.worksheet.length, 7);
+  assert.equal(pack.digitalAsset.checklist.length, 10);
+  assert.ok(pack.digitalAsset.steps.every(step => step.instructions.length >= 4));
 });
 
 test("does not invent customer proof", () => {
@@ -42,9 +53,14 @@ test("uses supplied proof in the assets", () => {
 
 test("formats the campaign kit for export", () => {
   const formatted = formatGrowthPack(buildGrowthPack(sample));
-  assert.match(formatted, /Landing page/);
-  assert.match(formatted, /Proposed digital asset outline/);
-  assert.match(formatted, /Follow-up automation blueprint/);
+  assert.match(formatted, /Landing page package/);
+  assert.match(formatted, /Trust and terms to complete/);
+  assert.match(formatted, /Email lifecycle drafts/);
+  assert.match(formatted, /Completed buyer action guide/);
+  assert.match(formatted, /Worksheets/);
+  assert.match(formatted, /Worked example/);
+  assert.match(formatted, /Completion checklist/);
+  assert.match(formatted, /Customer journey and follow-up blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft only/);
 });
@@ -109,7 +125,7 @@ test("uses optional product details and supplied proof without overstating them"
   assert.equal(pack.proofStatus, "owner_supplied");
   assert.match(pack.proofNote, /Verify permission, accuracy, context and substantiation/);
   assert.match(pack.social[1].copy, /customer-approved quote/);
-  assert.match(pack.emails[0].body, /information you requested/);
+  assert.match(pack.emails[0].body, /You asked us to send information/);
 });
 
 test("keeps objections unanswered until real product terms are confirmed", () => {
@@ -125,22 +141,28 @@ test("one primary CTA stays consistent across the core assets", () => {
   assert.equal(pack.landing.cta, sample.cta);
   assert.match(pack.social[0].copy, /See the workflow/);
   assert.match(pack.social[2].copy, /See the workflow/);
-  assert.match(pack.emails[0].body, /See the workflow/);
   assert.match(pack.emails[2].body, /See the workflow/);
 });
 
-test("marks digital asset contents as proposed rather than existing product features", () => {
+test("produces a complete practical buyer action guide instead of an outline", () => {
   const pack = buildGrowthPack(sample);
-  assert.match(pack.digitalAsset.format, /Proposed/);
-  assert.match(pack.digitalAsset.scopeNote, /not existing product features/);
+  assert.match(pack.digitalAsset.format, /Completed, editable buyer action guide/);
+  assert.match(pack.digitalAsset.introduction, /clear, manageable decision/);
+  assert.match(pack.digitalAsset.steps[0].instructions.join(" "), /observed/);
+  assert.match(pack.digitalAsset.workedExample.label, /Illustrative example only/);
+  assert.match(pack.digitalAsset.safetyNote, /does not promise sales/);
+  assert.match(formatGrowthPack(pack), /Decision record template/);
 });
 
 test("includes review guardrails and consent-aware automation", () => {
   const pack = buildGrowthPack(sample);
   assert.ok(pack.reviewChecklist.length >= 5);
-  assert.match(pack.automation[0].trigger, /channel-specific marketing consent/);
-  assert.match(pack.automation[1].step, /Recheck consent and suppression/);
-  assert.match(formatGrowthPack(pack), /consent required before marketing send/i);
+  assert.match(pack.automation[1].trigger, /affirmative opt-in/);
+  assert.match(pack.automation[1].condition, /suppression check passes/);
+  assert.match(pack.automation[3].condition, /authentic/);
+  assert.match(formatGrowthPack(pack), /\*\*Consent:\*\*/i);
+  assert.ok(pack.emails.every(x => x.timing && x.trigger && x.eligibility && x.suppression && x.stopConditions));
+  assert.ok(pack.emails.some(x => x.stage.includes("Purchase confirmation") && x.sequenceType === "transactional"));
   assert.match(formatGrowthPack(pack), /Pre-publication review/);
 });
 
@@ -156,7 +178,7 @@ test("frames buyer problems as quoted input rather than forcing awkward grammar"
   assert.match(pack.positioning, /address this problem: “visitors abandon checkout before paying”/);
   assert.match(pack.landing.subheadline, /facing this problem: “visitors abandon checkout before paying”/);
   assert.match(pack.social[0].copy, /For small ecommerce stores: if this sounds familiar/);
-  assert.match(pack.emails[1].body, /issue you described — “visitors abandon checkout before paying” —/);
+  assert.match(pack.emails[1].body, /issue — “visitors abandon checkout before paying” —/);
   assert.match(pack.digitalAsset.promise, /this problem: “visitors abandon checkout before paying”/);
 });
 
@@ -235,4 +257,53 @@ test("adds claim review to the generated pack and export", () => {
   assert.equal(pack.claimReview.status, "review_required");
   assert.match(formatGrowthPack(pack), /Marketing claim review — keyword screen only/);
   assert.match(formatGrowthPack(pack), /does not verify claims/);
+});
+
+test("server-only generator and browser-safe export utilities stay in parity", () => {
+  const sourcePack = buildGrowthPack(sample);
+  const serverPack = buildServerGrowthPack(sample);
+  assert.deepEqual(serverPack, sourcePack);
+  assert.equal(formatBrowserPack(serverPack), formatGrowthPack(sourcePack));
+  const assumptions = {
+    price: 100, costOfGoods: 35, feeRate: 0.13, shipping: 8,
+    otherCosts: 2, targetContribution: 20, plannedDiscountRate: 10
+  };
+  assert.deepEqual(calculateBrowserGuardrail(assumptions), calculatePromoGuardrail(assumptions));
+});
+
+[["local", buildGrowthPack], ["server", buildServerGrowthPack]].forEach(([name, generate]) => {
+  test(name + " generator uses the supplied product mechanism in how it works", () => {
+    const pack = generate({ ...sample, mechanism: "  Scan the saved cart.\nShow the store owner recovery steps.  " });
+    assert.deepEqual(pack.landing.howItWorks, ["Scan the saved cart. Show the store owner recovery steps."]);
+    assert.ok(formatGrowthPack(pack).includes("## How it works\n1. Scan the saved cart. Show the store owner recovery steps."));
+    assert.equal(formatBrowserPack(pack), formatGrowthPack(pack));
+  });
+
+  test(name + " generator keeps the default how it works steps when no mechanism is supplied", () => {
+    const defaults = ["Review the problem and intended buyer.", "Check the confirmed inclusions, requirements and exclusions.", "Choose the next step only if the offer fits your situation."];
+    assert.deepEqual(generate(sample).landing.howItWorks, defaults);
+    for (const mechanism of ["", "   ", null]) {
+      assert.deepEqual(generate({ ...sample, mechanism }).landing.howItWorks, defaults);
+    }
+  });
+});
+
+test("keeps the Markdown export URL alive briefly so the browser can start downloading", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /link\.click\(\);[\s\S]*?setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 1000\)/);
+});
+
+test("optional product mechanism input is collected and accepted by the generation endpoint", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  const endpoint = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
+  assert.match(ui, /How does your product actually work\? \(optional\)<\/label><textarea id="growth-mechanism"/);
+  assert.match(ui, /mechanism: document\.querySelector\("#growth-mechanism"\)\.value/);
+  assert.match(endpoint, /mechanism: 800/);
+});
+
+
+test("describes Pro campaign generation as server-side and entitlement-verified", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /generated securely on the server after your membership is verified/);
+  assert.doesNotMatch(ui, /starter generator runs locally/i);
 });

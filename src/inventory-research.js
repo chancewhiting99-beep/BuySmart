@@ -7,11 +7,28 @@ export function normalizeTab(tab) {
   return WORKSPACE_TABS.includes(tab) ? tab : "growth";
 }
 
-// Mirrors the production keepa-search entitlement check: plan pro or power,
-// status active or trialing. Inventory limits use the same rule in the database trigger.
+const MAX_PAST_DUE_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Mirrors the inventory database trigger: plan pro or power, status active or trialing.
 export function hasPaidPlan(entitlement) {
   if (!entitlement) return false;
   return ["pro", "power"].includes(entitlement.plan) && ["active", "trialing"].includes(entitlement.status);
+}
+
+// Mirrors the deployed keepa-search Pro check (supabase/functions/_shared/pro-entitlement.js):
+// Pro must be active or trialing with a future period end, or past_due synced within 30 days.
+// Legacy Power keeps the simple active/trialing rule.
+export function hasMarketplaceProAccess(entitlement, now = Date.now()) {
+  if (!entitlement) return false;
+  if (entitlement.plan === "power") return ["active", "trialing"].includes(entitlement.status);
+  if (entitlement.plan !== "pro") return false;
+  if (entitlement.status === "past_due") {
+    const synced = Date.parse(entitlement.updated_at || "");
+    return Number.isFinite(synced) && synced <= now && now - synced <= MAX_PAST_DUE_ACCESS_MS;
+  }
+  if (!["active", "trialing"].includes(entitlement.status)) return false;
+  const periodEnd = Date.parse(entitlement.current_period_end || "");
+  return Number.isFinite(periodEnd) && periodEnd > now;
 }
 
 export const FREE_ACTIVE_INVENTORY_LIMIT = 5;

@@ -1,2 +1,15 @@
 [functions.submit-website-inquiry]
 verify_jwt = false
+
+[functions.paddle-webhook]
+verify_jwt = false
+
+
+[functions.generate-growth-pack]
+verify_jwt = true
+
+[functions.paddle-portal-session]
+verify_jwt = true
+
+[functions.paddle-checkout]
+verify_jwt = true

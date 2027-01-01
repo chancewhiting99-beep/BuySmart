@@ -1,4 +1,4 @@
-import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
+import { formatGrowthPack, calculatePromoGuardrail } from "./growth-studio-client.js";
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
 import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
@@ -9,7 +9,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="card span-12"><div class="eyebrow">PROACTIVE GROWTH INTELLIGENCE</div><h3>Find the gaps before you launch</h3><p class="small muted">These checks use the information you enter. They do not access live store, ad or customer data, and they never publish, send or spend.</p><div class="fields"><div class="field"><label>Campaign destination URL</label><input id="preflight-destination" type="url" placeholder="https://yourstore.com/product"></div><div class="field"><label>Tracking readiness</label><select id="preflight-tracking"><option value="unknown">Not checked</option><option value="planned">Tracking plan documented</option><option value="verified">Events tested and verified</option></select></div><div class="field"><label>Primary customer channel</label><select id="preflight-channel"><option value="onsite">On-site / landing page</option><option value="social">Organic social</option><option value="paid">Paid advertising</option><option value="email">Email</option><option value="sms">SMS</option></select></div><div class="field"><label>Marketing consent status (email/SMS)</label><select id="preflight-consent"><option value="unknown">Not verified</option><option value="verified">Purpose- and channel-specific consent verified</option><option value="not_applicable">Not applicable to this campaign</option></select></div></div><div class="actions"><button id="growth-readiness">Check growth readiness</button><button class="primary" id="campaign-preflight">Run campaign preflight</button></div><div id="intelligence-result" aria-live="polite"></div></div>' +
     '<div class="card span-12"><h3>Margin-safe promotion planner</h3><p class="small muted">Calculate the maximum discount your product can support after product cost, channel fees, shipping and other variable costs—while protecting your target contribution.</p><div class="fields"><div class="field"><label>Selling price ($)</label><input id="margin-price" type="number" min="0.01" step=".01" value="100"></div><div class="field"><label>Product cost ($)</label><input id="margin-cogs" type="number" min="0" step=".01" value="35"></div><div class="field"><label>Marketplace / payment fee (%)</label><input id="margin-fee" type="number" min="0" max="99.9" step=".1" value="13"></div><div class="field"><label>Shipping and fulfillment ($)</label><input id="margin-shipping" type="number" min="0" step=".01" value="8"></div><div class="field"><label>Other variable costs / returns allowance ($)</label><input id="margin-other" type="number" min="0" step=".01" value="2"></div><div class="field"><label>Minimum contribution wanted ($)</label><input id="margin-target" type="number" min="0" step=".01" value="20"></div><div class="field"><label>Planned discount (%)</label><input id="margin-planned" type="number" min="0" max="100" step=".5" value="10"></div></div><div class="actions"><button class="primary" id="margin-calc">Check my promotion</button></div><div id="margin-result" class="notice">Enter your costs and check whether the planned promotion protects your target.</div></div>' +
     '<div class="card span-8" id="first-campaign-builder"><div class="eyebrow">YOUR FIRST CAMPAIGN · GUIDED START</div><h3>Build a complete growth campaign kit</h3>' +
-    '<p class="small muted">Start with one product and one buyer. Follow the three steps below; the checklist updates as you fill in the essentials.</p><div class="notice"><b>Step 1 — Define the buyer:</b> name the business, product, ideal customer and the costly problem they want solved.<br><b>Step 2 — Make the offer clear:</b> describe the outcome and add only proof you can genuinely support.<br><b>Step 3 — Build and review:</b> generate the kit, check every claim and save a private draft when it is ready.</div><div id="first-campaign-progress" class="small muted" aria-live="polite">Campaign setup: 0 of 5 essentials complete.</div><p class="small muted">Check your maximum safe discount, then turn one offer into landing-page copy, social posts, emails, a seven-day campaign plan, a follow-up blueprint and a measurement checklist. The starter generator runs locally with no paid AI API calls.</p>' +
+    '<p class="small muted">Start with one product and one buyer. Follow the three steps below; the checklist updates as you fill in the essentials.</p><div class="notice"><b>Step 1 — Define the buyer:</b> name the business, product, ideal customer and the costly problem they want solved.<br><b>Step 2 — Make the offer clear:</b> describe the outcome and add only proof you can genuinely support.<br><b>Step 3 — Build and review:</b> generate the kit, check every claim and save a private draft when it is ready.</div><div id="first-campaign-progress" class="small muted" aria-live="polite">Campaign setup: 0 of 5 essentials complete.</div><p class="small muted">Check your maximum safe discount, then turn one offer into landing-page copy, social posts, emails, a seven-day campaign plan, a follow-up blueprint and a measurement checklist. Your Pro campaign kit is generated securely on the server after your membership is verified; BUY SMART does not send campaigns or spend ad budget.</p>' +
     '<div class="fields">' +
     '<div class="field"><label>Business / brand name</label><input id="growth-business" maxlength="160" placeholder="Your business name"></div>' +
     '<div class="field"><label>Product or service</label><input id="growth-product" maxlength="160" placeholder="What are you selling?"></div>' +
@@ -28,13 +28,14 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field full"><button type="button" id="offer-audience-alignment">Review offer against buyer needs</button><div id="offer-audience-result" aria-live="polite"></div></div>' +
     '<div class="field full"><label>Offer / outcome</label><input id="growth-offer" maxlength="500" placeholder="e.g. Launch a conversion-ready product campaign in one afternoon"></div>' +
     '<div class="field full"><label>What is actually included? (optional)</label><textarea id="growth-included" rows="2" maxlength="1000" placeholder="List real deliverables, features, quantities or service scope. Separate items with commas."></textarea></div>' +
+    '<div class="field full"><label>How does your product actually work? (optional)</label><textarea id="growth-mechanism" rows="2" maxlength="800" placeholder="Explain the method, steps or experience in plain language"></textarea></div>' +
     '<div class="field full"><label>What makes this offer meaningfully different? (optional)</label><textarea id="growth-differentiator" rows="2" maxlength="1000" placeholder="A specific, verifiable difference. Leave blank if you are not sure."></textarea></div>' +
     '<div class="field full"><label>What question or concern might stop a buyer? (optional)</label><input id="growth-objection" maxlength="300" placeholder="e.g. Will this work with my current store platform?"></div>' +
     '<div class="field full"><label>Verified answer to that concern (optional)</label><textarea id="growth-objection-answer" rows="2" maxlength="1000" placeholder="Answer only with confirmed product behavior, requirements and published terms. Leave blank if unsure."></textarea></div>' +
     '<div class="field full"><label>Real proof (optional)</label><textarea id="growth-proof" rows="2" maxlength="1000" placeholder="A genuine customer quote, case study, demonstration or product detail. Do not invent proof."></textarea></div>' +
     '<div class="field"><label>Call to action</label><input id="growth-cta" maxlength="120" value="See how it works"></div>' +
     '<div class="field"><label>Primary asset focus</label><select id="growth-channel"><option value="omnichannel">Full campaign kit</option><option value="social">Social-first campaign</option><option value="email">Email nurture</option><option value="landing_page">Landing page</option><option value="digital_product">Digital product launch</option></select></div>' +
-    '</div><div class="actions"><button class="primary" id="generate-growth">Generate my campaign kit</button><button id="copy-growth" disabled>Copy complete kit</button><button id="save-growth" disabled>Save private draft</button></div><div id="growth-output"></div></div>' +
+    '</div><div class="actions"><button class="primary" id="generate-growth">Generate my Pro campaign kit</button><button id="copy-growth" disabled>Copy complete kit</button><button id="download-growth" disabled>Download campaign kit (.md)</button><button id="save-growth" disabled>Save private draft</button></div><div class="notice">Full campaign-kit generation requires an active Pro subscription. Free accounts can use offer planning, manual scorecards and contribution checks. No campaign kit is generated unless your Pro access is verified.</div><div id="growth-output"></div></div>' +
     '<div class="card span-4"><h3>What your kit includes</h3><p class="small muted">01 · Positioning statement</p><p class="small muted">02 · Landing page headline, subhead and benefits</p><p class="small muted">03 · Three social post drafts</p><p class="small muted">04 · Welcome, education and offer emails</p><p class="small muted">05 · Seven-day launch calendar</p><p class="small muted">06 · Trigger-based follow-up blueprint</p><p class="small muted">07 · Sales and contribution metrics</p><div class="notice">Draft only: nothing is published, sent or charged. Review all claims before use.</div></div>' +
     '<div class="card span-12"><div class="section-head"><h2>Your saved campaign assets</h2><span class="pill">Private to your account</span></div><div id="growth-library" class="small muted">Loading saved drafts…</div></div>' +
     '<div class="card span-12"><h3>Growth scorecard</h3><p class="small muted">Enter real campaign-period numbers from your store and channel analytics. This is manual attribution until store and marketing integrations are connected. Contribution = revenue minus refunds, discounts, fulfillment, platform fees and campaign spend.</p>' +
@@ -71,6 +72,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
   const saveButton = document.querySelector("#save-growth");
+  const downloadButton = document.querySelector("#download-growth");
   const invalidateGuardrail = () => {
     if (!currentGuardrail) return;
     currentGuardrail = null;
@@ -145,17 +147,17 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       (pack.proof ? '<div class="growth-asset"><b>Owner-supplied proof — verify before use</b><p>' + esc(pack.proof) + '</p></div>' : '') +
       '<h4>Buyer questions that need real answers</h4>' + pack.objections.map(x => '<div class="growth-asset"><b>' + esc(x.question) + '</b><p>' + esc(x.response) + '</p><p class="small muted">Response status: ' + esc(x.responseStatus) + '</p><p class="small muted">' + esc(x.evidenceNeeded) + '</p></div>' ).join('') +
       (pack.promoGuardrail ? '<h4>Margin-safe promotion guardrail</h4><div class="growth-asset"><b>Maximum safe discount: ' + money(pack.promoGuardrail.maxDiscountAmount) + ' (' + pack.promoGuardrail.maxDiscountPercent.toFixed(1) + '%)</b><p>At the planned discount of ' + pack.promoGuardrail.plannedDiscountRate.toFixed(1) + '%, estimated contribution is ' + money(pack.promoGuardrail.plannedContribution) + ' against a target of ' + money(pack.promoGuardrail.targetContribution) + '. Status: ' + (pack.promoGuardrail.safe ? 'within target' : 'outside target') + '.</p><p class="small muted">Assumptions: selling price ' + money(pack.promoGuardrail.price) + '; product cost ' + money(pack.promoGuardrail.costOfGoods) + '; fee ' + (pack.promoGuardrail.feeRate * 100).toFixed(1) + '%; shipping/fulfillment ' + money(pack.promoGuardrail.shipping) + '; other costs ' + money(pack.promoGuardrail.otherCosts) + '. Owner-entered figures; tax is excluded unless included in other costs.</p></div>' : '') +
-      '<h4>Landing page</h4><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><ul>' +
-      pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
-      '<h4>Social drafts</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + '</b><p>' + esc(x.copy) + '</p></div>').join("") +
-      '<h4>Email sequence</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.subject) + '</b><p>' + esc(x.body).replaceAll("\n", "<br>") + '</p></div>').join("") +
+      '<h4>Complete landing-page package</h4><p><b>Title:</b> ' + esc(pack.landing.title) + '</p><p><b>Meta description:</b> ' + esc(pack.landing.metaDescription) + '</p><p><b>' + esc(pack.landing.headline) + '</b></p><p>' + esc(pack.landing.subheadline) + '</p><h5>Problem</h5><p>' + esc(pack.landing.problemSection) + '</p><h5>Intended benefits</h5><ul>' + pack.landing.benefits.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><h5>Inclusions and offer details</h5><ul>' + pack.landing.bullets.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><h5>How it works</h5><ol>' + pack.landing.howItWorks.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol><h5>FAQ</h5>' + pack.landing.faq.map(x => '<p><b>' + esc(x.question) + '</b><br>' + esc(x.answer) + '</p>').join("") + '<h5>Trust and terms placeholders</h5><ul>' + pack.landing.trustAndTerms.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p><b>CTA:</b> ' + esc(pack.landing.cta) + '</p>' +
+      '<h4>Social campaign and creative briefs</h4>' + pack.social.map(x => '<div class="growth-asset"><b>' + esc(x.name) + ' · ' + esc(x.channel) + '</b><p><b>Purpose:</b> ' + esc(x.purpose) + '</p><p><b>Hook:</b> ' + esc(x.hook) + '</p><p>' + esc(x.copy) + '</p><p><b>Creative direction:</b> ' + esc(x.creativeDirection) + '</p><p><b>Alt text:</b> ' + esc(x.altText) + '</p></div>').join("") +
+      '<h4>Email lifecycle package</h4>' + pack.emails.map(x => '<div class="growth-asset"><b>' + esc(x.stage) + ' · ' + esc(x.sequenceType) + '</b><p><b>Purpose:</b> ' + esc(x.purpose) + '</p><p><b>Timing:</b> ' + esc(x.timing) + '</p><p><b>Trigger:</b> ' + esc(x.trigger) + '</p><p><b>Eligibility:</b> ' + esc(x.eligibility) + '</p><p><b>Consent:</b> ' + esc(x.consentRequired) + '</p><p><b>Suppression:</b> ' + esc(x.suppression) + '</p><p><b>Stop conditions:</b> ' + esc(x.stopConditions) + '</p><p><b>Subject:</b> ' + esc(x.subject) + '</p><p><b>Preheader:</b> ' + esc(x.preheader) + '</p><p>' + esc(x.body).replaceAll("\n", "<br>") + '</p></div>').join("") +
       '<h4>Seven-day campaign plan</h4><ul>' + pack.calendar.map(x => '<li><b>' + esc(x.day) + ' · ' + esc(x.theme) + ':</b> ' + esc(x.brief) + ' <span class="small muted">Asset: ' + esc(x.asset) + ' · Buyer question: ' + esc(x.buyerQuestion) + '</span></li>').join("") + '</ul>' +
-      '<h4>Follow-up automation blueprint</h4><ol>' + pack.automation.map(x => '<li><b>' + esc(x.wait) + ':</b> ' + esc(x.trigger) + ' — ' + esc(x.step) + '</li>').join("") + '</ol>' +
-      '<h4>Digital asset outline</h4><div class="growth-asset"><b>' + esc(pack.digitalAsset.title) + ' · ' + esc(pack.digitalAsset.format) + '</b><p>' + esc(pack.digitalAsset.promise) + '</p><ul>' + pack.digitalAsset.sections.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p>Deliverables: ' + esc(pack.digitalAsset.deliverables.join(", ")) + '</p></div><h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
+      '<h4>Customer journey and follow-up blueprint</h4>' + pack.automation.map((x,i) => '<div class="growth-asset"><b>' + (i+1) + '. ' + esc(x.name) + '</b><p><b>Trigger:</b> ' + esc(x.trigger) + '</p><p><b>Timing:</b> ' + esc(x.wait) + '</p><p><b>Condition:</b> ' + esc(x.condition) + '</p><p><b>If eligible:</b> ' + esc(x.ifTrue) + '</p><p><b>If not eligible:</b> ' + esc(x.ifFalse) + '</p><p><b>Success event:</b> ' + esc(x.successEvent) + '</p><p><b>Exit conditions:</b> ' + esc(x.exitConditions) + '</p><p><b>Exception handling:</b> ' + esc(x.exceptionHandling) + '</p><p><b>Approval:</b> ' + esc(x.approvalRequired) + '</p></div>').join("") + '<h4>Tracking and UTM plan</h4>' + pack.trackingPlan.map(x => '<div class="growth-asset"><b>' + esc(x.event) + '</b><p>' + esc(x.when) + '</p><p><b>Properties:</b> ' + esc(x.properties.join(", ")) + '</p><p>' + esc(x.rule) + '</p></div>').join("") + '<p><b>UTM campaign:</b> ' + esc(pack.utmPlan.campaign) + '</p><p><b>UTM rule:</b> ' + esc(pack.utmPlan.rule) + '</p>' +
+      '<h4>Completed buyer action guide</h4><div class="growth-asset"><b>' + esc(pack.digitalAsset.title) + ' · ' + esc(pack.digitalAsset.format) + '</b><p>' + esc(pack.digitalAsset.audienceFit) + '</p><p>' + esc(pack.digitalAsset.promise) + '</p><p>' + esc(pack.digitalAsset.introduction) + '</p>' + pack.digitalAsset.steps.map((step,i) => '<h5>Step ' + (i+1) + ': ' + esc(step.title) + '</h5><p>' + esc(step.purpose) + '</p><ul>' + step.instructions.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><p><b>Output:</b> ' + esc(step.output) + '</p>').join("") + '<h5>Worksheets</h5>' + pack.digitalAsset.worksheet.map(section => '<h6>' + esc(section.label) + '</h6><p>' + esc(section.prompt) + '</p><ul>' + section.fields.map(field => '<li>' + esc(field) + ': ______________________________</li>').join("") + '</ul>').join("") + '<h5>Worked example</h5><p><b>' + esc(pack.digitalAsset.workedExample.label) + '</b></p><p>' + esc(pack.digitalAsset.workedExample.context) + '</p><ul>' + pack.digitalAsset.workedExample.method.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><p>' + esc(pack.digitalAsset.workedExample.lesson) + '</p><h5>Completion checklist</h5><ul>' + pack.digitalAsset.checklist.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul><h5>Decision record template</h5><p>' + esc(pack.digitalAsset.decisionTemplate) + '</p><h5>Next step</h5><p>' + esc(pack.digitalAsset.nextStep) + '</p><p class="small muted">' + esc(pack.digitalAsset.safetyNote) + '</p></div><h4>What to measure</h4><ul>' + pack.metrics.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' +
       '<h4>Before you publish</h4><ul>' + pack.reviewChecklist.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<p class="small muted">The automation is a blueprint, not an active connection to your store or email provider. Email marketing requires verified channel-specific consent and suppression checks before sending.</p></div>';
     copyButton.disabled = false;
     saveButton.disabled = false;
+    downloadButton.disabled = false;
   }
 
   document.querySelector("#margin-calc").onclick = () => {
@@ -185,7 +187,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     }
   };
 
-  document.querySelector("#generate-growth").onclick = () => {
+  document.querySelector("#generate-growth").onclick = async () => {
     const input = {
       business: document.querySelector("#growth-business").value,
       product: document.querySelector("#growth-product").value,
@@ -203,6 +205,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       offer: document.querySelector("#growth-offer").value,
       proof: document.querySelector("#growth-proof").value,
       included: document.querySelector("#growth-included").value,
+      mechanism: document.querySelector("#growth-mechanism").value,
       differentiator: document.querySelector("#growth-differentiator").value,
       objection: document.querySelector("#growth-objection").value,
       objectionAnswer: document.querySelector("#growth-objection-answer").value,
@@ -214,8 +217,23 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       notice("Complete the business, product, customer, problem and offer fields first.", "error");
       return;
     }
-    currentPack = buildGrowthPack(input);
-    renderPack(currentPack);
+    const generateButton = document.querySelector("#generate-growth");
+    const originalLabel = generateButton.textContent;
+    generateButton.disabled = true;
+    generateButton.textContent = "Checking Pro access and building kit…";
+    try {
+      const { data, error } = await db.functions.invoke("generate-growth-pack", { body: input });
+      if (error || data?.error || !data?.pack) {
+        throw new Error(data?.error || error?.message || "The campaign kit could not be generated.");
+      }
+      currentPack = data.pack;
+      renderPack(currentPack);
+    } catch (error) {
+      notice(error.message || "Could not generate the campaign kit.", "error");
+    } finally {
+      generateButton.disabled = false;
+      generateButton.textContent = originalLabel;
+    }
   };
 
   copyButton.onclick = async () => {
@@ -226,6 +244,22 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     } catch {
       notice("Clipboard access is unavailable. Select and copy the preview instead.", "error");
     }
+  };
+
+  downloadButton.onclick = () => {
+    if (!currentPack) return;
+    const blob = new Blob([formatGrowthPack(currentPack)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = String(currentPack.product || "campaign-kit").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64) || "campaign-kit";
+    link.href = url;
+    link.download = safeName + "-campaign-kit.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // Keep the object URL alive long enough for browsers to start the download.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notice("Campaign kit downloaded as a Markdown file.", "success");
   };
 
   saveButton.onclick = async () => {
