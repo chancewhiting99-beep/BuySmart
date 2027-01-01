@@ -45,3 +45,11 @@ test("rejects malformed transaction references before opening checkout", () => {
   const paddle = { Initialize() {}, Checkout: { open() {} } };
   assert.throws(() => open({ paddle, clientToken: "live_public_client_token", transactionId: "not-a-transaction", customerEmail: "buyer@example.com", successUrl: "https://buy-smart-s6np.onrender.com/welcome" }), /invalid transaction reference/);
 });
+
+test("rejects invalid customer emails and non-production success redirects", () => {
+  const open = createPaddleCheckoutOpener();
+  const paddle = { Initialize() {}, Checkout: { open() {} }, PricePreview() {} };
+  const base = { paddle, clientToken: "live_public_client_token", transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c" };
+  assert.throws(() => open({ ...base, customerEmail: "not-an-email", successUrl: "https://buy-smart-s6np.onrender.com/welcome" }), /customer email/);
+  assert.throws(() => open({ ...base, customerEmail: "buyer@example.com", successUrl: "https://example.com/welcome" }), /success URL/);
+});
