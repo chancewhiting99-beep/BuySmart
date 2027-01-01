@@ -307,3 +307,22 @@ test("describes Pro campaign generation as server-side and entitlement-verified"
   assert.match(ui, /generated securely on the server after your membership is verified/);
   assert.doesNotMatch(ui, /starter generator runs locally/i);
 });
+
+test("includes the acquisition guardrail in a saved campaign kit export", () => {
+  const pack = buildGrowthPack(sample);
+  pack.acquisitionGuardrail = {
+    contributionBeforeAds: 40.6,
+    breakEvenCustomerAcquisitionCost: 40.6,
+    allowableCustomerAcquisitionCost: 25.6,
+    breakEvenRoas: 80 / 40.6,
+    targetRoas: 80 / 25.6,
+    plannedCampaignSpendCeiling: 512,
+    expectedOrders: 20,
+    assumptions: ["Illustrative owner-entered assumptions."]
+  };
+  const formatted = formatBrowserPack(pack);
+  assert.match(formatted, /Profit-first customer acquisition guardrail/);
+  assert.match(formatted, /Allowable CAC at target contribution/);
+  assert.match(formatted, /Target ROAS/);
+  assert.match(formatted, /512\.00 for 20 planned orders/);
+});
