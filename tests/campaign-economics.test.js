@@ -64,3 +64,42 @@ test("distinguishes a partial variable-cost record from a complete one", () => {
   assert.equal(result.contributionAfterListedVariableCosts, null);
   assert.equal(result.contributionCoverage, "partial_variable_cost_data");
 });
+
+
+test("separates first-purchase outcomes from repeat orders and revenue", () => {
+  const result = calculateCampaignEconomics({
+    ...base, new_customers: 8, first_time_orders: 8,
+    first_time_gross_revenue: 800, first_time_discounts: 40, first_time_refunds: 20
+  });
+  assert.equal(result.firstTimeOrders, 8);
+  assert.equal(result.firstTimeNetRevenue, 740);
+  assert.equal(result.repeatOrders, 12);
+  assert.equal(result.repeatNetRevenue, 1060);
+  assert.equal(result.firstTimeRevenueShare, 740 / 1800);
+});
+
+test("keeps first-time and repeat revenue unknown until all first-order deductions are known", () => {
+  const result = calculateCampaignEconomics({
+    ...base, first_time_orders: 8, first_time_gross_revenue: 800,
+    first_time_discounts: 40, first_time_refunds: null
+  });
+  assert.equal(result.firstTimeNetRevenue, null);
+  assert.equal(result.repeatNetRevenue, null);
+});
+
+test("does not invent first-time order or revenue splits when fields are blank", () => {
+  const result = calculateCampaignEconomics(base);
+  assert.equal(result.firstTimeOrders, null);
+  assert.equal(result.firstTimeNetRevenue, null);
+  assert.equal(result.repeatOrders, null);
+  assert.equal(result.repeatNetRevenue, null);
+});
+
+test("rejects invalid first-time buyer counts and monetary values", () => {
+  const result = validateCampaignScorecard({
+    ...base, first_time_orders: 1.5, first_time_gross_revenue: -10
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(x => /first_time_orders/.test(x)));
+  assert.ok(result.errors.some(x => /first_time_gross_revenue/.test(x)));
+});
