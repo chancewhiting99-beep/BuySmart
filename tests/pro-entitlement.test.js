@@ -8,7 +8,7 @@ const recentlySynced = new Date(Date.now() - 60_000).toISOString();
 const staleSync = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
 
 test("grants Pro for active, trialing, and past-due subscriptions within the paid period", () => {
-  assert.equal(hasActiveProEntitlement({ plan: "pro", status: "active", current_period_end: future }), true);
+  assert.equal(hasActiveProEntitlement({ plan: "pro", status: "active", current_period_end: future }), true);\n  assert.equal(hasActiveProEntitlement({ plan: "advanced", status: "active", current_period_end: future }), true);
   assert.equal(hasActiveProEntitlement({ plan: "pro", status: "trialing", current_period_end: future }), true);
   assert.equal(hasActiveProEntitlement({ plan: "pro", status: "past_due", current_period_end: past, updated_at: recentlySynced }), true);
 });
