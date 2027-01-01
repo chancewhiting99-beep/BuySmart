@@ -145,7 +145,7 @@ test("includes review guardrails and consent-aware automation", () => {
 });
 
 test("normalizes control characters and whitespace in user-provided copy", () => {
-  const pack = buildGrowthPack({ ...sample, problem: "  checkout\\n abandonment\\u0000 " });
+  const pack = buildGrowthPack({ ...sample, problem: ["  checkout", " abandonment"].join("\\n") + "\\u0000" });
   assert.equal(pack.problem, "checkout abandonment");
   assert.doesNotMatch(formatGrowthPack(pack), /\\u0000/);
 });
