@@ -41,6 +41,22 @@ Deno.serve(async (req: Request) => {
   const user = await userResponse.json();
   if (!user?.id) return json({ error: "Authenticated account could not be verified" }, 401);
 
+  // Approved refunds/chargebacks create a durable suspension. A new checkout
+  // must not accept money for an account whose Pro access cannot be provisioned.
+  const suspensionResponse = await fetch(supabaseUrl + "/rest/v1/rpc/get_paddle_access_suspension", {
+    method: "POST",
+    headers: {
+      apikey: serviceRoleKey,
+      authorization: "Bearer " + serviceRoleKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_user_id: user.id }),
+  });
+  if (!suspensionResponse.ok) return json({ error: "Could not verify billing eligibility before checkout." }, 503);
+  const accessSuspended = await suspensionResponse.json().catch(() => null);
+  if (typeof accessSuspended !== "boolean") return json({ error: "Billing eligibility could not be verified." }, 503);
+  if (accessSuspended) return json({ error: "This account is temporarily restricted from purchasing Pro. Contact support for a billing review." }, 403);
+
   // Prevent a second subscription checkout for an account that already has Pro access.
   const entitlementResponse = await fetch(
     supabaseUrl + "/rest/v1/account_entitlements?select=plan,status,current_period_end,updated_at&user_id=eq." + encodeURIComponent(user.id),
