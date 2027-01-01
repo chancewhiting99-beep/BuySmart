@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 
 Deno.serve(async (req: Request) => {
