@@ -5,7 +5,10 @@ import { readFile } from "node:fs/promises";
 test("public fallback describes BUY SMART as an ecommerce marketing product", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /ECOMMERCE MARKETING AUTOMATION/);
-  assert.match(html, /repeatable revenue/i);
+  assert.match(html, /Launch a clearer campaign/i);
+  assert.match(html, /One offer in\. A complete first-draft campaign kit out/i);
+  assert.match(html, /No surprise sends or spend/i);
+  assert.match(html, /does not guarantee sales, revenue or profit/i);
   assert.match(html, /campaign assets/i);
   assert.doesNotMatch(html, /RESELLER SOURCING|reseller profit workspace|before you buy/i);
 });
