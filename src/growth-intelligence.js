@@ -125,6 +125,18 @@ export function inspectCampaignMetrics(metrics = {}) {
       Number(metrics.first_time_gross_revenue) > Number(metrics.gross_revenue)) {
     warnings.push("First-purchase gross revenue exceeds total gross revenue. Check that both values use the same reporting scope.");
   }
+  const cohortCostPairs = [
+    ["first_time_product_cost","product_cost","First-purchase product cost exceeds total product cost."],
+    ["first_time_fulfillment_cost","fulfillment_cost","First-purchase fulfillment cost exceeds total fulfillment cost."],
+    ["first_time_platform_fees","platform_fees","First-purchase fees exceed total platform fees."],
+    ["first_time_other_variable_costs","other_variable_costs","First-purchase other variable costs exceed total other variable costs."]
+  ];
+  for (const [cohortKey,totalKey,message] of cohortCostPairs) {
+    const cohort = metrics[cohortKey], total = metrics[totalKey];
+    if (cohort !== undefined && cohort !== null && cohort !== "" &&
+        total !== undefined && total !== null && total !== "" &&
+        Number(cohort) > Number(total)) warnings.push(message + " Check that both figures use the same period and cost definition.");
+  }
   if (Number(metrics.refunds) + Number(metrics.discounts) > Number(metrics.gross_revenue)) {
     warnings.push("Refunds and discounts exceed gross revenue. Check whether reporting periods, tax treatment or discount deductions are being double-counted.");
   }
