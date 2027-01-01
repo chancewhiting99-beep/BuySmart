@@ -1,0 +1,96 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const APP_ORIGIN = Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com";
+const headers = {
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Origin": APP_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "POST") return json({ error: "POST required" }, 405);
+
+  const origin = req.headers.get("origin");
+  if (origin && origin !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const paddleKey = Deno.env.get("PADDLE_API_KEY");
+  const priceId = Deno.env.get("PADDLE_PRICE_PRO");
+  if (!supabaseUrl || !anonKey || !paddleKey || !priceId) {
+    return json({ error: "Live billing is not configured. No payment was created." }, 503);
+  }
+  if (!paddleKey.startsWith("pdl_live_apikey_") || !priceId.startsWith("pri_")) {
+    return json({ error: "Paddle Live credentials or price configuration are invalid." }, 503);
+  }
+
+  const auth = req.headers.get("authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return json({ error: "Sign-in required" }, 401);
+  const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
+    headers: { apikey: anonKey, authorization: auth },
+  });
+  if (!userResponse.ok) return json({ error: "Invalid or expired session" }, 401);
+  const user = await userResponse.json();
+  if (!user?.id) return json({ error: "Authenticated account could not be verified" }, 401);
+
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (declaredLength > 4096) return json({ error: "Request too large" }, 413);
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 4096) return json({ error: "Request too large" }, 413);
+  let body: Record<string, unknown>;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
+  if (body.plan !== "pro") return json({ error: "Choose a supported plan" }, 400);
+
+  // Verify the configured live price rather than trusting a client-supplied amount.
+  const priceResponse = await fetch("https://api.paddle.com/prices/" + encodeURIComponent(priceId), {
+    headers: { Authorization: "Bearer " + paddleKey, "Paddle-Version": "1" },
+  });
+  const pricePayload = await priceResponse.json().catch(() => ({}));
+  const price = pricePayload?.data;
+  if (!priceResponse.ok || !price ||
+      price.status !== "active" ||
+      String(price.unit_price?.amount) !== "1900" ||
+      price.unit_price?.currency_code !== "USD" ||
+      price.billing_cycle?.interval !== "month" ||
+      Number(price.billing_cycle?.frequency) !== 1) {
+    return json({ error: "The configured Paddle Live price must be active and exactly USD $19.00 per month. No checkout was created." }, 503);
+  }
+
+  let checkoutOrigin: string;
+  try { checkoutOrigin = new URL(APP_ORIGIN).origin; } catch { return json({ error: "Application origin is invalid" }, 503); }
+  if (!checkoutOrigin.startsWith("https://")) return json({ error: "Live checkout requires an HTTPS application origin" }, 503);
+
+  const transactionResponse = await fetch("https://api.paddle.com/transactions", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + paddleKey,
+      "Paddle-Version": "1",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      items: [{ price_id: priceId, quantity: 1 }],
+      collection_mode: "automatic",
+      custom_data: { user_id: user.id, plan: "pro", product: "BUY SMART" },
+      checkout: { url: checkoutOrigin },
+    }),
+  });
+  const transactionPayload = await transactionResponse.json().catch(() => ({}));
+  const checkoutUrl = transactionPayload?.data?.checkout?.url;
+  if (!transactionResponse.ok || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
+    return json({ error: "Paddle could not prepare a secure live checkout. No payment was confirmed." }, 502);
+  }
+
+  return json({
+    checkout_url: checkoutUrl,
+    transaction_id: transactionPayload.data.id,
+    amount: "1900",
+    currency: "USD",
+    interval: "month",
+    plan: "pro",
+  });
+});
