@@ -18,7 +18,7 @@ test("initializes Paddle Live once and opens the prepared transaction", () => {
   assert.deepEqual(calls, [
     ["initialize", { token: "live_public_client_token" }],
     ["open", { transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c" }],
-    ["open", { transactionId: "txn_01h04vsbhqc62t8hmd4z3b578c" }]
+    ["open", { transactionId: "txn_01h04vsbhqc62t8hmd4z3b579d" }]
   ]);
   assert.deepEqual(events, [["first", "checkout.closed"], ["second", "checkout.completed"]]);
 });
