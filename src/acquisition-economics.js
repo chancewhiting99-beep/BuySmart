@@ -35,7 +35,7 @@ export function calculateAcquisitionGuardrail(input = {}) {
 
   const paymentFees = averageOrderValue * paymentFeeRate;
   const contributionBeforeMarketing = averageOrderValue - paymentFees - productCost - fulfillmentCost - returnAllowance - otherVariableCosts;
-  const breakEvenCAC = Math.max(0, contributionBeforeMarketing);
+  const breakEvenCAC = contributionBeforeMarketing >= 0 ? contributionBeforeMarketing : null;
   const maxAllowableCAC = Math.max(0, contributionBeforeMarketing - targetContribution);
   const breakEvenROAS = contributionBeforeMarketing > 0 ? averageOrderValue / contributionBeforeMarketing : null;
   const targetROAS = maxAllowableCAC > 0 ? averageOrderValue / maxAllowableCAC : null;
@@ -57,7 +57,7 @@ export function formatAcquisitionGuardrail(result) {
   const fmt = value => "$" + money(value);
   return {
     contributionBeforeMarketing: fmt(result.contributionBeforeMarketing),
-    breakEvenCAC: fmt(result.breakEvenCAC),
+    breakEvenCAC: result.breakEvenCAC === null ? "No positive CAC" : fmt(result.breakEvenCAC),
     maxAllowableCAC: fmt(result.maxAllowableCAC),
     breakEvenROAS: result.breakEvenROAS === null ? "Unavailable" : result.breakEvenROAS.toFixed(2) + "x",
     targetROAS: result.targetROAS === null ? "No positive target CAC" : result.targetROAS.toFixed(2) + "x",
