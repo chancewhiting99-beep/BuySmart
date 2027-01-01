@@ -59,19 +59,29 @@ Every Pro customer must be able to create, save, reopen, edit, copy, and export 
 - Version/date, campaign name, input assumptions, missing items and disclaimer.
 - Customer can reopen and revise saved versions.
 
-## Current implementation assessment
+## Current implementation assessment on the Paddle branch
 
-The Growth Studio currently creates a useful starter kit: positioning, buyer snapshot, buyer insight coverage, offer clarity, claim keyword screen, landing headline/subhead/bullets, three social drafts, three email drafts, seven-day calendar, follow-up blueprint, a digital asset outline, metrics, review checklist and a promotion guardrail. It saves JSON drafts and manual scorecards.
+The Growth Studio branch now generates a substantially expanded first-version customer campaign package:
+- Buyer brief, provenance and unknowns; offer completeness and marketing-claim review.
+- Landing-page package with title/meta description, problem framing, intended benefits, inclusions, how-it-works, FAQ and trust/terms placeholders.
+- Three social drafts with channel suggestions, hook, creative direction and alt-text suggestions.
+- Six lifecycle message drafts: requested-resource delivery, education, offer, abandoned-checkout assistance, transactional purchase confirmation and post-purchase help. Each includes timing, trigger, eligibility, consent, suppression and stop conditions.
+- Seven-day launch calendar.
+- Five customer journey stages with explicit conditions, eligible/ineligible branches, success events, exits, exception handling and approval gates.
+- Six event definitions and a UTM naming plan.
+- A completed buyer action guide with six instructional steps, seven worksheets, a clearly illustrative worked example, ten-point checklist and decision record template.
+- Promotion guardrail, campaign metrics, pre-publication review and Markdown export; JSON draft save/reopen remains available.
 
-The following paid deliverables are incomplete or not yet evidenced:
-- Fully written lead magnet/digital product (currently an outline only).
-- Complete landing page structure including metadata, proof placement, FAQ and trust/terms sections.
-- Full lifecycle email set, including post-purchase and suppression/consent metadata for each message.
-- Per-channel social variants and a usable creative brief.
-- Explicit journey branches, exit conditions and exception handling.
-- Exportable customer handoff bundle / file downloads.
-- Server-side Pro entitlement enforcement on actual paid features and data operations.
-- A clear, tested Free-versus-Pro product boundary and usage limits.
+These are generated, editable first drafts—not validated market research, legal compliance determinations, verified customer proof or live integrations. The abandoned-checkout and post-purchase branches are plans only and require trusted commerce events before they can run.
+
+The following product requirements remain incomplete or not yet evidenced:
+- Server-side Pro entitlement enforcement on paid endpoints, export and data operations.
+- A tested Free-versus-Pro product boundary and abuse-resistant usage limits.
+- Version history, structured editable documents and polished PDF/HTML exports.
+- A verified commerce connection for order, refund and fulfillment attribution.
+- Live consent/suppression enforcement and provider handshakes for sending; all email/SMS remains draft-only.
+- Automated social publishing, paid media execution or store mutation; none should activate without separate approval.
+- End-to-end paid-customer onboarding, cancellation, refund, renewal, access revocation and support flows.
 
 ## Acceptance gates before taking payment
 
