@@ -52,7 +52,7 @@ Each of the 8 timestamp-mismatched files on `main` was compared read-only agains
 
 Similarly, the 8 exact-version files on `main` were verified against `supabase_migrations.schema_migrations`: 5 are character-for-character identical and 3 (`agent_activity_ledger`, `agent_activity_cost_precision`, `persistent_agent_queue_and_scheduler`) differ only in comments/whitespace.
 
-These 8 filename timestamp mismatches remain untouched on this branch; do not run `supabase db push` without first aligning those 8 filenames or marking them repaired in the CLI migration history.
+**Repository alignment completed on 2027-01-01:** all 8 files were renamed in Git to their exact applied version timestamps after their SQL bodies were compared with the production migration ledger. Seven were character-for-character identical; the queue-leasing file differed only in whitespace. The renamed files retain the same Git blob contents. This was a repository-only change; no production migration ledger entry was edited.
 
 ## Live schema observations relevant to Paddle
 
@@ -65,11 +65,22 @@ These 8 filename timestamp mismatches remain untouched on this branch; do not ru
 
 ## Remaining pre-cutover steps
 
-1. Decide whether to align the 8 timestamp-mismatched filenames with their applied version numbers before using Supabase CLI migration commands against production.
-2. Set Paddle secrets in Supabase and Render (`PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_PRO`, `PADDLE_BILLING_ENABLED`, and frontend `VITE_PADDLE_CLIENT_TOKEN` / `VITE_PADDLE_PRICE_PRO` as configured).
-3. Apply the 3 staged migrations (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`) in a controlled order after review.
-4. Verify the live schema, function ownership and grants, duplicate/out-of-order webhook handling, tenant isolation, and customer portal ownership before deploying Paddle Edge Functions.
+1. Review the three staged Paddle/RLS migrations against the current production schema and verify their SQL, function signatures, grants, ownership and rollback/recovery plan.
+2. Complete Paddle business verification and domain approval; do not create live catalog entities or configure secrets until the release plan and owner approvals are complete.
+3. Apply the three staged migrations (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`) only in an explicitly approved, controlled release. Do not use an unrestricted `supabase db push` while these migrations are staged.
+4. Deploy and verify the Paddle Edge Functions, webhook destination, customer portal ownership, duplicate/out-of-order event handling, tenant isolation and end-to-end billing with a controlled test before enabling checkout.
 
 ## Explicit non-actions
 
 No migration was applied, renamed, repaired, replayed, or marked as resolved in production. No production table, policy, grant, index, function, or column was changed.
+
+
+## Follow-up production catalog inventory — 2027-01-01
+
+A second read-only catalog inspection was completed after the 14 missing migration statements were recovered. The remote migration ledger still reports 30 applied versions; the feature branch now contains exactly 30 matching applied-version migration filenames plus 3 staged, unapplied migrations. No migration was applied by this inspection.
+
+The inspected application schemas contain 19 application tables: 16 in `public` and 3 in `private`. All 16 public application tables have RLS enabled. In the private schema, `agent_daily_usage` has RLS enabled; legacy `billing_accounts` and `stripe_webhook_events` remain RLS-disabled with no policies. Their observed direct table grants remain limited to `postgres` and `service_role`; no `anon` or `authenticated` table grants were observed. The staged hardening migration only enables RLS on those two legacy billing tables and has not been applied.
+
+The read-only inventory covered application-table columns/defaults, primary and foreign keys/check constraints, indexes, policies, triggers, table grants, function ownership/security-definer flags and function definitions. This is a catalog inspection, not a downloadable `pg_dump` or a replacement for a fully reproducible schema backup.
+
+Supabase's current issue report lists leaked-password protection as disabled and three performance warnings for owner-only `website_inquiries` policies. A direct `pg_policies` query shows the `auth.jwt()` expression already wrapped in a scalar `SELECT` in all three policies. Do not rewrite these policies based only on the warning; re-run the advisor and compare its current output before changing them. Enabling leaked-password protection is an Auth configuration change and remains a separate owner-approved security task.
