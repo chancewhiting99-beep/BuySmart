@@ -2,9 +2,9 @@ name: BUY SMART CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/paddle-live-billing]
   pull_request:
-    branches: [main]
+    branches: [main, feature/paddle-live-billing]
 
 jobs:
   verify:
@@ -15,6 +15,11 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/generate-growth-pack/index.ts supabase/functions/paddle-checkout/index.ts supabase/functions/paddle-webhook/index.ts supabase/functions/paddle-portal-session/index.ts
       - name: Syntax-check browser entry point
         run: node --check src/main.js
       - run: npm test
@@ -33,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://tunexspwrroyssgdwaqs.supabase.co/functions/v1"
-          for fn in calculate-deal buy-smart-agent-hub buy-smart-agent-runtime keepa-search stripe-checkout; do
+          for fn in calculate-deal buy-smart-agent-hub buy-smart-agent-runtime keepa-search; do
             code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$base/$fn" --header 'content-type: application/json' --data '{}')"
             echo "$fn unauthenticated HTTP $code"
             if [[ "$code" != "401" && "$code" != "403" ]]; then

@@ -10,20 +10,26 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 
 ## Current product capabilities
 
-- **Campaign Studio:** deterministic starter kits with positioning, landing-page copy, social drafts, email drafts, a digital-asset outline, a seven-day campaign plan, follow-up blueprint and measurement checklist.
+- **Campaign Studio:** free offer planning and campaign-readiness checks, plus a Pro campaign-kit generator that prepares buyer and offer briefs, landing-page copy, social drafts, lifecycle-message drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
 - **Margin-Safe Promotion Planner:** calculates a maximum discount from owner-entered selling price, product cost, fees, fulfillment, other variable costs and target contribution.
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
 - **CRM & Leads:** private contact records, follow-up dates and an owner-only website inquiry inbox.
 - **Buyer market insights:** structured buyer context, purchase triggers, desired outcomes, decision criteria, alternatives, constraints, objections and fit boundaries, with explicit evidence-basis labels and unknowns.
 
-The campaign generator and buyer-insight checks are deterministic and run locally without a paid AI API. See [provider integration readiness](docs/provider-integration-readiness.md) for the actual in-product connection state, required scopes and safe rollout sequence. The current product does not automatically send email/SMS, publish social posts, synchronize a commerce store, execute behavior-triggered journeys or provide live store attribution. Campaign assets are drafts and require owner review.
+The full Pro campaign-kit generator runs securely on the server after the signed-in user's Pro entitlement is verified. The current generator does not require a paid AI API. Generated campaign assets are editable drafts, not validated market research, legal compliance determinations, verified customer proof or guaranteed outcomes. Owners must review claims and content before use.
 
-AI agent features are not exposed in the primary navigation while their role definitions, costs and behavior are being aligned with the ecommerce marketing product. No AI request or provider spend is triggered by simply using Growth Studio.
+The current product does not automatically send email/SMS, publish social posts, synchronize a commerce store, execute behavior-triggered journeys or provide live store attribution. Abandoned-checkout and post-purchase journey branches are planning deliverables only until trusted commerce events and authorized sending integrations are implemented. Email/SMS drafts are not sent. Campaign assets require owner review.
+
+## Billing and release status
+
+Paddle Live is the selected payment provider. A Paddle billing implementation is under review in [PR #13](https://github.com/chancewhiting99-beep/BuySmart/pull/13); its code and tests are not equivalent to a live billing launch. No live Paddle product or price, production credentials, webhook destination or checkout activation has been configured. The production checkout kill switch remains off. Do not advertise checkout as available until the Paddle account, domain, database migration, server secrets, webhook processing, deployment and controlled end-to-end test are complete.
+
+The proposed Pro price is $19 USD/month, subject to final owner approval and live Paddle configuration. No customer charge or subscription should be claimed unless verified in Paddle.
 
 ## Product architecture
 
-See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed.
+See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
 
 The intended system covers:
 1. Business and offer workspace
@@ -69,7 +75,7 @@ Keep email confirmation enabled for production and ensure the project's email de
 - Publish directory: `dist`
 - Frontend environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-Never put service-role keys, provider secrets, Stripe secrets, Keepa keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
+Never put service-role keys, provider secrets, Paddle Live API keys, Keepa keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
 
 ## Data and measurement integrity
 
@@ -78,9 +84,10 @@ Never put service-role keys, provider secrets, Stripe secrets, Keepa keys or AI 
 - A website inquiry is a request for a response, not marketing consent.
 - Campaign drafts are not sent or published automatically.
 - Contribution is distinct from gross revenue and ad-platform ROAS. Use complete costs and clearly disclose missing inputs.
+- Generated buyer insights may organize owner-provided inputs and general structured context; they do not establish independent customer research or prove demand.
 
 ## Database migration safety
 
-The connected Supabase project has migration-history drift: 30 applied remote entries versus 16 repository migration files, including missing historical entries and timestamp mismatches. Do not run `supabase db push`, replay migrations or rename historical files until the ledger and live schema have been reconciled.
+The production migration history has been reconciled on the Paddle feature branch: all 30 applied Supabase migrations now have matching repository SQL files, including 14 original statements recovered read-only from `supabase_migrations.schema_migrations` and 8 verified filename alignments. Four additional Paddle/RLS migrations are staged but unapplied. Do not run `supabase db push` or apply staged migrations until the staged SQL, live-schema dependencies and release sequence have been reviewed.
 
-See [database migration reconciliation](docs/database-migration-reconciliation.md). The production database remains the live authority until a reviewed, reproducible baseline and subsequent migration chain are established.
+See [database migration reconciliation](docs/MIGRATION_RECONCILIATION.md) and the [production schema inventory](docs/PRODUCTION_SCHEMA_INVENTORY.md). Production has not been changed by this repository reconciliation.
