@@ -85,7 +85,8 @@ export function buildGrowthPack(input) {
   const suppliedProof = clean(input.proof);
   const differentiator = clean(input.differentiator);
   const included = list(input.included);
-  const objection = clean(input.objection);\n  const objectionAnswer = clean(input.objectionAnswer);
+  const objection = clean(input.objection);
+  const objectionAnswer = clean(input.objectionAnswer);
   const cta = fallback(input.cta, "See how it works");
   const channel = fallback(input.channel, "omnichannel");
   const buyerProblem = lowerStart(problem);
@@ -197,6 +198,7 @@ export function formatGrowthPack(pack) {
     "# " + pack.business + " — Buyer-centered campaign kit",
     "## Buyer and positioning\n" + pack.positioning + "\\n\\n" + pack.offerNote,
     "## Buyer decision snapshot\n**Who this is for:** " + pack.buyerSnapshot.audience + "\n**Problem:** " + pack.buyerSnapshot.problem + "\n**Decision context:** " + pack.buyerSnapshot.decisionContext + "\n**Still needs confirmation:**\n" + pack.buyerSnapshot.unknowns.map(x => "- " + x).join("\n"),
+    "## Offer detail coverage — completeness checklist, not a sales prediction\n" + pack.offerClarity.score + "/" + pack.offerClarity.total + " details supplied (" + pack.offerClarity.coveragePercent + "%).\n" + pack.offerClarity.disclaimer + "\n" + pack.offerClarity.checks.map(x => "- [" + (x.status === "missing" ? " " : "x") + "] " + x.label + ": " + (x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.")).join("\n"),
     "## Landing page\n# " + pack.landing.headline + "\n" + pack.landing.subheadline + "\n\n" + pack.landing.bullets.map(x => "- " + x).join("\n") + "\n\n**CTA:** " + pack.landing.cta + (pack.landing.proof ? "\n\n**Owner-supplied proof — verify before publishing:** " + pack.landing.proof : "\n\n**Proof status:** No proof supplied; no proof claim is included."),
     "## Social drafts\n" + pack.social.map(x => "### " + x.name + "\n_" + x.purpose + "_\n\n" + x.copy).join("\n\n"),
     "## Email drafts — consent required before marketing send\n" + pack.emails.map(x => "### " + x.stage + "\n_" + x.purpose + "_\n\n**Subject:** " + x.subject + "\n\n" + x.body).join("\n\n"),
