@@ -44,6 +44,7 @@ The product should behave like a coherent operating system for ecommerce growth,
 | Area | Present in repository / live schema | Current limitation |
 |---|---|---|
 | Campaign kit | Deterministic local generator; landing, social, email, calendar and follow-up drafts | Not an AI provider integration; no publish/send action |
+| Buyer market insights | Owner-entered buyer context, triggers, outcomes, criteria, alternatives, constraints, objections and fit boundaries; evidence-basis labels | Completeness only, not market size or offer-market fit; owner-reported evidence is not independently verified; no sensitive demographic inference |
 | Saved assets | `growth_assets`, owner-scoped RLS | No version history or approval workflow yet |
 | Promotion guardrail | Margin-safe discount calculation | Depends on manually entered cost assumptions |
 | Campaign scorecard | `growth_campaign_metrics` | Manual input; no store or channel event ingestion |
@@ -52,6 +53,8 @@ The product should behave like a coherent operating system for ecommerce growth,
 | AI agents | Agent hub/runtime Edge Functions | Not a substitute for provider integrations; usage may incur cost |
 | Email/SMS/social/store sync | No active marketing provider integration identified | Not production-connected |
 | Workflow execution | Follow-up blueprints only | No durable, consent-aware execution engine identified |
+
+Provider-specific integration status, scopes and rollout gates are tracked in [provider integration readiness](./provider-integration-readiness.md).
 
 ## Security and reliability requirements
 

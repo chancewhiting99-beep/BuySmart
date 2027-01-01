@@ -15,8 +15,9 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
 - **CRM & Leads:** private contact records, follow-up dates and an owner-only website inquiry inbox.
+- **Buyer market insights:** structured buyer context, purchase triggers, desired outcomes, decision criteria, alternatives, constraints, objections and fit boundaries, with explicit evidence-basis labels and unknowns.
 
-The campaign generator is deterministic and runs locally without a paid AI API. The current product does not automatically send email/SMS, publish social posts, synchronize a commerce store, execute behavior-triggered journeys or provide live store attribution. Campaign assets are drafts and require owner review.
+The campaign generator and buyer-insight checks are deterministic and run locally without a paid AI API. See [provider integration readiness](docs/provider-integration-readiness.md) for the actual in-product connection state, required scopes and safe rollout sequence. The current product does not automatically send email/SMS, publish social posts, synchronize a commerce store, execute behavior-triggered journeys or provide live store attribution. Campaign assets are drafts and require owner review.
 
 AI agent features are not exposed in the primary navigation while their role definitions, costs and behavior are being aligned with the ecommerce marketing product. No AI request or provider spend is triggered by simply using Growth Studio.
 

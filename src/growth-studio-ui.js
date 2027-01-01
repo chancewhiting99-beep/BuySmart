@@ -14,6 +14,16 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field"><label>Product or service</label><input id="growth-product" maxlength="160" placeholder="What are you selling?"></div>' +
     '<div class="field full"><label>Ideal customer</label><input id="growth-audience" maxlength="500" placeholder="e.g. independent online stores selling home goods"></div>' +
     '<div class="field full"><label>Expensive problem they need solved</label><textarea id="growth-problem" rows="2" maxlength="1000" placeholder="e.g. visitors view products but do not complete checkout"></textarea></div>' +
+    '<div class="field full"><label>Buyer context or role (optional)</label><input id="growth-buyer-context" maxlength="300" placeholder="e.g. owner of a small online home-goods store"></div>' +
+    '<div class="field full"><label>What makes them look for a solution now? (optional)</label><textarea id="growth-buying-trigger" rows="2" maxlength="500" placeholder="A change, event or recurring situation that starts the search"></textarea></div>' +
+    '<div class="field full"><label>What outcome are they trying to achieve? (optional)</label><textarea id="growth-desired-outcome" rows="2" maxlength="500" placeholder="Describe the buyer’s desired practical outcome, not a guaranteed product result"></textarea></div>' +
+    '<div class="field full"><label>What matters when they compare options? (optional)</label><textarea id="growth-decision-criteria" rows="2" maxlength="500" placeholder="Price, compatibility, setup time, support, quality, flexibility…"></textarea></div>' +
+    '<div class="field full"><label>What do they use or do today? (optional)</label><textarea id="growth-current-alternative" rows="2" maxlength="500" placeholder="Existing tool, workaround, competitor category or doing nothing"></textarea></div>' +
+    '<div class="field full"><label>What constraints shape the decision? (optional)</label><textarea id="growth-buyer-constraints" rows="2" maxlength="500" placeholder="Budget, time, skills, compatibility, stock or approval requirements"></textarea></div>' +
+    '<div class="field full"><label>Who is not a good fit for this offer? (optional)</label><textarea id="growth-fit-boundary" rows="2" maxlength="500" placeholder="Needs, situations or requirements this offer does not support"></textarea></div>' +
+    '<div class="field"><label>Basis for these buyer insights</label><select id="growth-research-basis"><option value="unknown">Not specified</option><option value="customer_interviews">Customer interviews / conversations</option><option value="surveys">Customer surveys</option><option value="support_conversations">Customer support conversations</option><option value="reviews">Customer reviews / feedback</option><option value="observed_behavior">Observed customer behavior</option><option value="owner_hypothesis">Owner hypothesis / market assumption</option></select></div>' +
+    '<div class="field"><label>Number of customers / observations (optional)</label><input id="growth-research-sample-size" type="number" min="1" max="1000000" step="1" placeholder="Only if known"></div>' +
+    '<p class="small muted">Use real customer patterns, not names or contact details. Do not enter sensitive personal traits. BUY SMART labels owner-reported evidence separately from assumptions; it does not independently verify research.</p>'
     '<div class="field full"><label>Offer / outcome</label><input id="growth-offer" maxlength="500" placeholder="e.g. Launch a conversion-ready product campaign in one afternoon"></div>' +
     '<div class="field full"><label>What is actually included? (optional)</label><textarea id="growth-included" rows="2" maxlength="1000" placeholder="List real deliverables, features, quantities or service scope. Separate items with commas."></textarea></div>' +
     '<div class="field full"><label>What makes this offer meaningfully different? (optional)</label><textarea id="growth-differentiator" rows="2" maxlength="1000" placeholder="A specific, verifiable difference. Leave blank if you are not sure."></textarea></div>' +
@@ -78,6 +88,16 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     product: document.querySelector("#growth-product").value.trim(),
     audience: document.querySelector("#growth-audience").value.trim(),
     problem: document.querySelector("#growth-problem").value.trim(),
+    buyerContext: document.querySelector("#growth-buyer-context").value.trim(),
+    buyingTrigger: document.querySelector("#growth-buying-trigger").value.trim(),
+    desiredOutcome: document.querySelector("#growth-desired-outcome").value.trim(),
+    decisionCriteria: document.querySelector("#growth-decision-criteria").value.trim(),
+    currentAlternative: document.querySelector("#growth-current-alternative").value.trim(),
+    buyerConstraints: document.querySelector("#growth-buyer-constraints").value.trim(),
+    buyerObjection: document.querySelector("#growth-objection").value.trim(),
+    fitBoundary: document.querySelector("#growth-fit-boundary").value.trim(),
+    researchBasis: document.querySelector("#growth-research-basis").value,
+    researchSampleSize: document.querySelector("#growth-research-sample-size").value,
     offer: document.querySelector("#growth-offer").value.trim(),
     proof: document.querySelector("#growth-proof").value.trim(),
     cta: document.querySelector("#growth-cta").value.trim(),
@@ -102,6 +122,8 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       '<div class="notice success">Draft generated. Replace placeholders and review before publishing.</div>' +
       '<h4>Positioning</h4><p>' + esc(pack.positioning) + '</p><p class="small muted">' + esc(pack.offerNote) + '</p>' +
       '<h4>Buyer decision snapshot</h4><p><b>Who this is for:</b> ' + esc(pack.buyerSnapshot.audience) + '</p><p><b>Problem:</b> ' + esc(pack.buyerSnapshot.problem) + '</p><p>' + esc(pack.buyerSnapshot.decisionContext) + '</p>' +
+      '<h4>Buyer market insight profile</h4><p><b>' + pack.buyerInsights.coverage.score + '/' + pack.buyerInsights.coverage.total + ' attributes supplied (' + pack.buyerInsights.coverage.percentage + '% completeness)</b></p><p class="small muted">' + esc(pack.buyerInsights.coverage.disclaimer) + '</p><p><b>Evidence basis:</b> ' + esc(pack.buyerInsights.evidence.label) + '</p><p class="small muted">' + esc(pack.buyerInsights.evidence.note) + (pack.buyerInsights.evidence.sampleSize ? ' Owner-reported sample size: ' + pack.buyerInsights.evidence.sampleSize + '.' : '') + '</p><ul>' + pack.buyerInsights.attributes.map(x => '<li><b>' + esc(x.label) + ':</b> ' + esc(x.value || 'Unknown — ' + x.prompt) + '<br><span class="small muted">' + esc(x.statusLabel) + '</span></li>').join('') + '</ul>' +
+      '<h4>How to align the offer message</h4>' + (pack.buyerInsights.messageGuidance.length ? '<ul>' + pack.buyerInsights.messageGuidance.map(x => '<li><b>' + esc(x.purpose) + ':</b> ' + esc(x.detail) + '</li>').join('') + '</ul>' : '<p class="small muted">Add customer context, buying triggers and decision criteria to make this guidance more specific.</p>') + '<p class="small muted">' + esc(pack.buyerInsights.privacyNote) + '</p>' +
       '<h4>Offer detail coverage · completeness, not a sales prediction</h4><p><b>' + pack.offerClarity.score + '/' + pack.offerClarity.total + ' details supplied (' + pack.offerClarity.coveragePercent + '%)</b></p><p class="small muted">' + esc(pack.offerClarity.disclaimer) + '</p><ul>' + pack.offerClarity.checks.map(x => '<li><b>' + esc(x.label) + ':</b> ' + esc(x.status === "missing" ? x.nextStep : "Provided — verify accuracy and support before publishing.") + '</li>').join("") + '</ul>' +
       '<h4>Marketing claim review · keyword screen only</h4><p class="small muted">' + esc(pack.claimReview.disclaimer) + '</p>' + (pack.claimReview.findings.length ? '<div class="notice error"><b>Review these phrases before publishing</b><ul>' + pack.claimReview.findings.map(x => '<li><b>' + esc(x.field) + ' — ' + esc(x.category) + ':</b> ' + esc(x.phrases.join(", ")) + '<br>' + esc(x.action) + '</li>').join("") + '</ul></div>' : '<div class="notice">No keyword flags detected. This does not verify claims or prove that copy is safe.</div>') +
       '<h4>Details to confirm before publishing</h4><ul>' + pack.buyerSnapshot.unknowns.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
@@ -155,6 +177,15 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       product: document.querySelector("#growth-product").value,
       audience: document.querySelector("#growth-audience").value,
       problem: document.querySelector("#growth-problem").value,
+      buyerContext: document.querySelector("#growth-buyer-context").value,
+      buyingTrigger: document.querySelector("#growth-buying-trigger").value,
+      desiredOutcome: document.querySelector("#growth-desired-outcome").value,
+      decisionCriteria: document.querySelector("#growth-decision-criteria").value,
+      currentAlternative: document.querySelector("#growth-current-alternative").value,
+      buyerConstraints: document.querySelector("#growth-buyer-constraints").value,
+      fitBoundary: document.querySelector("#growth-fit-boundary").value,
+      researchBasis: document.querySelector("#growth-research-basis").value,
+      researchSampleSize: document.querySelector("#growth-research-sample-size").value,
       offer: document.querySelector("#growth-offer").value,
       proof: document.querySelector("#growth-proof").value,
       included: document.querySelector("#growth-included").value,
