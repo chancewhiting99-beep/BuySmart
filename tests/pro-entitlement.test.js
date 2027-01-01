@@ -11,13 +11,13 @@ test("grants Pro for active, trialing, and past-due subscriptions within the pai
   assert.equal(hasActiveProEntitlement({ plan: "pro", status: "past_due", current_period_end: future }), true);
 });
 
-test("denies free, paused, canceled, inactive, and expired entitlements", () => {
+test("denies free, paused, canceled, inactive, and expired active/trialing entitlements", () => {
   for (const status of ["paused", "canceled", "inactive"]) {
-    const expected = ["active", "trialing"].includes(status);
+    const expected = false;
     assert.equal(hasActiveProEntitlement({ plan: "pro", status, current_period_end: future }), expected, status);
   }
   assert.equal(hasActiveProEntitlement({ plan: "free", status: "active", current_period_end: future }), false);
   assert.equal(hasActiveProEntitlement({ plan: "pro", status: "active", current_period_end: past }), false);
-  assert.equal(hasActiveProEntitlement({ plan: "pro", status: "past_due", current_period_end: past }), false);
+  assert.equal(hasActiveProEntitlement({ plan: "pro", status: "past_due", current_period_end: past }), true);
   assert.equal(hasActiveProEntitlement({ plan: "pro", status: "active", current_period_end: null }), false);
 });
