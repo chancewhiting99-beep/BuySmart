@@ -1,4 +1,4 @@
-import { buildGrowthPack, formatGrowthPack, calculatePromoGuardrail } from "./growth-studio.js";
+import { formatGrowthPack, calculatePromoGuardrail } from "./growth-studio-client.js";
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
 import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
@@ -186,7 +186,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     }
   };
 
-  document.querySelector("#generate-growth").onclick = () => {
+  document.querySelector("#generate-growth").onclick = async () => {
     const input = {
       business: document.querySelector("#growth-business").value,
       product: document.querySelector("#growth-product").value,
@@ -215,8 +215,23 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       notice("Complete the business, product, customer, problem and offer fields first.", "error");
       return;
     }
-    currentPack = buildGrowthPack(input);
-    renderPack(currentPack);
+    const generateButton = document.querySelector("#generate-growth");
+    const originalLabel = generateButton.textContent;
+    generateButton.disabled = true;
+    generateButton.textContent = "Checking Pro access and building kit…";
+    try {
+      const { data, error } = await db.functions.invoke("generate-growth-pack", { body: input });
+      if (error || data?.error || !data?.pack) {
+        throw new Error(data?.error || error?.message || "The campaign kit could not be generated.");
+      }
+      currentPack = data.pack;
+      renderPack(currentPack);
+    } catch (error) {
+      notice(error.message || "Could not generate the campaign kit.", "error");
+    } finally {
+      generateButton.disabled = false;
+      generateButton.textContent = originalLabel;
+    }
   };
 
   copyButton.onclick = async () => {
