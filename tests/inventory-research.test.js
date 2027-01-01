@@ -75,9 +75,9 @@ test("search query validation trims and limits length", () => {
 
 test("keepa-search errors degrade gracefully with clear messages", () => {
   const notConfigured = keepaErrorMessage(503, { error: "Provider is not configured. Add KEEPA_API_KEY as an Edge Function secret." });
-  assert.match(notConfigured, /not available yet/);
+  assert.match(notConfigured, /not set up yet/);
   assert.doesNotMatch(notConfigured, /KEEPA_API_KEY/);
-  assert.match(keepaErrorMessage(503, { error: "Marketplace service is not configured." }), /not available yet/);
+  assert.match(keepaErrorMessage(503, { error: "Marketplace service is not configured." }), /not set up yet/);
   assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }), /Pro feature/);
   assert.match(keepaErrorMessage(401, { error: "Invalid or expired session" }), /Sign in again/);
   assert.match(keepaErrorMessage(502, { error: "Marketplace provider request failed" }), /did not respond/);

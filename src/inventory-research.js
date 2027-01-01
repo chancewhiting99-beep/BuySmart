@@ -96,7 +96,7 @@ export function validateSearchQuery(query) {
 export function keepaErrorMessage(status, body) {
   const serverText = String(body?.error || "");
   if (status === 503 && /not configured/i.test(serverText)) {
-    return "Amazon research is not available yet because the data provider has not been connected. Nothing was charged and no search was run. Please try again later.";
+    return "Amazon research is not set up yet because the data provider has not been connected. Nothing was charged and no search was run. Please try again later.";
   }
   if (status === 503) return "Amazon research is temporarily unavailable. Please try again later.";
   if (status === 402 || /Pro or Power subscription is required/i.test(serverText)) {
