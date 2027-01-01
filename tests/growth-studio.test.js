@@ -16,11 +16,16 @@ const sample = {
 test("builds a coordinated campaign and digital asset kit", () => {
   const pack = buildGrowthPack(sample);
   assert.equal(pack.social.length, 3);
-  assert.equal(pack.emails.length, 6);\n  assert.ok(pack.emails.some(x => x.sequenceType === "transactional"));\n  assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent/i.test(x.consentRequired)));
+  assert.equal(pack.emails.length, 6);
+  assert.ok(pack.emails.some(x => x.sequenceType === "transactional"));
+  assert.ok(pack.emails.filter(x => x.sequenceType === "marketing").every(x => /consent/i.test(x.consentRequired)));
   assert.equal(pack.calendar.length, 7);
   assert.equal(pack.automation.length, 4);
-  assert.match(pack.digitalAsset.format, /Proposed paid digital product outline/);
-  assert.equal(pack.digitalAsset.sections.length, 6);
+  assert.match(pack.digitalAsset.format, /Completed, editable buyer action guide/);
+  assert.equal(pack.digitalAsset.steps.length, 6);
+  assert.equal(pack.digitalAsset.worksheet.length, 7);
+  assert.equal(pack.digitalAsset.checklist.length, 10);
+  assert.ok(pack.digitalAsset.steps.every(step => step.instructions.length >= 4));
 });
 
 test("does not invent customer proof", () => {
@@ -42,8 +47,13 @@ test("uses supplied proof in the assets", () => {
 
 test("formats the campaign kit for export", () => {
   const formatted = formatGrowthPack(buildGrowthPack(sample));
-  assert.match(formatted, /Landing page package/);\n  assert.match(formatted, /Trust and terms to complete/);\n  assert.match(formatted, /Email lifecycle drafts/);
-  assert.match(formatted, /Completed buyer action guide/);\n  assert.match(formatted, /Worksheets/);\n  assert.match(formatted, /Worked example/);\n  assert.match(formatted, /Completion checklist/);
+  assert.match(formatted, /Landing page package/);
+  assert.match(formatted, /Trust and terms to complete/);
+  assert.match(formatted, /Email lifecycle drafts/);
+  assert.match(formatted, /Completed buyer action guide/);
+  assert.match(formatted, /Worksheets/);
+  assert.match(formatted, /Worked example/);
+  assert.match(formatted, /Completion checklist/);
   assert.match(formatted, /Follow-up automation blueprint/);
   assert.match(formatted, /Seven-day campaign plan/);
   assert.match(formatted, /Draft only/);
@@ -129,10 +139,14 @@ test("one primary CTA stays consistent across the core assets", () => {
   assert.match(pack.emails[2].body, /See the workflow/);
 });
 
-test("marks digital asset contents as proposed rather than existing product features", () => {
+test("produces a complete practical buyer action guide instead of an outline", () => {
   const pack = buildGrowthPack(sample);
-  assert.match(pack.digitalAsset.format, /Proposed/);
-  assert.match(pack.digitalAsset.scopeNote, /not existing product features/);
+  assert.match(pack.digitalAsset.format, /Completed, editable buyer action guide/);
+  assert.match(pack.digitalAsset.introduction, /clear, manageable decision/);
+  assert.match(pack.digitalAsset.steps[0].instructions.join(" "), /observed/);
+  assert.match(pack.digitalAsset.workedExample.label, /Illustrative example only/);
+  assert.match(pack.digitalAsset.safetyNote, /does not promise sales/);
+  assert.match(formatGrowthPack(pack), /Decision record template/);
 });
 
 test("includes review guardrails and consent-aware automation", () => {
@@ -140,7 +154,9 @@ test("includes review guardrails and consent-aware automation", () => {
   assert.ok(pack.reviewChecklist.length >= 5);
   assert.match(pack.automation[0].trigger, /channel-specific marketing consent/);
   assert.match(pack.automation[1].step, /Recheck consent and suppression/);
-  assert.match(formatGrowthPack(pack), /consent required before marketing send/i);\n  assert.ok(pack.emails.every(x => x.timing && x.trigger && x.eligibility && x.suppression && x.stopConditions));\n  assert.ok(pack.emails.some(x => x.stage.includes("Purchase confirmation") && x.sequenceType === "transactional"));
+  assert.match(formatGrowthPack(pack), /consent required before marketing send/i);
+  assert.ok(pack.emails.every(x => x.timing && x.trigger && x.eligibility && x.suppression && x.stopConditions));
+  assert.ok(pack.emails.some(x => x.stage.includes("Purchase confirmation") && x.sequenceType === "transactional"));
   assert.match(formatGrowthPack(pack), /Pre-publication review/);
 });
 
