@@ -39,6 +39,15 @@ test("does not recommend ad spend when the target contribution is impossible", (
   assert.equal(result.targetROAS, null);
 });
 
+test("does not show a positive break-even CAC when first-order contribution is already negative", () => {
+  const result = calculateAcquisitionGuardrail({ ...base, productCost: 70 });
+  assert.ok(result.contributionBeforeMarketing < 0);
+  assert.equal(result.breakEvenCAC, null);
+  assert.equal(result.maxAllowableCAC, 0);
+  assert.equal(result.breakEvenROAS, null);
+  assert.equal(formatAcquisitionGuardrail(result).breakEvenCAC, "No positive CAC");
+});
+
 test("requires explicit known values and rejects invalid rates and costs", () => {
   assert.throws(() => calculateAcquisitionGuardrail({ ...base, productCost: "" }), /Complete every required/);
   assert.throws(() => calculateAcquisitionGuardrail({ ...base, paymentFeeRate: "" }), /Complete every required/);
