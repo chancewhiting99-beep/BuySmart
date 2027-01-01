@@ -93,6 +93,24 @@ export function inspectCampaignMetrics(metrics = {}) {
       (!Number.isInteger(Number(metrics.new_customers)) || Number(metrics.new_customers) < 0)) {
     warnings.push("New customers must be blank (unknown) or a non-negative whole number.");
   }
+  if (metrics.first_time_orders !== undefined && metrics.first_time_orders !== null && metrics.first_time_orders !== "" &&
+      (!Number.isInteger(Number(metrics.first_time_orders)) || Number(metrics.first_time_orders) < 0)) {
+    warnings.push("First-purchase orders must be blank (unknown) or a non-negative whole number.");
+  }
+  if (metrics.first_time_orders !== undefined && metrics.first_time_orders !== null && metrics.first_time_orders !== "" &&
+      Number(metrics.first_time_orders) > Number(metrics.orders)) {
+    warnings.push("First-purchase orders exceed total orders. Check that both counts use the same period and attribution scope.");
+  }
+  for (const key of ["first_time_gross_revenue","first_time_discounts","first_time_refunds"]) {
+    if (metrics[key] !== undefined && metrics[key] !== null && metrics[key] !== "" &&
+        (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0)) {
+      warnings.push(key.replaceAll("_"," ") + " must be blank (unknown) or a non-negative amount.");
+    }
+  }
+  if (metrics.first_time_gross_revenue !== undefined && metrics.first_time_gross_revenue !== null && metrics.first_time_gross_revenue !== "" &&
+      Number(metrics.first_time_gross_revenue) > Number(metrics.gross_revenue)) {
+    warnings.push("First-purchase gross revenue exceeds total gross revenue. Check that both values use the same reporting scope.");
+  }
   if (Number(metrics.refunds) + Number(metrics.discounts) > Number(metrics.gross_revenue)) {
     warnings.push("Refunds and discounts exceed gross revenue. Check whether reporting periods, tax treatment or discount deductions are being double-counted.");
   }
