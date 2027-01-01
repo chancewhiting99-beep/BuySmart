@@ -20,38 +20,31 @@ The earlier Supabase advisory wording that these tables are exposed to anon/auth
 - Existing trusted database-owned SECURITY DEFINER functions continue to perform their narrowly scoped work.
 - No permissive RLS policies are added. With RLS enabled and no policies, client roles are denied by default. Backend `service_role` bypasses RLS; database owner operations remain governed by PostgreSQL ownership rules.
 
-## SQL prepared for controlled release
+## SQL staged for controlled release
+
+The staged migration `supabase/migrations/20270101180000_private_billing_rls_hardening.sql` contains only:
 
 ```sql
-begin;
-
 alter table private.billing_accounts enable row level security;
 alter table private.stripe_webhook_events enable row level security;
-
-revoke all on table private.billing_accounts from anon, authenticated, service_role;
-revoke all on table private.stripe_webhook_events from anon, authenticated, service_role;
-
-grant select, insert, update, delete on table private.billing_accounts to service_role;
-grant select, insert, update, delete on table private.stripe_webhook_events to service_role;
-
-commit;
 ```
 
-The explicit service-role grants preserve ordinary backend DML while removing the previously observed TRUNCATE, REFERENCES and TRIGGER privileges. The client roles retain no direct table privileges. Existing database-owner SECURITY DEFINER functions continue to operate as their owner; do not add FORCE ROW LEVEL SECURITY because that could break those narrowly scoped functions.
+It deliberately preserves existing grants. The live privilege inventory found table-level grantees only for `postgres` and `service_role`; no `anon` or `authenticated` table grants were observed. The service role is backend-only and bypasses RLS. Existing SECURITY DEFINER functions are owned by postgres.
+
+A separate privilege-tightening change (for example, removing TRUNCATE, REFERENCES and TRIGGER from service_role) must not be bundled until every backend path and operational dependency has been inspected. This avoids silently breaking an existing function or job.
 
 ## Release gate — do not run yet
 
-The project currently has 30 applied migrations, while the repository's migration history is incomplete and mismatched. This SQL is therefore prepared as a release operation, not applied to production and not inserted into the current migration ledger. First reconcile the missing historical migration files and verify the complete DDL and function dependencies. Then create a reviewed, ordered migration, apply it once, and verify:
+The project currently has 30 applied migrations, while the repository's migration history is incomplete and mismatched. This SQL is staged for review, not applied to production and not inserted into the current migration ledger. First reconcile the missing historical migration files and verify the complete DDL and function dependencies. Then apply it once in a reviewed, ordered migration and verify:
 
 1. `relrowsecurity = true` for both tables.
 2. No policies exist for either table.
 3. `anon` and `authenticated` have no table privileges.
-4. `service_role` retains SELECT/INSERT/UPDATE/DELETE.
+4. Existing `postgres` and `service_role` privileges remain as intended.
 5. Existing billing sync and webhook operations work using a controlled, non-customer test event.
 6. Supabase security advisors are rerun.
 
 Do not disable, drop, or otherwise modify the legacy Stripe function or tables as part of this change. Their retirement is a separate, later task after Paddle is proven and the owner explicitly approves it.
-
 
 ## Staged Paddle webhook ledger
 
