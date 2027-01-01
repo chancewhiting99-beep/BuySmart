@@ -4,7 +4,7 @@
 >
 > This draft contains unresolved business details and must be reviewed by qualified counsel before publication. Replace every bracketed field, verify the actual product behavior and Paddle configuration, and align it with the final Privacy Policy and Cancellation & Refund Policy.
 
-**Proposed operator:** SavageDeals LLC (the “Company,” “we,” “us,” or “our”)  
+**Proposed operator:** [OWNER'S VERIFIED LEGAL NAME], an individual sole trader operating BUY SMART (the “Owner,” “we,” “us,” or “our”)  
 **Service:** BUY SMART  
 **Draft date:** January 1, 2027  
 **Proposed effective date:** [DATE — OWNER TO APPROVE]  
@@ -48,7 +48,7 @@ You are responsible for maintaining access to the email address associated with 
 
 “You Content” means information, text, images, product details, brand materials, contact records, campaign assets, and other material you submit to or create through the Service.
 
-As between you and the Company, you retain your rights in your You Content. You grant the Company a limited, non-exclusive, worldwide license to host, store, reproduce, process, transmit, display, and adapt your You Content only as reasonably necessary to operate, secure, support, and improve the Service, comply with law, and enforce these Terms. This license ends when the relevant content is deleted from active systems, subject to backup, security, legal, and recordkeeping retention.
+As between you and the Owner, you retain your rights in your You Content. You grant the Owner a limited, non-exclusive, worldwide license to host, store, reproduce, process, transmit, display, and adapt your You Content only as reasonably necessary to operate, secure, support, and improve the Service, comply with law, and enforce these Terms. This license ends when the relevant content is deleted from active systems, subject to backup, security, legal, and recordkeeping retention.
 
 You represent that you have all rights, permissions, notices, and lawful bases required to submit and use You Content, including personal information about customers, prospects, employees, or other contacts. You are responsible for the accuracy and lawfulness of your contact lists and for obtaining channel- and purpose-specific consent where required.
 
@@ -73,7 +73,7 @@ We may investigate suspected violations and restrict or suspend access where rea
 
 The plan, price, billing interval, taxes, and included features shown at checkout govern your purchase. The currently planned BUY SMART Pro offer is **USD $19 per month**, but this is not a promise that checkout is available or that this price has been published. Do not rely on this draft as a live offer.
 
-If a recurring subscription is offered, you authorize the payment provider identified at checkout to collect the displayed recurring fee and applicable taxes using your selected payment method. Subscription fees are billed in advance for each billing period unless checkout states otherwise. You are responsible for applicable taxes except taxes on the Company's income.
+If a recurring subscription is offered, you authorize the payment provider identified at checkout to collect the displayed recurring fee and applicable taxes using your selected payment method. Subscription fees are billed in advance for each billing period unless checkout states otherwise. You are responsible for applicable taxes except taxes on the Owner's income.
 
 Paddle is the planned billing provider. Payment processing, receipts, payment methods, and billing-management functions may be provided through Paddle and are subject to the terms and privacy notices shown by Paddle. The actual seller/merchant-of-record arrangement and required customer disclosures must be confirmed against the approved live Paddle configuration before publication.
 
@@ -91,9 +91,9 @@ Refund eligibility, billing corrections, and any mandatory statutory rights are 
 
 ## 8. Intellectual property and feedback
 
-The Service, including its software, design, branding, documentation, and materials supplied by the Company, is owned by the Company or its licensors and is protected by intellectual-property laws. These Terms grant you a limited, revocable, non-transferable right to use the Service for your internal business purposes while your account is in good standing.
+The Service, including its software, design, branding, documentation, and materials supplied by the Owner, is owned by the Owner or its licensors and is protected by intellectual-property laws. These Terms grant you a limited, revocable, non-transferable right to use the Service for your internal business purposes while your account is in good standing.
 
-If you send feedback or suggestions, you grant the Company permission to use them without restriction or compensation, provided this does not transfer ownership of your You Content or disclose your confidential information.
+If you send feedback or suggestions, you grant the Owner permission to use them without restriction or compensation, provided this does not transfer ownership of your You Content or disclose your confidential information.
 
 ## 9. Generated content; no professional advice or guaranteed results
 
@@ -139,13 +139,13 @@ These limits do not apply where prohibited by law, to liability that cannot lega
 
 ## 15. Indemnification
 
-To the extent permitted by law, you agree to defend and indemnify the Company against third-party claims, losses, and reasonable costs arising from your unlawful use of the Service, your breach of these Terms, or your infringement of another person's rights through You Content. This obligation does not apply to the extent a claim is caused by the Company's own unlawful conduct or cannot legally be shifted to you.
+To the extent permitted by law, you agree to defend and indemnify the Owner against third-party claims, losses, and reasonable costs arising from your unlawful use of the Service, your breach of these Terms, or your infringement of another person's rights through You Content. This obligation does not apply to the extent a claim is caused by the Owner's own unlawful conduct or cannot legally be shifted to you.
 
 ## 16. Governing law and disputes
 
 These Terms are governed by the laws of [STATE TO CONFIRM], without regard to conflict-of-law rules, except where mandatory consumer-protection law provides otherwise. The courts located in [COUNTY AND STATE TO CONFIRM] will have jurisdiction, subject to any non-waivable right to bring a claim elsewhere.
 
-**Do not publish this section until the Company's formation jurisdiction, principal business address, and appropriate venue have been confirmed by counsel.** No arbitration, class-action waiver, or jury-trial waiver is included in this draft.
+**Do not publish this section until the Owner's formation jurisdiction, principal business address, and appropriate venue have been confirmed by counsel.** No arbitration, class-action waiver, or jury-trial waiver is included in this draft.
 
 ## 17. Changes to these Terms
 
@@ -155,7 +155,7 @@ We may update these Terms from time to time. We will post the updated version an
 
 Questions or notices about these Terms:
 
-**SavageDeals LLC / BUY SMART**  
+**[OWNER'S VERIFIED LEGAL NAME] / BUY SMART**  
 Email: [SUPPORT EMAIL]  
 Mail: [BUSINESS MAILING ADDRESS]
 
