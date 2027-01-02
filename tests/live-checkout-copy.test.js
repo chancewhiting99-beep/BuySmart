@@ -17,6 +17,7 @@ test("three-tier pricing is linked from the preserved workspace and public site"
   assert.doesNotMatch(main, /Pro adds complete buyer-focused campaign-kit generation|Generate the complete campaign kit with Pro/);
   assert.match(main, /paddle-portal-session/);
   assert.doesNotMatch(main, /subscribe-pro|openPaddleCheckout/);
+  assert.doesNotMatch(main, /With Pro, generate|Pro generates the complete|Pro generates a positioning statement/);
   for (const name of ["Starter", "Pro", "Advanced"]) {
     assert.ok(page.includes(name), name + " pricing page");
     assert.ok(pricing.includes('key: "' + name.toLowerCase() + '"'), name + " plan logic");
