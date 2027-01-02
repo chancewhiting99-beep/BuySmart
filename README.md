@@ -30,7 +30,7 @@ BUY SMART has a free planning workspace and one intended paid offer: **Pro at US
 
 New purchases use only `PADDLE_PRICE_PRO_MONTH`. Old Starter, annual and Advanced price environment names remain optional webhook aliases for pre-cutover subscriptions; every recognized legacy paid price is normalized to the single Pro entitlement so existing customers are not unexpectedly downgraded. Do not delete old Paddle catalog entities or cancel legacy subscriptions without auditing the external Paddle account.
 
-The old reseller inventory and sourcing tables are retained for audit, but the customer application does not load or write them. The Supabase Data API client grants are revoked by the ordered retirement migration. Amazon/Keepa research and the old deal calculator are retired. Stripe checkout is retired; the legacy Stripe webhook remains only for historical events until the external Stripe account is audited.
+The old reseller inventory and sourcing tables are retained for audit, but the customer application does not load or write them. The ordered retirement migration will revoke the temporary inventory Data API grant after the source correction is merged and applied. Amazon/Keepa research and the old deal calculator are retired. Stripe checkout is retired; the legacy Stripe webhook remains only for historical events until the external Stripe account is audited.
 
 ## Product architecture
 
