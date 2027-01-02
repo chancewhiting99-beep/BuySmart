@@ -8,23 +8,28 @@ import {
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("workspace navigation restores Inventory and Amazon research but keeps other legacy tabs hidden", async () => {
-  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "marketplace", "billing"]);
-  assert.equal(normalizeTab("inventory"), "inventory");
-  assert.equal(normalizeTab("marketplace"), "marketplace");
-  for (const hidden of ["calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+test("workspace navigation exposes only ecommerce marketing sections", async () => {
+  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "billing"]);
+  assert.equal(normalizeTab("growth"), "growth");
+  assert.equal(normalizeTab("crm"), "crm");
+  assert.equal(normalizeTab("billing"), "billing");
+  for (const retired of ["inventory", "marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) {
+    assert.equal(normalizeTab(retired), "growth");
+  }
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
-  assert.match(nav, /\["inventory","Inventory"/);
-  assert.match(nav, /\["marketplace","Amazon research"/);
-  assert.doesNotMatch(nav, /calculator|sourcing|evidence|money|agents/);
+  assert.match(nav, /\["growth","Growth Studio"/);
+  assert.match(nav, /\["crm","CRM & Leads"/);
+  assert.match(nav, /\["billing","Plans & billing"/);
+  assert.doesNotMatch(nav, /inventory|marketplace|calculator|sourcing|evidence|money|agents/i);
 });
 
-test("inventory tab can add items and the marketplace tab calls keepa-search", async () => {
+test("customer workspace no longer fetches reseller inventory during sign-in", async () => {
   const source = await read("src/main.js");
-  assert.match(source, /id="inv-add"/);
-  assert.match(source, /from\("inventory_items"\)\.insert\(\{\.\.\.check\.row,user_id:currentUser\.id\}\)/);
-  assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
+  assert.match(source, /async function refresh\(\)\{inventory=\[\];render\(\)\}/);
+  assert.doesNotMatch(source, /from\("inventory_items"\)\.select\("\*"\)/);
+  const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
+  assert.doesNotMatch(nav, /inventory|marketplace/i);
 });
 
 test("paid inventory access matches active periods and Paddle's 30-day recovery grace", () => {
