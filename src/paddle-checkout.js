@@ -17,7 +17,7 @@ export function initializePaddle(paddle, clientToken, onEvent = () => {}) {
 }
 
 export function createPaddleCheckoutOpener() {
-  return ({ paddle, clientToken, transactionId, customerEmail, successUrl, onEvent }) => {
+  return ({ paddle, clientToken, transactionId, customerEmail, successUrl, onEvent, customData }) => {
     if (!paddle || typeof paddle.Checkout?.open !== "function") {
       throw new Error("Paddle.js has not loaded. Refresh the page and try again.");
     }
@@ -33,10 +33,15 @@ export function createPaddleCheckoutOpener() {
       throw new Error("Checkout success URL must be the secure BUY SMART welcome page.");
     }
     initializePaddle(paddle, clientToken, onEvent);
-    paddle.Checkout.open({
+    const options = {
       transactionId,
       customer: { email: customerEmail },
       settings: { displayMode: "overlay", variant: "one-page", successUrl: success.href },
-    });
+    };
+    // Only first-touch campaign tags (no personal data). Omitted entirely when empty.
+    if (customData && typeof customData === "object" && !Array.isArray(customData) && Object.keys(customData).length) {
+      options.customData = customData;
+    }
+    paddle.Checkout.open(options);
   };
 }

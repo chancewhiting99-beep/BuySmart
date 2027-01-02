@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseFetch } from "./supabase-fetch.js";
 import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
+import { trackFunnelEvent, pageViewEventFor, currentFirstTouch, checkoutCustomData } from "./analytics.js";
 
 const APP_URL = window.location.origin;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -105,18 +106,22 @@ async function subscribe(button) {
   try {
     const { data, error } = await db.functions.invoke("paddle-checkout", { body: { plan, interval } });
     if (error || !data?.transaction_id) throw new Error(data?.error || error?.message || "Paddle could not prepare checkout.");
+    const attribution = checkoutCustomData(currentFirstTouch());
     openCheckout({
       paddle: window.Paddle,
+      customData: attribution,
       clientToken: import.meta.env.VITE_PADDLE_CLIENT_TOKEN,
       transactionId: data.transaction_id,
       customerEmail: signedInUser.email,
       successUrl: APP_URL + "/welcome",
       onEvent: event => {
+        if (event?.name === "checkout.completed") trackFunnelEvent("checkout_completed");
         if (event?.name === "checkout.completed") status("Payment received by Paddle. BUY SMART will activate your plan after the signed subscription webhook is verified.");
         if (event?.name === "checkout.error") status("Paddle reported a checkout error. No paid access is granted until the signed subscription event is verified.");
       }
     });
     button.textContent = "Paddle Checkout opened";
+    trackFunnelEvent("checkout_opened");
     status("Secure one-page checkout opened. Your plan activates after Paddle’s signed subscription event is processed.");
   } catch (error) {
     status(error.message || "Checkout could not be opened.");
@@ -139,3 +144,7 @@ async function start() {
   }
 }
 start();
+{
+  const viewEvent = pageViewEventFor(window.location.pathname);
+  if (viewEvent) trackFunnelEvent(viewEvent);
+}

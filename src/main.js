@@ -15,6 +15,7 @@ import { wageBenchmarks } from "./agent-economic-value.js";
 import { mountGrowthStudio } from "./growth-studio-ui.js";
 import { mountCrm } from "./crm.js";
 import { readFunctionError } from "./function-errors.js";
+import { trackFunnelEvent, pageViewEventFor } from "./analytics.js";
 import { normalizeTab, hasPaidPlan, hasActivePaidSubscription, inventoryAllowance, inventoryErrorMessage, validateInventoryItem, validateSaleRecord } from "./inventory-research.js";
 // Owner must set these before enabling direct contact routes.
 const PUBLIC_CONTACT_EMAIL = "";
@@ -298,3 +299,8 @@ if(initialRecovery)await finishRecovery(initialRecovery);
 else if(recovery)resetPasswordView();
 else{const {claims,error:claimsError}=await readClaims();if(!claimsError&&claims?.sub)await load();else signedOutView();}
 if(!currentUser)scrollToSection();
+// Count a landing-page view once per full page load (hash route changes do not recount).
+{
+  const viewEvent = pageViewEventFor(window.location.pathname);
+  if (viewEvent) trackFunnelEvent(viewEvent);
+}
