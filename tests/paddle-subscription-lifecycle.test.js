@@ -51,6 +51,7 @@ function setup(options = {}) {
       occurred_at: occurredAt,
       data: {
         id: subscription,
+        created_at: "2026-12-15T00:00:00.000Z",
         customer_id: customer,
         custom_data: { user_id: userId },
         status,
@@ -149,6 +150,15 @@ test("new lifecycle events retain signature, product, and payload validation", a
     assert.equal(await unrelated.text(), "Ignored");
     assert.equal((await h.send(eventType, status, { custom_data: null })).status, 400);
     assert.equal((await h.send(eventType, "unknown")).status, 400);
+    assert.equal(h.calls.length, 0);
+  }
+});
+
+test("new subscriptions using retired tier prices after the cutover are ignored", async () => {
+  for (const priceId of ["pri_aaaaaaaaaaaaaaaaaaaaaaaaaa", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee"]) {
+    const h = setup();
+    const response = await h.send("subscription.created", "active", { created_at: "2027-01-02T00:00:00.000Z" }, true, priceId);
+    assert.equal(await response.text(), "Ignored");
     assert.equal(h.calls.length, 0);
   }
 });
