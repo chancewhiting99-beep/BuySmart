@@ -302,12 +302,13 @@ test("optional product mechanism input is collected and accepted by the generati
 });
 
 
-test("describes paid campaign generation as server-side and allowance-verified", () => {
+test("describes paid campaign generation as server-side and Pro-entitlement verified", () => {
   const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
-  assert.match(ui, /generated securely on the server after your monthly allowance is verified/);
-  assert.match(ui, /active Starter, Pro or Advanced subscription/);
-  assert.match(ui, /Checking your monthly allowance and building kit/);
+  const endpoint = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
+  assert.match(ui, /Pro campaign kit is generated securely on the server after your Pro entitlement is verified/);
+  assert.match(ui, /active BUY SMART Pro subscription/);
+  assert.match(ui, /Verifying Pro access and building your kit/);
   assert.match(ui, /readFunctionError/);
-  assert.match(ui, /usage\.remaining/);
-  assert.doesNotMatch(ui, /Pro campaign kit|Pro subscription|starter generator runs locally/i);
+  assert.doesNotMatch(ui, /monthly allowance|usage\.remaining|Starter|Advanced/i);
+  assert.match(endpoint, /hasActiveProEntitlement/);
 });
