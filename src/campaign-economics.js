@@ -74,7 +74,7 @@ export function calculateCampaignEconomics(metrics = {}) {
   const firstTimeVariableCosts = firstTimeCostsKnown
     ? firstTimeCostKeys.reduce((sum, key) => sum + Number(metrics[key]), 0)
     : null;
-  const firstTimeContributionBeforeMarketing = firstRevenueKnown && firstTimeCostsKnown
+  const firstTimeContributionBeforeMarketing = firstTimeRevenueKnown && firstTimeCostsKnown
     ? firstTimeNetRevenue - firstTimeVariableCosts
     : null;
 
