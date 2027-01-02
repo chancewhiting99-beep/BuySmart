@@ -9,7 +9,7 @@ const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 test("all customer pricing surfaces clearly state that new paid checkout is closed", async () => {
   for (const path of ["index.html", "src/main.js", "public/pricing.html", "public/pricing/index.html"]) {
     const source = await read(path);
-    assert.match(source, /Pro (?:is planned|\(planned\))|proposed price/i, path);
+    assert.match(source, /BUY SMART Pro is (?:planned|a planned paid tier)|BUY SMART Pro \(planned\)|proposed (?:USD )?per month/i, path);
     assert.match(source, /Paid checkout is not currently open|checkout is not currently open|Checkout is not open/i, path);
     assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19(?:\.00)?\/month, billed through Paddle\./, path);
     assert.doesNotMatch(source, /Upgrade to Pro · \$19\/month/, path);
