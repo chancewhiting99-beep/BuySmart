@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseFetch } from "./supabase-fetch.js";
 import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
-import { trackFunnelEvent, pageViewEventFor, currentFirstTouch, checkoutCustomData } from "./analytics.js";
+import { trackFunnelEvent, pageViewEventFor, currentFirstTouch, checkoutAttribution } from "./analytics.js";
 
 const APP_URL = window.location.origin;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -104,12 +104,12 @@ async function subscribe(button) {
   const previous = button.textContent;
   button.textContent = "Preparing secure checkout…";
   try {
-    const { data, error } = await db.functions.invoke("paddle-checkout", { body: { plan, interval } });
+    // First-touch campaign tags go to the server, which merges them into the Paddle transaction's custom_data.
+    const attribution = checkoutAttribution(currentFirstTouch());
+    const { data, error } = await db.functions.invoke("paddle-checkout", { body: { plan, interval, attribution } });
     if (error || !data?.transaction_id) throw new Error(data?.error || error?.message || "Paddle could not prepare checkout.");
-    const attribution = checkoutCustomData(currentFirstTouch());
     openCheckout({
       paddle: window.Paddle,
-      customData: attribution,
       clientToken: import.meta.env.VITE_PADDLE_CLIENT_TOKEN,
       transactionId: data.transaction_id,
       customerEmail: signedInUser.email,

@@ -26,7 +26,7 @@ test("server checkout verifies plan, interval, recurring amount and currency bef
   assert.match(checkout, /api\.paddle\.com\/prices/);
   assert.match(checkout, /price\.status !== "active"/);
   assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
-  assert.match(checkout, /custom_data: \{ user_id: user\.id, plan, interval/);
+  assert.match(checkout, /custom_data: buildCheckoutCustomData\(\{ user_id: user\.id, plan, interval, product: "BUY SMART" \}/);
 });
 
 test("signed webhook maps all tier price IDs and handles subscription cancellation", () => {

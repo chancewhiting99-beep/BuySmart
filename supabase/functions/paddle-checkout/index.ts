@@ -1,4 +1,5 @@
 import { hasActivePaidEntitlement } from "../_shared/paid-entitlement.js";
+import { buildCheckoutCustomData } from "../_shared/checkout-attribution.js";
 
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
@@ -102,7 +103,7 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify({
       items: [{ price_id: priceId, quantity: 1 }],
       collection_mode: "automatic",
-      custom_data: { user_id: user.id, plan, interval, product: "BUY SMART" },
+      custom_data: buildCheckoutCustomData({ user_id: user.id, plan, interval, product: "BUY SMART" }, body),
       checkout: { url: APP_ORIGIN + "/pricing.html" },
     }),
   });

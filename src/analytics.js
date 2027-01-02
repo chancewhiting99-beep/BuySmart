@@ -58,11 +58,11 @@ export function buildEventRow(eventName, touch = {}) {
   };
 }
 
-// Flat keys only (Paddle recommends against nested custom data). Never includes personal data.
-export function checkoutCustomData(touch = {}) {
-  const data = { attribution_channel: channelFor(touch).slice(0, 120) };
+// Attribution sent to the paddle-checkout function, which merges it server-side into
+// the transaction custom_data. The browser never passes custom data to Paddle directly.
+export function checkoutAttribution(touch = {}) {
+  const data = { channel: channelFor(touch).slice(0, 80) };
   for (const key of UTM_KEYS) { const v = cleanTag(touch[key]); if (v) data[key] = v; }
-  if (touch.referrer_host) data.referrer_host = cleanTag(touch.referrer_host);
   return data;
 }
 

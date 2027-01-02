@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   cleanTag, referrerHost, readTouchFromLocation, resolveFirstTouch, channelFor,
-  buildEventRow, checkoutCustomData, trackFunnelEvent, pageViewEventFor, FIRST_TOUCH_KEY
+  buildEventRow, checkoutAttribution, trackFunnelEvent, pageViewEventFor, FIRST_TOUCH_KEY
 } from "../src/analytics.js";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
@@ -55,11 +55,12 @@ test("event rows contain only the funnel step and campaign tags", () => {
   assert.equal(buildEventRow("signup", {}), null);
 });
 
-test("checkout custom data is flat, carries the channel and never includes personal data", () => {
-  const data = checkoutCustomData({ utm_source: "reddit", utm_medium: "social", utm_campaign: null, referrer_host: "reddit.com" });
-  assert.deepEqual(data, { attribution_channel: "reddit", utm_source: "reddit", utm_medium: "social", referrer_host: "reddit.com" });
+test("checkout attribution is flat, carries the channel and never includes personal data", () => {
+  const data = checkoutAttribution({ utm_source: "reddit", utm_medium: "social", utm_campaign: null, referrer_host: "reddit.com" });
+  assert.deepEqual(data, { channel: "reddit", utm_source: "reddit", utm_medium: "social" });
   for (const v of Object.values(data)) assert.equal(typeof v, "string");
-  assert.deepEqual(checkoutCustomData({}), { attribution_channel: "direct" });
+  assert.deepEqual(checkoutAttribution({}), { channel: "direct" });
+  assert.equal(checkoutAttribution({ referrer_host: "google.com" }).channel, "google.com");
 });
 
 test("page views map to funnel steps", () => {
@@ -91,8 +92,6 @@ test("funnel steps are wired into the landing page, pricing page and checkout", 
   assert.match(pricing, /trackFunnelEvent\(viewEvent\)/);
   assert.match(pricing, /trackFunnelEvent\("checkout_opened"\)/);
   assert.match(pricing, /checkout\.completed"\) trackFunnelEvent\("checkout_completed"\)/);
-  assert.match(pricing, /customData: attribution/);
-  assert.match(checkout, /options\.customData = customData/);
   assert.equal(pageViewEventFor("/"), "landing_view");
 });
 
@@ -126,4 +125,51 @@ test("analytics adds no cookies and no third-party analytics scripts", async () 
   for (const p of ["index.html", "pricing.html"]) {
     assert.doesNotMatch(await read(p), /googletagmanager|google-analytics|plausible|goatcounter|cloudflareinsights/i);
   }
+});
+
+import { buildCheckoutCustomData, sanitizeCheckoutAttribution, cleanAttributionValue } from "../supabase/functions/_shared/checkout-attribution.js";
+
+const server = { user_id: "user-123", plan: "pro", interval: "month", product: "BUY SMART" };
+
+test("server merges sanitized attribution and keeps user_id, plan, interval and product authoritative", () => {
+  const merged = buildCheckoutCustomData(server, { plan: "pro", interval: "month", attribution: { utm_source: "Reddit", utm_medium: "social", utm_campaign: "Launch", channel: "reddit" } });
+  assert.deepEqual(merged, { utm_source: "reddit", utm_medium: "social", utm_campaign: "launch", channel: "reddit", ...server });
+});
+
+test("client values can never override the account link or plan", () => {
+  const merged = buildCheckoutCustomData(server, {
+    attribution: { user_id: "attacker", plan: "advanced", interval: "year", product: "x", utm_source: "x" },
+    user_id: "attacker",
+  });
+  assert.equal(merged.user_id, "user-123");
+  assert.equal(merged.plan, "pro");
+  assert.equal(merged.interval, "month");
+  assert.equal(merged.product, "BUY SMART");
+  assert.equal(merged.utm_source, "x");
+});
+
+test("unknown keys, non-string values and malformed attribution are ignored", () => {
+  assert.deepEqual(sanitizeCheckoutAttribution({ referrer_host: "google.com", email: "a@b.c", utm_source: 42, utm_medium: { a: 1 }, channel: ["x"] }), {});
+  assert.deepEqual(sanitizeCheckoutAttribution("utm_source=x"), {});
+  assert.deepEqual(sanitizeCheckoutAttribution(["x"]), {});
+  assert.deepEqual(buildCheckoutCustomData(server, {}), server);
+  assert.deepEqual(buildCheckoutCustomData(server, null), server);
+  assert.deepEqual(buildCheckoutCustomData(server, { attribution: "bad" }), server);
+});
+
+test("attribution values are truncated to short strings and stripped of unsafe characters", () => {
+  assert.equal(cleanAttributionValue("a".repeat(300)).length, 80);
+  assert.equal(cleanAttributionValue("<script>alert(1)</script>"), "scriptalert1/script");
+  assert.equal(cleanAttributionValue("   "), null);
+  assert.equal(cleanAttributionValue(null), null);
+});
+
+test("browser sends attribution in the checkout request body and never passes customData to Paddle", async () => {
+  assert.deepEqual(checkoutAttribution({ utm_source: "test", utm_medium: "qa", utm_campaign: "check" }), { channel: "test", utm_source: "test", utm_medium: "qa", utm_campaign: "check" });
+  assert.deepEqual(checkoutAttribution({}), { channel: "direct" });
+  const [pricing, opener, fn] = await Promise.all([read("src/pricing.js"), read("src/paddle-checkout.js"), read("supabase/functions/paddle-checkout/index.ts")]);
+  assert.match(pricing, /body: \{ plan, interval, attribution \}/);
+  assert.doesNotMatch(pricing, /customData/);
+  assert.doesNotMatch(opener, /customData/);
+  assert.match(fn, /custom_data: buildCheckoutCustomData\(\{ user_id: user\.id, plan, interval, product: "BUY SMART" \}, body\)/);
 });
