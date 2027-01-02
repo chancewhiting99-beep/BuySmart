@@ -2,9 +2,9 @@ name: BUY SMART CI
 
 on:
   push:
-    branches: [main, feature/paddle-live-billing]
+    branches: [main, feature/paddle-live-billing, feature/growth-sprint-01-acquisition-economics, feature/consent-suppression-foundation]
   pull_request:
-    branches: [main, feature/paddle-live-billing]
+    branches: [main, feature/paddle-live-billing, feature/growth-sprint-01-acquisition-economics, feature/consent-suppression-foundation]
 
 jobs:
   verify:
