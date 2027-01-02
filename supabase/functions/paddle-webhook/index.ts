@@ -7,19 +7,22 @@ import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shar
 // all such subscriptions receive marketing-product Pro access only.
 const LEGACY_SUBSCRIPTION_CUTOFF = Date.parse("2027-01-02T00:00:00Z");
 const PRICE_ENV = [
-  ["PADDLE_PRICE_STARTER_MONTH", "starter", true], ["PADDLE_PRICE_STARTER_YEAR", "starter", true],
-  ["PADDLE_PRICE_PRO_MONTH", "pro", true], ["PADDLE_PRICE_PRO_YEAR", "pro", true],
-  ["PADDLE_PRICE_ADVANCED_MONTH", "advanced", true], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced", true],
-  ["PADDLE_PRICE_PRO", "pro", false],
+  { name: "PADDLE_PRICE_STARTER_MONTH", plan: "starter", legacy: true },
+  { name: "PADDLE_PRICE_STARTER_YEAR", plan: "starter", legacy: true },
+  { name: "PADDLE_PRICE_PRO_MONTH", plan: "pro", legacy: true },
+  { name: "PADDLE_PRICE_PRO_YEAR", plan: "pro", legacy: true },
+  { name: "PADDLE_PRICE_ADVANCED_MONTH", plan: "advanced", legacy: true },
+  { name: "PADDLE_PRICE_ADVANCED_YEAR", plan: "advanced", legacy: true },
+  { name: "PADDLE_PRICE_PRO", plan: "pro", legacy: false },
 ];
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
   const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
   const priceToPlan = new Map();
-  for (const [name, plan, legacy] of PRICE_ENV) {
-    const id = Deno.env.get(name);
-    if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, { plan, legacy });
+  for (const price of PRICE_ENV) {
+    const id = Deno.env.get(price.name);
+    if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, { plan: price.plan, legacy: price.legacy });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
