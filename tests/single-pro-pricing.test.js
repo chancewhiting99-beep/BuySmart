@@ -22,7 +22,7 @@ test("new server checkout accepts only Pro and verifies the exact recurring Live
   assert.match(checkout, /body\.plan !== "pro"/);
   assert.match(checkout, /PADDLE_BILLING_ENABLED/);
   assert.match(checkout, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
-  assert.match(checkout, /String\(price\.unit_price\?\.amount\) !== "1900"/);
+  assert.match(checkout, /const EXPECTED_AMOUNT = "1900"/);\n  assert.match(checkout, /String\(price\.unit_price\?\.amount\) !== EXPECTED_AMOUNT/);
   assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
   assert.match(checkout, /price\.billing_cycle\?\.interval !== "month"/);
   assert.doesNotMatch(checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
