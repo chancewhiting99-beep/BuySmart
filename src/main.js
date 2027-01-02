@@ -235,7 +235,7 @@ async function renderPanel(){
       <div class="card span-12">
         <h3>How paid access works</h3>
         <p class="small muted">Pro includes 25 complete campaign kits per calendar month. Your allowance is checked on the server; a checkout completion event alone never grants access.</p>
-        <p class="small muted">Secure Paddle checkout is not yet activated. It will remain closed until the Live catalog, domain, webhook, customer portal and entitlement flow are independently verified and the owner approves activation.</p>
+        <p class="small muted">Secure Paddle checkout is not yet activated. It will remain closed until the Live catalog, domain, webhook, customer portal and entitlement flow are independently verified and the owner approves activation.</p>\n        <p class="small muted">You can receive a full refund on the first payment of a new BUY SMART paid subscription if you request it within 14 days of that payment. Renewal payments are non-refundable.</p>\n        <p class="small muted">Cancellation stops future renewals; without a refund, access continues through the paid period.</p>
         <p class="small muted">Billing, cancellation and payment methods are managed by Paddle. See the <a href="/terms.html">Terms</a>, <a href="/refunds.html">Refund Policy</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
       </div>
     </div>`;
