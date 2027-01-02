@@ -10,16 +10,17 @@ test("customer navigation exposes only Growth Studio, CRM and Billing", () => {
   }
 });
 
-test("only an active Pro entitlement grants paid workspace access", () => {
+test("active legacy subscriptions retain marketing workspace access without restoring reseller features", () => {
   const now = Date.parse("2027-01-01T00:00:00Z");
   const future = "2027-02-01T00:00:00Z";
-  assert.equal(hasPaidPlan({ plan: "pro", status: "active", current_period_end: future }, now), true);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "trialing", current_period_end: future }, now), true);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
-  for (const plan of ["free", "starter", "advanced", "power"]) {
+  for (const plan of ["starter", "pro", "advanced"]) {
+    assert.equal(hasPaidPlan({ plan, status: "active", current_period_end: future }, now), true, plan);
+  }
+  for (const plan of ["free", "power"]) {
     assert.equal(hasPaidPlan({ plan, status: "active", current_period_end: future }, now), false, plan);
   }
+  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
   for (const status of ["canceled", "paused", "inactive"]) {
     assert.equal(hasPaidPlan({ plan: "pro", status, current_period_end: future }, now), false, status);
   }
