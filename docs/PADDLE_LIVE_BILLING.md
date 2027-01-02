@@ -13,7 +13,7 @@
 - A signed subscription lifecycle webhook is the sole source of paid entitlements.
 - All currently recognized legacy Starter, Pro annual, Advanced and Pro monthly price IDs are retained as optional webhook aliases and normalized to the single Pro entitlement. This protects any pre-cutover subscription from being unexpectedly downgraded. Do not delete old catalog prices or cancel old subscriptions without reviewing the external Paddle account.
 - The Pro quota is 25 complete campaign kits per UTC calendar month, enforced by a service-role-only database RPC.
-- Existing paid entitlements labelled Starter, Advanced or Power are normalized to Pro by the new migration, preserving their subscription status and billing period. The billing account and Paddle price references are retained.
+- Existing paid entitlements labelled Starter, Advanced or Power will be normalized to Pro by the pending migration, preserving their subscription status and billing period. The billing account and Paddle price references are retained.
 - Refund/chargeback suspension, duplicate event handling, out-of-order event handling and the signed subscription lifecycle remain in place.
 
 ## Required secrets
