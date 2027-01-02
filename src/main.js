@@ -4,14 +4,6 @@ import { RESET_ROUTE, RESET_INVALID_MESSAGE, createResetRequester, parseRecovery
 import { validateCredentials, friendlyAuthError, MIN_PASSWORD_LENGTH } from "./auth-validation.js";
 import { classifyHash, waitForPaidEntitlement } from "./app-routes.js";
 import { createClient } from "@supabase/supabase-js";
-import { compareMarketplaceScenarios } from "./marketplace-comparison.js";
-import { classifyComparableEvidence, summarizeComparableEvidence } from "./evidence-quality.js";
-import { evaluateSourcingDecision } from "./sourcing-decision.js";
-import { calculateDealRiskScore } from "./deal-risk-score.js";
-import { calculatePurchaseCeiling } from "./purchase-ceiling.js";
-import { summarizeDealLearning } from "./deal-learning.js";
-import { scoreComparableConfidence } from "./comparable-intelligence.js";
-import { wageBenchmarks } from "./agent-economic-value.js";
 import { mountGrowthStudio } from "./growth-studio-ui.js";
 import { mountCrm } from "./crm.js";
 import { normalizeTab, hasPaidPlan } from "./inventory-research.js";
@@ -32,10 +24,8 @@ recovery={status:"ready",userId:session.user.id};rememberRecovery(session.user.i
 if(recoveryViewsReady)queueMicrotask(()=>resetPasswordView());
 }
 });
-let inventory=[],tab="growth",lastCalc=null;
-const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n)||0);
+let tab="growth";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num=id=>Number(document.getElementById(id)?.value||0);
 function notice(msg,type=""){const el=document.querySelector("#notice");if(el){el.textContent=msg;el.className="notice "+type;el.classList.remove("hidden")}}
 function currentRoute(){return classifyHash(location.hash).route}
 function currentHashKind(){return classifyHash(location.hash).kind}
@@ -253,11 +243,7 @@ if(subscribe?.isConnected)subscribe.onclick=()=>{subscribe.disabled=true;subscri
 }
 }finally{proVerificationRunning=false}
 }
-function tableHtml(rows){return `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Status</th><th>Buy cost</th><th>Expected sale</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.item_name)}</td><td><span class="pill">${esc(x.status)}</span></td><td>${money(x.purchase_cost)}</td><td>${money(x.expected_sale_price)}</td><td><button data-sold="${x.id}">Record sale</button><button class="danger ghost" data-delete="${x.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`}
-function renderInventory(){const t=document.querySelector("#inventory-table");t.innerHTML=inventory.length?tableHtml(inventory):'<div class="empty">Your inventory is empty. Evaluate a deal and save it here.</div>';t.querySelectorAll("[data-sold]").forEach(b=>b.onclick=async()=>{const row=inventory.find(x=>x.id===b.dataset.sold);if(!row||row.status==="sold")return;const sale=prompt("Actual sale price ($)",String(row.expected_sale_price||""));if(sale===null)return;const fees=prompt("Actual marketplace fees ($)","0");if(fees===null)return;const other=prompt("Actual additional costs ($)","0");if(other===null)return;const values=[sale,fees,other].map(Number);if(!validateSaleRecord(sale,fees,other).ok){notice("Enter a sale price above zero and valid non-negative costs.","error");return}const {error}=await db.from("inventory_items").update({status:"sold",actual_sale_price:values[0],actual_fees:values[1],actual_other_costs:values[2],sold_at:new Date().toISOString()}).eq("id",row.id);if(error)notice(inventoryErrorMessage(error.message),"error");else{notice("Sale recorded. Realized profit has been updated.","success");await refresh()}});t.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this inventory item?"))return;const {error}=await db.from("inventory_items").delete().eq("id",b.dataset.delete);if(error)notice(error.message,"error");else await refresh()})}
-async function loadComparables(){const t=document.querySelector("#comps-table"),summary=document.querySelector("#evidence-summary");const [{data,error},{data:events,error:eventError}]=await Promise.all([db.from("comparable_sales").select("id,item_description,sold_price,sale_status,evidence_type,condition,marketplace,created_at").order("created_at",{ascending:false}).limit(100),db.from("evidence_verification_events").select("comparable_sale_id,provider,verification_status,verified_sold_price,verified_sale_at,checked_at").eq("verification_status","verified").order("checked_at",{ascending:false}).limit(500)]);if(error||eventError){t.textContent=error?.message||eventError?.message||"Could not load evidence.";return}const rows=data||[],checks=events||[],counts=summarizeComparableEvidence(rows,checks);const labels=[["verified_completed_sale","Verified completed sales"],["user_reported_sale","User-reported sold (unverified)"],["active_asking_price","Active asking prices"],["retail_price_reference","Retail / price-history references"],["unknown","Unknown evidence type"]];summary.innerHTML=labels.map(([key,label])=>`<div class="card"><div class="small muted">${label}</div><div class="metric">${counts[key]}</div></div>`).join("");t.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Item</th><th>Evidence type</th><th>Price</th><th>Condition</th><th>Source / sale date</th></tr></thead><tbody>${rows.map(x=>{const q=classifyComparableEvidence(x,checks);return `<tr><td>${esc(x.item_description)}</td><td><span class="pill">${esc(q.label)}</span></td><td>${money(q.price)}</td><td>${esc(x.condition)}</td><td>${esc(q.provider||x.marketplace||"Source not recorded")}${q.saleAt?" · "+esc(new Date(q.saleAt).toLocaleDateString()):""}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">No comparable records added yet.</div>'}
-async function addComparable(){const name=document.querySelector("#comp-name").value.trim(),price=num("comp-price"),type=document.querySelector("#comp-type").value,url=document.querySelector("#comp-url").value.trim();if(!name||price<=0){notice("Enter a description and a price greater than zero.","error");return}if(url&&!/^https:\/\//i.test(url)){notice("Source URL must use HTTPS.","error");return}const {error}=await db.from("comparable_sales").insert({user_id:currentUser.id,item_description:name,sold_price:price,sale_status:type,condition:document.querySelector("#comp-condition").value,marketplace:document.querySelector("#comp-market").value.trim()||null,source_url:url||null});if(error)notice(error.message,"error");else{notice("Saved as user-reported evidence; it is not independently verified.","success");document.querySelector("#comp-name").value="";await loadComparables()}}
-async function refresh(){inventory=[];render()}
+async function refresh(){render()}
 async function readClaims(){try{const {data,error}=await db.auth.getClaims();return {claims:data?.claims??null,error:error??null}}catch(error){return {claims:null,error}}}
 async function load(){if(recovery&&!recoveryCompleting){resetPasswordView();return}const {claims,error:claimsError}=await readClaims();if(claimsError||!claims?.sub){currentUser=null;if(currentRoute()==="/login")authView();else publicView();return}const {data:{user},error}=await db.auth.getUser();if(error||!user||user.id!==claims.sub){currentUser=null;authView(error?.message||"Please sign in again.");return}currentUser=user;if(currentRoute()!=="/app")setRoute("/app",true);await refresh()}
 window.addEventListener("hashchange",()=>{if(recoveryNavigation())return;if(!currentUser){signedOutView()}else if(currentHashKind()==="unknown"){notFoundView();document.querySelector("#not-found-home").onclick=()=>{setRoute("/app",true);render()};document.querySelector("#not-found-signin").classList.add("hidden")}else if(currentRoute()!=="/app"){setRoute("/app",true);render()}else render()});
