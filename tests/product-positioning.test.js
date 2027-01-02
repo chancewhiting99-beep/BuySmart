@@ -17,5 +17,5 @@ test("authenticated app exposes only Growth Studio, CRM and billing", async () =
   assert.match(source, /\[\["growth","Growth Studio"/);
   assert.match(source, /Ecommerce marketing workspace/);
   assert.doesNotMatch(source.slice(source.indexOf("const nav="), source.indexOf("const labels=")), /Inventory|calculator|sourcing|evidence|money|agents/);
-  assert.match(source, /async function refresh\(\)\{inventory=\[\];render\(\)\}/);
+  assert.match(source, /async function refresh\(\)\{render\(\)\}/);
 });
