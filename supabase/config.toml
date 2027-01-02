@@ -16,3 +16,15 @@ verify_jwt = true
 
 [functions.paddle-pricing-config]
 verify_jwt = false
+
+[functions.keepa-search]
+verify_jwt = true
+
+[functions.calculate-deal]
+verify_jwt = true
+
+[functions.buy-smart-agent-hub]
+verify_jwt = true
+
+[functions.buy-smart-agent-runtime]
+verify_jwt = true
