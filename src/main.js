@@ -101,7 +101,7 @@ function calc(d){const gross=Number(d.sale)||0,fees=gross*(Number(d.fee)||0)/100
 function render(){
 // Only ecommerce-marketing workspace surfaces are reachable in the product shell.
 // Legacy reseller inventory and Amazon research code is retained but not exposed as a BUY SMART offer.
-tab=normalizeTab(tab);
+tab=normalizeTab(tab);if(!["growth","crm","billing"].includes(tab))tab="growth";
 if(currentRoute()!=="/app")setRoute("/app",true);
 const sold=inventory.filter(x=>x.status==="sold"),realized=sold.reduce((a,x)=>a+(Number(x.actual_sale_price||0)-Number(x.purchase_cost||0)-Number(x.actual_fees||0)-Number(x.actual_other_costs||0)),0);
 const nav=[["growth","Growth Studio","✳"],["crm","CRM & Leads","▧"],["billing","Plans & billing","◈"]];
