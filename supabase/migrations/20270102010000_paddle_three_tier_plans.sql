@@ -224,6 +224,10 @@ declare
   v_paid boolean := false;
   v_active_count integer := 0;
 begin
+  -- Serialize inventory writes per account so concurrent inserts cannot
+  -- both pass the five-item count check and exceed the free-tier limit.
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
+
   select exists (
     select 1
     from public.account_entitlements e
