@@ -6,16 +6,17 @@ import { createSupabaseFetch } from "../src/supabase-fetch.js";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 
-test("all customer pricing surfaces announce live Pro checkout and refunds", async () => {
+test("all customer pricing surfaces clearly state that new paid checkout is closed", async () => {
   for (const path of ["index.html", "src/main.js", "public/pricing.html", "public/pricing/index.html"]) {
     const source = await read(path);
-    assert.match(source, /BUY SMART Pro is available now at USD \$19(?:\.00)?\/month, billed through Paddle\./, path);
-    assert.match(source, /full refund on the first payment of a new BUY SMART Pro subscription \(USD \$19\.00 per month\) if you request it within 14 days of that payment\./, path);
-    assert.doesNotMatch(source, /Paid checkout is not open|BUY SMART Pro is planned at|Checkout is available only after|Pro will open after billing is configured/, path);
+    assert.match(source, /Pro (?:is planned|\(planned\))|proposed price/i, path);
+    assert.match(source, /Paid checkout is not currently open|checkout is not currently open|Checkout is not open/i, path);
+    assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19(?:\.00)?\/month, billed through Paddle\./, path);
+    assert.doesNotMatch(source, /Upgrade to Pro · \$19\/month/, path);
   }
 });
 
-test("browser calls to paid features omit the header blocked by deployed CORS", async () => {
+test("browser calls use the CORS-compatible header set and backend keeps paid checkout gated", async () => {
   const base = "https://example.supabase.co";
   const calls = [];
   const db = createClient(base, "public-test-key", {
@@ -56,6 +57,9 @@ test("browser calls to paid features omit the header blocked by deployed CORS", 
   const main = await read("src/main.js");
   assert.match(main, /global:\s*\{\s*fetch:\s*createSupabaseFetch\(URL\)/);
   assert.match(main, /\["billing","Plans & billing"/);
-  assert.match(main, /<button class="primary" id="subscribe-pro">Upgrade to Pro/);
-  assert.match(main, /db\.functions\.invoke\("paddle-checkout",\{body:\{plan:"pro"\}\}\)/);
+  assert.match(main, /<button class="primary" id="subscribe-pro" disabled/);
+  assert.doesNotMatch(main, /<button class="primary" id="subscribe-pro">Upgrade to Pro/);
+  const checkout = await read("supabase/functions/paddle-checkout/index.ts");
+  assert.match(checkout, /PADDLE_BILLING_ENABLED/);
+  assert.match(checkout, /if \(!billingEnabled\) return json\(\{ error: "Paddle Live checkout is intentionally disabled until production release approval\." \}, 503\)/);
 });
