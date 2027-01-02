@@ -17,7 +17,7 @@ test("workspace navigation exposes only the ecommerce marketing product", async 
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
   assert.doesNotMatch(nav, /Inventory|marketplace|calculator|sourcing|evidence|money|agents/);
-  assert.match(source, /async function refresh\(\)\{inventory=\[\];render\(\)\}/);
+  assert.match(source, /async function refresh\(\)\{render\(\)\}/);
 });
 
 test("retired reseller inventory is not loaded or written by the customer app", async () => {
