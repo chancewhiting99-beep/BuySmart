@@ -84,3 +84,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,s
 @media(max-width:390px){.workspace-nav button{font-size:10px;padding:8px 9px}.intelligence-steps{grid-template-columns:1fr}}
 
 .marketing-footer .footer-links{display:flex;gap:16px;flex-wrap:wrap}.marketing-footer .footer-links a{color:inherit;text-decoration:underline}
+
+/* Consent and suppression ledger */
+.crm-consent-panel{margin-top:18px}.crm-consent-panel h4{margin:0;color:#253d42;font-size:14px}.crm-consent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:18px}.crm-ledger-form{border:1px solid #e4ebe7;border-radius:12px;padding:16px;background:#fbfcfb}.crm-ledger-form .field{display:flex;flex-direction:column;gap:6px}.crm-ledger-form .field.full{grid-column:1/-1}.crm-ledger-form .actions{margin-top:4px}.crm-ledger-notice{margin-top:15px;font-size:12px}.crm-ledger-history-head{margin-top:22px}.crm-ledger-table{width:100%;border-collapse:collapse;font-size:12px}.crm-ledger-table th,.crm-ledger-table td{text-align:left;vertical-align:top}.crm-ledger-evidence{min-width:180px;max-width:360px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){.crm-consent-grid{grid-template-columns:1fr}.crm-ledger-form{padding:13px}.crm-ledger-table{min-width:720px}}

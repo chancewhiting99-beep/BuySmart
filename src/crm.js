@@ -7,6 +7,36 @@ export function mountCrm(root, db, user, notice, esc) {
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(Number(n)||0);
   const stages = ["new","qualified","proposal","customer","inactive"];
   const today = new Date().toISOString().slice(0,10);
+  const consentSection = String.raw`
+      <section class="card crm-consent-panel">
+        <div class="section-head"><div><div class="eyebrow">PERMISSION &amp; CONTACT SAFETY</div><h3>Consent and suppression records</h3></div><span class="small muted">Evidence ledger</span></div>
+        <p class="small muted">Record what a person actually agreed to, withdrew, or asked you to stop. These are owner-recorded notes, not independently verified consent. BUY SMART does not send messages.</p>
+        <div class="crm-consent-grid">
+          <form id="crm-consent-form" class="crm-form crm-ledger-form">
+            <h4>Record consent or withdrawal</h4>
+            <div class="field"><label for="crm-consent-contact">Contact *</label><select id="crm-consent-contact" required><option value="">Choose a CRM contact</option></select></div>
+            <div class="field"><label for="crm-consent-action">Record *</label><select id="crm-consent-action"><option value="granted">Granted — person agreed</option><option value="revoked">Withdrawn — person opted out</option></select></div>
+            <div class="field"><label for="crm-consent-channel">Channel *</label><select id="crm-consent-channel"><option value="email">Email</option><option value="sms">SMS</option></select></div>
+            <div class="field"><label for="crm-consent-purpose">Purpose *</label><select id="crm-consent-purpose"><option value="marketing">Marketing</option><option value="transactional">Transactional</option><option value="service_update">Service update</option></select></div>
+            <div class="field full" id="crm-consent-disclosure-field"><label for="crm-consent-disclosure">Exact disclosure shown to the person *</label><textarea id="crm-consent-disclosure" rows="3" maxlength="4000" placeholder="Paste the exact wording the person agreed to. Do not paraphrase."></textarea></div>
+            <div class="field" id="crm-consent-policy-field"><label for="crm-consent-policy">Policy / disclosure version *</label><input id="crm-consent-policy" maxlength="80" placeholder="e.g. 2027-01"></div>
+            <div class="actions"><button class="primary" type="submit">Save consent event</button></div>
+          </form>
+          <form id="crm-suppression-form" class="crm-form crm-ledger-form">
+            <h4>Record a stop request or reviewed release</h4>
+            <div class="field"><label for="crm-suppression-contact">Contact *</label><select id="crm-suppression-contact" required><option value="">Choose a CRM contact</option></select></div>
+            <div class="field"><label for="crm-suppression-action">Record *</label><select id="crm-suppression-action"><option value="suppressed">Suppress — do not contact</option><option value="released">Release — owner reviewed</option></select></div>
+            <div class="field"><label for="crm-suppression-channel">Scope *</label><select id="crm-suppression-channel"><option value="all">All channels</option><option value="email">Email only</option><option value="sms">SMS only</option></select></div>
+            <div class="field"><label for="crm-suppression-purpose">Purpose scope</label><select id="crm-suppression-purpose"><option value="">All purposes</option><option value="marketing">Marketing</option><option value="transactional">Transactional</option><option value="service_update">Service update</option></select></div>
+            <div class="field"><label for="crm-suppression-reason">Reason *</label><select id="crm-suppression-reason"><option value="unsubscribe">Unsubscribe</option><option value="complaint">Complaint</option><option value="hard_bounce">Hard bounce</option><option value="manual_request">Manual request</option><option value="legal_requirement">Legal requirement</option><option value="provider_block">Provider block</option></select></div>
+            <div class="field full"><label for="crm-suppression-evidence">Evidence / review note <span class="muted">(required for release)</span></label><textarea id="crm-suppression-evidence" rows="3" maxlength="2000" placeholder="What happened? For a release, document the review and the new affirmative request."></textarea></div>
+            <div class="actions"><button class="primary" type="submit">Save suppression event</button></div>
+          </form>
+        </div>
+        <div class="crm-ledger-notice notice">A suppression release alone never restores marketing eligibility. A fresh, evidenced consent grant after the release is required. Provider events, automated eligibility checks and message sending are not connected.</div>
+        <div class="section-head crm-ledger-history-head"><h4>Recent permission history</h4><button type="button" id="crm-ledger-refresh">Refresh history</button></div>
+        <div id="crm-ledger-history"><div class="empty">Loading permission history…</div></div>
+      </section>`;
   root.innerHTML = `
     <div class="crm-wrap">
       <div class="crm-heading"><div><div class="eyebrow">CUSTOMER RELATIONSHIP MANAGEMENT</div><h2>Keep every opportunity moving.</h2><p class="muted">A private contact list with clear stages, notes and next steps. Your records stay inside your signed-in account.</p></div><div class="crm-kpis" id="crm-kpis"></div></div>
@@ -31,6 +61,7 @@ export function mountCrm(root, db, user, notice, esc) {
           <div id="crm-list" class="crm-list"><div class="empty">Loading your contacts…</div></div>
         </section>
       </div>
+      ${consentSection}
       <p class="small muted crm-footnote">CRM records are private to this account. Follow-up dates are reminders only; BUY SMART does not send messages or contact people automatically.</p>
     </div>`;
   const el = id => root.querySelector("#"+id);
@@ -84,6 +115,103 @@ export function mountCrm(root, db, user, notice, esc) {
     host.innerHTML=leads.length?leads.map(x=>`<article class="crm-contact"><div class="crm-contact-main"><div class="crm-contact-top"><b>${esc(x.full_name)}</b><span class="pill stage-${esc(x.status)}">${esc(x.status)}</span></div><div class="small muted">${esc(x.email)}${x.business?" · "+esc(x.business):""} · ${esc(new Date(x.created_at).toLocaleString())}</div><p class="crm-notes">${esc(x.message)}</p></div><div class="crm-actions"><label class="small" for="inquiry-${x.id}">Status</label><select id="inquiry-${x.id}" data-inquiry-status="${x.id}"><option value="new" ${x.status==="new"?"selected":""}>New</option><option value="contacted" ${x.status==="contacted"?"selected":""}>Contacted</option><option value="closed" ${x.status==="closed"?"selected":""}>Closed</option></select></div></article>`).join(""):'<div class="empty">No website inquiries yet. Messages submitted through the public contact form will appear here.</div>';
     host.querySelectorAll("[data-inquiry-status]").forEach(select=>select.onchange=async()=>{const {error}=await db.from("website_inquiries").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",select.dataset.inquiryStatus);if(error){notice(error.message,"error");await loadLeads()}else notice("Inquiry status updated.","success")});
   }
+  const consentTables = {
+    consent: "crm_contact_consent_events",
+    suppression: "crm_contact_suppression_events"
+  };
+  const contactOptionHtml = () => '<option value="">Choose a CRM contact</option>' + rows.map(row =>
+    '<option value="' + esc(row.id) + '">' + esc(row.full_name) + (row.email ? ' · ' + esc(row.email) : '') + '</option>'
+  ).join("");
+  function refreshConsentContactOptions() {
+    for (const id of ["crm-consent-contact", "crm-suppression-contact"]) {
+      const select = el(id), previous = select.value;
+      select.innerHTML = contactOptionHtml();
+      if (rows.some(row => row.id === previous)) select.value = previous;
+    }
+  }
+  function syncConsentForm() {
+    const granted = el("crm-consent-action").value === "granted";
+    el("crm-consent-disclosure-field").classList.toggle("hidden", !granted);
+    el("crm-consent-policy-field").classList.toggle("hidden", !granted);
+    el("crm-consent-disclosure").required = granted;
+    el("crm-consent-policy").required = granted;
+  }
+  function syncSuppressionForm() {
+    const release = el("crm-suppression-action").value === "released";
+    el("crm-suppression-evidence").required = release;
+    el("crm-suppression-evidence").placeholder = release
+      ? "Required: document who reviewed the request and the fresh affirmative permission."
+      : "Optional context about the stop request or source.";
+  }
+  const eventDate = value => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Timestamp unavailable" : date.toLocaleString();
+  };
+  async function loadConsentHistory() {
+    const host = el("crm-ledger-history");
+    host.innerHTML = '<div class="empty">Loading permission history…</div>';
+    const [consentResult, suppressionResult] = await Promise.all([
+      db.from(consentTables.consent).select("id,contact_id,channel,purpose,action,source,consent_text,policy_version,occurred_at").eq("user_id", user.id).order("occurred_at", {ascending:false}).limit(150),
+      db.from(consentTables.suppression).select("id,contact_id,channel,purpose,action,reason,source,evidence,occurred_at").eq("user_id", user.id).order("occurred_at", {ascending:false}).limit(150)
+    ]);
+    const failure = consentResult.error || suppressionResult.error;
+    if (failure) {
+      host.innerHTML = '<div class="notice error">Permission history is not available yet. The consent-ledger database migration must be reviewed and deployed before these controls can be used. Details: ' + esc(failure.message) + '</div>';
+      return;
+    }
+    const contactNames = new Map(rows.map(row => [row.id, row.full_name]));
+    const events = [
+      ...(consentResult.data || []).map(event => ({...event, ledgerType:"Consent"})),
+      ...(suppressionResult.data || []).map(event => ({...event, ledgerType:"Suppression"}))
+    ].sort((a,b) => new Date(b.occurred_at) - new Date(a.occurred_at)).slice(0,100);
+    host.innerHTML = events.length ? '<div class="table-wrap"><table class="crm-ledger-table"><thead><tr><th>When</th><th>Contact</th><th>Record</th><th>Scope</th><th>Evidence</th></tr></thead><tbody>' +
+      events.map(event => {
+        const detail = event.ledgerType === "Consent"
+          ? (event.action === "granted" ? "Granted" : "Withdrawn") + " · " + (event.policy_version ? "Policy " + esc(event.policy_version) : "No policy version")
+          : (event.action === "suppressed" ? "Suppressed" : "Released") + " · " + esc(event.reason.replaceAll("_"," "));
+        const evidence = event.ledgerType === "Consent"
+          ? (event.action === "granted" ? esc(event.consent_text || "Disclosure not available") : "Withdrawal recorded")
+          : esc(event.evidence?.review || event.evidence?.note || (event.source === "manual" ? "Owner-recorded evidence" : "Provider evidence"));
+        return '<tr><td>' + esc(eventDate(event.occurred_at)) + '</td><td>' + esc(contactNames.get(event.contact_id) || "Deleted contact") + '</td><td>' + esc(event.ledgerType + " · " + event.action) + '</td><td>' + esc(event.channel + " / " + (event.purpose || "all purposes")) + '</td><td class="crm-ledger-evidence">' + evidence + '</td></tr>';
+      }).join("") + '</tbody></table></div>' : '<div class="empty">No consent or suppression events recorded yet.</div>';
+  }
+  el("crm-consent-action").onchange = syncConsentForm;
+  el("crm-suppression-action").onchange = syncSuppressionForm;
+  el("crm-ledger-refresh").onclick = loadConsentHistory;
+  el("crm-consent-form").onsubmit = async event => {
+    event.preventDefault();
+    const { buildConsentLedgerInsert } = await import("./consent-ledger.js");
+    const built = buildConsentLedgerInsert({
+      userId:user.id, contactId:el("crm-consent-contact").value, channel:el("crm-consent-channel").value,
+      purpose:el("crm-consent-purpose").value, action:el("crm-consent-action").value,
+      consentText:el("crm-consent-disclosure").value, policyVersion:el("crm-consent-policy").value
+    });
+    if (built.error) { notice(built.error,"error"); return; }
+    const {error} = await db.from(consentTables.consent).insert(built.data);
+    if (error) { notice(error.message,"error"); return; }
+    notice("Consent event appended to the evidence ledger. No message was sent.","success");
+    el("crm-consent-form").reset(); syncConsentForm(); await loadConsentHistory();
+  };
+  el("crm-suppression-form").onsubmit = async event => {
+    event.preventDefault();
+    const { buildSuppressionLedgerInsert } = await import("./consent-ledger.js");
+    const note = el("crm-suppression-evidence").value.trim();
+    const built = buildSuppressionLedgerInsert({
+      userId:user.id, contactId:el("crm-suppression-contact").value, channel:el("crm-suppression-channel").value,
+      purpose:el("crm-suppression-purpose").value, action:el("crm-suppression-action").value,
+      reason:el("crm-suppression-reason").value, evidence:note ? {note, recorded_by:"account_owner"} : {}
+    });
+    if (built.error) { notice(built.error,"error"); return; }
+    const {error} = await db.from(consentTables.suppression).insert(built.data);
+    if (error) { notice(error.message,"error"); return; }
+    notice("Suppression event appended. A release does not restore eligibility without fresh consent.","success");
+    el("crm-suppression-form").reset(); syncSuppressionForm(); await loadConsentHistory();
+  };
+  syncConsentForm(); syncSuppressionForm(); refreshConsentContactOptions();
+  loadConsentHistory();
+  const originalLoad = load;
+  load = async function() { await originalLoad(); refreshConsentContactOptions(); };
+
   load();
   if(isOwner)loadLeads();
 }
