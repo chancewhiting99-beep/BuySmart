@@ -45,7 +45,7 @@ test("inventory allowance shows the five-item free limit and no limit for Pro an
   assert.deepEqual(inventoryAllowance(items, null), { paid: false, active: 2, limit: 5, remaining: 3 });
   assert.equal(inventoryAllowance(Array(7).fill({ status: "listed" }), null).remaining, 0);
   assert.deepEqual(inventoryAllowance(items, { plan: "advanced", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
-  const migration = await read("supabase/migrations/20270101200000_paddle_three_tier_plans.sql");
+  const migration = await read("supabase/migrations/20270102010000_paddle_three_tier_plans.sql");
   assert.ok(migration.includes("e.plan in ('pro', 'advanced', 'power')"));
   assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
 });
