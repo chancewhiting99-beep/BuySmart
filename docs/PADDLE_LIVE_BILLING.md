@@ -2,7 +2,7 @@
 
 **Provider:** Paddle Billing (Live only). Stripe is not the selected provider.
 **Offers:** Starter $9/month or $90/year; Pro $19/month or $190/year; Advanced $39/month or $390/year. All are recurring USD prices; annual prices equal ten monthly payments.
-**State:** three-tier implementation staged on `feature/paddle-three-tier-pricing`; not deployed or activated. The earlier single-Pro Paddle foundation is already deployed.
+**State:** three-tier implementation staged on `integration/paddle-three-tier-pricing` ([PR #25](https://github.com/chancewhiting99-beep/BuySmart/pull/25)); not deployed or activated. The earlier single-Pro Paddle foundation is already deployed.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 1. Complete Paddle business verification.
 2. Submit and obtain approval for `buy-smart-s6np.onrender.com`.
 3. Create the BUY SMART subscription product and six active recurring Live prices: Starter USD $9/month and $90/year; Pro USD $19/month and $190/year; Advanced USD $39/month and $390/year.
-4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created` and `subscription.updated`.
+4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `customer.created`, `customer.updated`, `transaction.completed`, `adjustment.created`, and `adjustment.updated`.
 5. Store that destination's unique endpoint secret in `PADDLE_WEBHOOK_SECRET`.
 6. Authorize the live Paddle MCP connection in Codex with `codex mcp login paddle-live`; keep approval prompts enabled. This MCP authorization is separate from BUY SMART's API credentials.
 
