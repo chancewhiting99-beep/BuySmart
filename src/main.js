@@ -1,4 +1,5 @@
 import { createSupabaseFetch } from "./supabase-fetch.js";
+import { validateCredentials, friendlyAuthError, MIN_PASSWORD_LENGTH } from "./auth-validation.js";
 import { createClient } from "@supabase/supabase-js";
 import { createPaddleCheckoutOpener } from "./paddle-checkout.js";
 import { compareMarketplaceScenarios } from "./marketplace-comparison.js";
@@ -61,10 +62,35 @@ document.querySelector("#public-start").onclick=()=>setRoute("/login");
 document.querySelector("#public-start-bottom").onclick=()=>setRoute("/login");
 document.querySelector("#contact-form").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,status=document.querySelector("#contact-status"),button=form.querySelector("button[type=submit]");const name=document.querySelector("#contact-name").value.trim(),email=document.querySelector("#contact-email").value.trim(),business=document.querySelector("#contact-business").value.trim(),message=document.querySelector("#contact-message").value.trim(),website=document.querySelector("#contact-website").value;button.disabled=true;button.textContent="Sending…";status.textContent="";try{const {data,error}=await db.functions.invoke("submit-website-inquiry",{body:{name,email,business,message,website}});if(error)throw error;if(data?.error)throw new Error(data.error);status.textContent=data?.message||"Thanks — your message has been sent to BUY SMART.";form.reset();}catch(error){status.textContent=error.message||"We could not send your message. Please try again later.";}finally{button.disabled=false;button.textContent="Send message";}};
 }
-function authView(msg=""){if(currentRoute()!=="/login")setRoute("/login",true);app.innerHTML=`<div class="shell"><div class="auth card"><button id="back-home" class="ghost">← BUY SMART home</button><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div><h2>Build campaigns that connect to contribution.</h2><p class="muted">Sign in to create reusable campaign assets, plan customer follow-up and review marketing results.</p><div id="notice" class="notice ${msg?"":"hidden"}">${esc(msg)}</div><form id="auth-form"><div class="field"><label>Email</label><input id="email" type="email" autocomplete="email" required></div><div class="field" style="margin-top:12px"><label>Password</label><input id="password" type="password" minlength="8" autocomplete="current-password" required></div><div class="actions"><button class="primary" type="submit">Sign in</button><button type="button" id="signup">Create account</button></div></form><p class="small muted">Your saved campaign assets, scorecards and customer records are private to your account.</p></div></div>`;
+let authPending=false;
+function authView(msg=""){if(currentRoute()!=="/login")setRoute("/login",true);app.innerHTML=`<div class="shell"><div class="auth card"><button id="back-home" class="ghost">← BUY SMART home</button><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div><h2>Build campaigns that connect to contribution.</h2><p class="muted">Sign in to create reusable campaign assets, plan customer follow-up and review marketing results.</p><div id="notice" class="notice ${msg?"":"hidden"}" role="alert" aria-live="polite">${esc(msg)}</div><form id="auth-form" novalidate><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div><div class="field" style="margin-top:12px"><label for="password">Password</label><input id="password" type="password" minlength="${MIN_PASSWORD_LENGTH}" autocomplete="current-password" required aria-describedby="password-hint"></div><p id="password-hint" class="small muted">New accounts need a password of at least ${MIN_PASSWORD_LENGTH} characters.</p><div class="actions"><button class="primary" type="submit" id="signin">Sign in</button><button type="button" id="signup">Create account</button></div></form><p class="small muted">Your saved campaign assets, scorecards and customer records are private to your account.</p></div></div>`;
 document.querySelector("#back-home").onclick=()=>publicView();
-document.querySelector("#auth-form").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});if(error)notice(error.message,"error");else await load()};
-document.querySelector("#signup").onclick=async()=>{const {data,error}=await db.auth.signUp({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value,options:{emailRedirectTo:`${window.location.origin}/`}});if(error)notice(error.message,"error");else notice(data.session?"Account created.":"Check your email to confirm your account, then sign in.","success")};
+document.querySelector("#auth-form").onsubmit=async e=>{e.preventDefault();await submitAuth("signin")};
+document.querySelector("#signup").onclick=async()=>{await submitAuth("signup")};
+}
+function setAuthBusy(busy,mode){authPending=busy;for(const id of ["signin","signup","email","password"]){const el=document.getElementById(id);if(el)el.disabled=busy}const signin=document.getElementById("signin"),signup=document.getElementById("signup");if(signin)signin.textContent=busy&&mode==="signin"?"Signing in…":"Sign in";if(signup)signup.textContent=busy&&mode==="signup"?"Creating account…":"Create account"}
+async function submitAuth(mode){
+if(authPending)return;
+const emailInput=document.getElementById("email"),passwordInput=document.getElementById("password");
+if(!emailInput||!passwordInput)return;
+const check=validateCredentials(mode,emailInput.value,passwordInput.value);
+if(!check.ok){notice(check.message,"error");document.getElementById(check.field)?.focus();return}
+setAuthBusy(true,mode);
+try{
+if(mode==="signup"){
+const {data,error}=await db.auth.signUp({email:check.email,password:check.password,options:{emailRedirectTo:`${window.location.origin}/`}});
+if(error){notice(friendlyAuthError("signup",error),"error");return}
+if(data?.session){notice("Account created.","success");await load();return}
+// With email confirmation on, Supabase returns an obfuscated user with no identities when the email is already registered.
+if(Array.isArray(data?.user?.identities)&&data.user.identities.length===0){notice("An account with this email already exists. Sign in instead.","error");return}
+notice("Check your email to confirm your account, then sign in.","success");
+}else{
+const {error}=await db.auth.signInWithPassword({email:check.email,password:check.password});
+if(error){notice(friendlyAuthError("signin",error),"error");return}
+await load();
+}
+}catch(error){notice(friendlyAuthError(mode,error),"error")}
+finally{setAuthBusy(false,mode)}
 }
 function calc(d){const gross=Number(d.sale)||0,fees=gross*(Number(d.fee)||0)/100,returns=Number(d.returns)||0,total=(Number(d.buy)||0)+(Number(d.ship)||0)+(Number(d.pack)||0)+(Number(d.promo)||0)+returns+fees;const profit=gross-total,roi=Number(d.buy)>0?profit/Number(d.buy)*100:0,breakEven=(Number(d.buy)+Number(d.ship)+Number(d.pack)+Number(d.promo)+returns)/(1-(Number(d.fee)||0)/100);const target=Number(d.target)||0;const decision=profit>=target&&roi>=20?"BUY":profit>0?"REVIEW":"PASS";return{gross,fees,total,profit,roi,breakEven,decision}}
 function render(){
