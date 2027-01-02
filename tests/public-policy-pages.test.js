@@ -55,7 +55,7 @@ test("static pricing fallback lists all three plans and six base price points", 
 });
 
 test("refund policy states the 14-day first-payment refund and cancellation terms across static pages", async () => {
-  const statement = "You can receive a full refund on the first payment of a new BUY SMART paid subscription if you request it within 14 days of that payment.";
+  const statement = "You can receive a full refund on the first payment of a new SoldMargin paid subscription if you request it within 14 days of that payment.";
   for (const path of ["public/refunds.html", "public/terms.html", pages.refunds, pages.terms]) {
     const html = await read(path);
     assert.ok(html.includes(statement), path);

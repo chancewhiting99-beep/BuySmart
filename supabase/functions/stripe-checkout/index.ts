@@ -16,6 +16,6 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (origin && origin !== APP_ORIGIN) return new Response(JSON.stringify({ error: "Origin not allowed" }), { status: 403, headers });
   return new Response(JSON.stringify({
-    error: "Stripe checkout has been retired for BUY SMART. New subscriptions will be available only through the approved Paddle Pro checkout."
+    error: "Stripe checkout has been retired for SoldMargin. New subscriptions will be available only through the approved Paddle Pro checkout."
   }), { status: 410, headers });
 });

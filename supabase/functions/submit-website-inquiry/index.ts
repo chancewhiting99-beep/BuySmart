@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
       full_name, email, business: business || null, message, ip_hash
     });
     if (error) throw error;
-    return json({ ok: true, message: "Thanks — your message has been sent to BUY SMART." }, 200, origin);
+    return json({ ok: true, message: "Thanks — your message has been sent to SoldMargin." }, 200, origin);
   } catch (error) {
     console.error("submit-website-inquiry failed", error);
     return json({ error: "We could not send your message right now. Please try again later." }, 500, origin);

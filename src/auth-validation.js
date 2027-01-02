@@ -44,7 +44,7 @@ export function friendlyAuthError(mode, error) {
   if (code === "user_already_exists" || /already registered/i.test(raw)) return "An account with this email already exists. Sign in instead.";
   if (code === "weak_password" || /password should be at least/i.test(raw)) return `Choose a stronger password with at least ${MIN_PASSWORD_LENGTH} characters.`;
   if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit" || /rate limit/i.test(raw)) return "Too many attempts. Please wait a few minutes and try again.";
-  if (/failed to fetch|network/i.test(raw)) return "Could not reach BUY SMART. Check your connection and try again.";
+  if (/failed to fetch|network/i.test(raw)) return "Could not reach SoldMargin. Check your connection and try again.";
   if (code === "signup_disabled" || /signups not allowed/i.test(raw)) return "New accounts are temporarily unavailable.";
   if (/email address .* is invalid|unable to validate email/i.test(raw)) return "Enter a valid email address, like name@example.com.";
   return mode === "signup" ? "Could not create your account. Please try again." : "Could not sign in. Please try again.";

@@ -10,7 +10,7 @@ export function mountCrm(root, db, user, notice, esc) {
   const consentSection = String.raw`
       <section class="card crm-consent-panel">
         <div class="section-head"><div><div class="eyebrow">PERMISSION &amp; CONTACT SAFETY</div><h3>Consent and suppression records</h3></div><span class="small muted">Evidence ledger</span></div>
-        <p class="small muted">Record what a person actually agreed to, withdrew, or asked you to stop. These are owner-recorded notes, not independently verified consent. BUY SMART does not send messages.</p>
+        <p class="small muted">Record what a person actually agreed to, withdrew, or asked you to stop. These are owner-recorded notes, not independently verified consent. SoldMargin does not send messages.</p>
         <div class="crm-consent-grid">
           <form id="crm-consent-form" class="crm-form crm-ledger-form">
             <h4>Record consent or withdrawal</h4>
@@ -62,7 +62,7 @@ export function mountCrm(root, db, user, notice, esc) {
         </section>
       </div>
       ${consentSection}
-      <p class="small muted crm-footnote">CRM records are private to this account. Follow-up dates are reminders only; BUY SMART does not send messages or contact people automatically.</p>
+      <p class="small muted crm-footnote">CRM records are private to this account. Follow-up dates are reminders only; SoldMargin does not send messages or contact people automatically.</p>
     </div>`;
   const el = id => root.querySelector("#"+id);
   const setForm = row => {
