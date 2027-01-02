@@ -12,8 +12,8 @@ const db = createClient(
 const openCheckout = createPaddleCheckoutOpener();
 const tiers = [
   { name: "Starter", key: "starter", description: "A practical first campaign workflow.", features: ["5 complete campaign kits each calendar month", "Growth Studio planning and readiness checks", "Private saved campaign drafts", "Margin-safe promotion planner", "Manual Growth Scorecard"] },
-  { name: "Pro", key: "pro", description: "A repeatable campaign engine for growing sellers.", features: ["25 complete campaign kits each calendar month (instead of 5)", "All Starter planning and draft features", "Buyer and offer briefs", "Landing-page, email and social drafts", "Seven-day launch plan and follow-up blueprint", "Amazon US catalog and price-history research (requires an active Keepa provider connection)"] },
-  { name: "Advanced", key: "advanced", description: "More campaign capacity for an active growth team.", features: ["100 complete campaign kits each calendar month (instead of 25)", "All Pro features", "Keepa Amazon US catalog and price-history research (requires an active provider connection)", "Private campaign library and billing portal"] }
+  { name: "Pro", key: "pro", description: "A repeatable campaign engine for growing sellers.", features: ["25 complete campaign kits each calendar month (instead of 5)", "All Starter planning and draft features", "Buyer and offer briefs", "Landing-page, email and social drafts", "Seven-day launch plan and follow-up blueprint", "Unlimited active inventory items (Free and Starter are limited to 5)"] },
+  { name: "Advanced", key: "advanced", description: "More campaign capacity for an active growth team.", features: ["100 complete campaign kits each calendar month (instead of 25)", "All Pro features", "Private campaign library and billing portal"] }
 ];
 const priceIds = {};
 let countryCode = null;
@@ -47,7 +47,7 @@ function render() {
         </section>`;
       }).join("")}
     </div>
-    <p class="pricing-footnote">Prices are localized by Paddle. The displayed price is Paddle’s localized subtotal estimate; final tax and payment details are confirmed in checkout. Campaign kits are editable drafts and require your review. Some provider-backed capabilities require configured third-party credentials. BUY SMART does not send messages, publish posts, connect a store or guarantee business results.</p>`;
+    <p class="pricing-footnote">Prices are localized by Paddle. The displayed price is Paddle’s localized subtotal estimate; final tax and payment details are confirmed in checkout. Campaign kits are editable drafts and require your review. BUY SMART does not send messages, publish posts, connect a store or guarantee business results.</p>`;
   app.querySelectorAll("[data-interval]").forEach(button => button.addEventListener("click", async () => {
     interval = button.dataset.interval;
     render();
