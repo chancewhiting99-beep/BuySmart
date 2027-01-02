@@ -6,13 +6,16 @@ import { createSupabaseFetch } from "../src/supabase-fetch.js";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 
-test("all customer pricing surfaces announce live Pro checkout and refunds", async () => {
+test("all customer pricing surfaces accurately state that the planned Pro checkout is not open", async () => {
   for (const path of ["index.html", "src/main.js", "public/pricing.html", "public/pricing/index.html"]) {
     const source = await read(path);
-    assert.match(source, /BUY SMART Pro is available now at USD \$19(?:\.00)?\/month, billed through Paddle\./, path);
-    assert.match(source, /full refund on the first payment of a new BUY SMART Pro subscription \(USD \$19\.00 per month\) if you request it within 14 days of that payment\./, path);
-    assert.doesNotMatch(source, /Paid checkout is not open|BUY SMART Pro is planned at|Checkout is available only after|Pro will open after billing is configured/, path);
+    assert.match(source, /checkout is not open yet/i, path);
+    assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \\$19(?:\\.00)?\\/month, billed through Paddle\\./, path);
   }
+  const app = await read("src/main.js");
+  assert.match(app, /VITE_PADDLE_CHECKOUT_ENABLED/);
+  assert.match(app, /Checkout not open yet/);
+  assert.match(app, /disabled/);
 });
 
 test("browser calls to paid features omit the header blocked by deployed CORS", async () => {
