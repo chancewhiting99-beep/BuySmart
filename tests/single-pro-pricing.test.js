@@ -20,7 +20,8 @@ test("customer pricing offers one new Pro plan at USD $19 per month", () => {
 test("new server checkout accepts only Pro and verifies the exact recurring Live price", () => {
   assert.match(checkout, /PADDLE_PRICE_PRO/);
   assert.match(checkout, /body\.plan !== "pro"/);
-  assert.match(checkout, /PADDLE_BILLING_ENABLED/);\n  assert.match(checkout, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
+  assert.match(checkout, /PADDLE_BILLING_ENABLED/);
+  assert.match(checkout, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
   assert.match(checkout, /String\(price\.unit_price\?\.amount\) !== "1900"/);
   assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
   assert.match(checkout, /price\.billing_cycle\?\.interval !== "month"/);
@@ -29,7 +30,8 @@ test("new server checkout accepts only Pro and verifies the exact recurring Live
 
 test("public pricing config exposes only the single Pro price and checkout gate", () => {
   assert.match(config, /PADDLE_PRICE_PRO/);
-  assert.match(config, /checkout_enabled/);\n  assert.match(config, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
+  assert.match(config, /checkout_enabled/);
+  assert.match(config, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
   assert.doesNotMatch(config, /STARTER|ADVANCED|YEAR/);
 });
 
