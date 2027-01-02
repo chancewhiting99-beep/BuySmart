@@ -15,7 +15,7 @@ test("in-app billing keeps checkout closed and preserves existing subscriber man
   assert.match(billing, /Checkout is not currently open/);
   assert.match(billing, /id="subscribe-pro" disabled/);
   assert.match(billing, /id="manage-paddle-billing"/);
-  assert.match(billing, /account_entitlements/);
-  assert.match(billing, /paddle-portal-session/);
+  assert.match(main, /account_entitlements/);
+  assert.match(main, /paddle-portal-session/);
   assert.doesNotMatch(billing, /Upgrade to Pro|full refund on the first payment/);
 });
