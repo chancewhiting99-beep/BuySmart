@@ -26,6 +26,41 @@ export function templateCheckoutOptions(slug, origin) {
   };
 }
 
-export function downloadRequestUrl(txn) {
-  return TEMPLATE_DOWNLOAD_ENDPOINT + "?txn=" + encodeURIComponent(txn);
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeTransactionId(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+export function downloadRequestUrl(txn, email) {
+  let url = TEMPLATE_DOWNLOAD_ENDPOINT + "?txn=" + encodeURIComponent(txn);
+  if (email) url += "&email=" + encodeURIComponent(email);
+  return url;
+}
+
+// Maps a templateshop-download response to a buyer-friendly outcome.
+export function describeDownloadResponse(status, data = {}) {
+  const error = data && typeof data.error === "string" ? data.error : "";
+  if (status === 200 && typeof data.downloadUrl === "string" && data.downloadUrl.startsWith("https://")) {
+    return { kind: "ready", title: "Your download is ready", message: (data.productName || "Your template") + " is ready. This private download link expires in 15 minutes; come back to this page anytime for a fresh link." };
+  }
+  if (status === 410 || error === "refunded") {
+    return { kind: "refunded", title: "Order refunded", message: "This order was refunded, so the download is no longer available. See the Refund Policy, or email chancewhiting99@gmail.com if you think this is a mistake." };
+  }
+  if (status === 404 || error === "not_found") {
+    return { kind: "not_found", title: "Order not found", message: "Paddle has no order with this transaction ID. Check that you copied the full ID (txn_ followed by 26 letters and numbers) from your Paddle receipt email." };
+  }
+  if (status === 202 || error === "not_paid" || error === "pending") {
+    return { kind: "not_paid", title: "Payment not confirmed", message: "Paddle has not confirmed this payment yet. If you just paid, wait a minute and try again. If the payment did not go through, no file is available for this order." };
+  }
+  if (status === 403 || error === "not_templateshop") {
+    return { kind: "not_template", title: "Not a template order", message: "This order is not for a reseller template, so there is no template download for it. BUY SMART subscriptions are managed from your account." };
+  }
+  if (status === 400) {
+    return { kind: "invalid", title: "Check your details", message: error === "invalid_email" ? "That email address does not look right. Correct it or leave it blank." : "That order reference is not valid. It should start with txn_ followed by 26 letters and numbers." };
+  }
+  if (status === 429) {
+    return { kind: "rate_limited", title: "Too many attempts", message: "Too many download requests were made in a short time. Please wait a few minutes and try again." };
+  }
+  return { kind: "error", title: "Download not available yet", message: (data && data.message) || "We could not prepare the download yet. Try again in a moment, or email chancewhiting99@gmail.com with your order reference." };
 }

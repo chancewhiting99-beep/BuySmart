@@ -1,5 +1,8 @@
 import { initializePaddle } from "./paddle-checkout.js";
-import { TEMPLATE_PRODUCTS, TRANSACTION_ID_PATTERN, downloadRequestUrl, templateCheckoutOptions } from "./templates-catalog.js";
+import {
+  EMAIL_PATTERN, TEMPLATE_PRODUCTS, TRANSACTION_ID_PATTERN, describeDownloadResponse, downloadRequestUrl,
+  normalizeTransactionId, templateCheckoutOptions,
+} from "./templates-catalog.js";
 
 const SITE_ORIGIN = "https://buy-smart-s6np.onrender.com";
 const status = message => { const el = document.querySelector("#templates-status"); if (el) el.textContent = message; };
@@ -52,32 +55,28 @@ function setupBuyButtons() {
   status(ready ? "Secure Paddle checkout is ready. Choose a template to buy." : "Checkout is temporarily unavailable. Email chancewhiting99@gmail.com for help.");
 }
 
-function setupDownloadPage() {
-  const box = document.getElementById("downloadBox");
-  if (!box) return;
-  const txn = (new URLSearchParams(window.location.search).get("txn") || "").trim();
+// Shared by /templates/success and /templates/download. Calls templateshop-download,
+// which checks the transaction with Paddle before returning a signed link.
+function createDownloadChecker({ txn, email, retryWhilePending }) {
   const titleEl = document.getElementById("statusTitle");
   const msgEl = document.getElementById("statusMsg");
   const linkEl = document.getElementById("downloadLink");
   const retryBtn = document.getElementById("retryBtn");
   const refEl = document.getElementById("orderRef");
-  if (refEl && TRANSACTION_ID_PATTERN.test(txn)) refEl.textContent = "Order reference: " + txn;
+  if (refEl) refEl.textContent = "Order reference: " + txn;
   const show = (title, message) => { if (titleEl) titleEl.textContent = title; if (msgEl) msgEl.textContent = message; };
-
-  if (!TRANSACTION_ID_PATTERN.test(txn)) {
-    show("Missing order reference", "Open the download link from your checkout confirmation, or email chancewhiting99@gmail.com with your receipt.");
-    return;
-  }
-
   let attempts = 0;
+
   async function check() {
     attempts++;
     if (retryBtn) retryBtn.hidden = true;
+    if (linkEl) linkEl.hidden = true;
     try {
-      const res = await fetch(downloadRequestUrl(txn));
+      const res = await fetch(downloadRequestUrl(txn, email), { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && typeof data.downloadUrl === "string" && data.downloadUrl.startsWith("https://")) {
-        show("Your download is ready", (data.productName || "Your template") + " is ready. This private download link expires in 15 minutes; refresh this page anytime for a fresh link.");
+      const outcome = describeDownloadResponse(res.status, data);
+      if (outcome.kind === "ready") {
+        show(outcome.title, outcome.message);
         if (linkEl) {
           linkEl.href = data.downloadUrl;
           linkEl.textContent = "Download " + (data.fileName || "file");
@@ -85,25 +84,77 @@ function setupDownloadPage() {
         }
         return;
       }
-      if (res.status === 410) {
-        show("Order refunded", "This order was refunded, so the download link is no longer active.");
-        return;
-      }
-      if (res.status === 202 && attempts < 8) {
+      if (outcome.kind === "not_paid" && retryWhilePending && attempts < 8) {
         show("Confirming your payment…", "Paddle is finalizing your receipt. Checking again automatically…");
         setTimeout(check, 3000);
         return;
       }
-      show("Your file is almost ready", data.message || "We could not confirm the download yet. Try again in a moment, or email chancewhiting99@gmail.com with your order reference.");
-      if (retryBtn) retryBtn.hidden = false;
+      show(outcome.title, outcome.message);
+      if (retryBtn && ["not_paid", "error", "rate_limited"].includes(outcome.kind)) retryBtn.hidden = false;
     } catch {
       show("Connection error", "Could not reach the download server. Click Try again, or email chancewhiting99@gmail.com with your order reference.");
       if (retryBtn) retryBtn.hidden = false;
     }
   }
-  if (retryBtn) retryBtn.addEventListener("click", check);
-  check();
+  if (retryBtn) retryBtn.onclick = check;
+  return check;
+}
+
+function setupDownloadPage() {
+  const box = document.getElementById("downloadBox");
+  if (!box) return;
+  const txn = normalizeTransactionId(new URLSearchParams(window.location.search).get("txn"));
+  const titleEl = document.getElementById("statusTitle");
+  const msgEl = document.getElementById("statusMsg");
+  if (!TRANSACTION_ID_PATTERN.test(txn)) {
+    if (titleEl) titleEl.textContent = "Missing order reference";
+    if (msgEl) msgEl.innerHTML = 'Open the download link from your checkout confirmation, or use <a href="/templates/download">Find your template download</a> with the transaction ID from your Paddle receipt.';
+    return;
+  }
+  createDownloadChecker({ txn, retryWhilePending: true })();
+}
+
+function setupRecoveryPage() {
+  const form = document.getElementById("recoveryForm");
+  if (!form) return;
+  const result = document.getElementById("recoveryResult");
+  const txnInput = document.getElementById("recoveryTxn");
+  const emailInput = document.getElementById("recoveryEmail");
+  const titleEl = document.getElementById("statusTitle");
+  const msgEl = document.getElementById("statusMsg");
+  const prefill = normalizeTransactionId(new URLSearchParams(window.location.search).get("txn"));
+  if (prefill && txnInput) txnInput.value = prefill;
+
+  function showFormError(title, message) {
+    if (result) result.hidden = false;
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    for (const id of ["downloadLink", "retryBtn"]) { const el = document.getElementById(id); if (el) el.hidden = true; }
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const txn = normalizeTransactionId(txnInput?.value);
+    const email = String(emailInput?.value ?? "").trim().toLowerCase();
+    if (!TRANSACTION_ID_PATTERN.test(txn)) {
+      showFormError("Check your transaction ID", "Enter the transaction ID from your Paddle receipt email. It starts with txn_ followed by 26 letters and numbers.");
+      txnInput?.focus();
+      return;
+    }
+    if (email && (email.length > 254 || !EMAIL_PATTERN.test(email))) {
+      showFormError("Check your email", "That email address does not look right. Correct it or leave it blank.");
+      emailInput?.focus();
+      return;
+    }
+    if (result) result.hidden = false;
+    if (titleEl) titleEl.textContent = "Looking up your order…";
+    if (msgEl) msgEl.textContent = "Checking your order with Paddle.";
+    createDownloadChecker({ txn, email, retryWhilePending: false })();
+  });
+
+  if (prefill && TRANSACTION_ID_PATTERN.test(prefill)) form.requestSubmit();
 }
 
 setupBuyButtons();
 setupDownloadPage();
+setupRecoveryPage();

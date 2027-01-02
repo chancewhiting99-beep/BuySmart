@@ -11,8 +11,10 @@ function templatesDirectoryPages() {
     closeBundle() {
       const out = resolve(process.cwd(), outDir);
       mkdirSync(resolve(out, "templates/success"), { recursive: true });
+      mkdirSync(resolve(out, "templates/download"), { recursive: true });
       copyFileSync(resolve(out, "templates.html"), resolve(out, "templates/index.html"));
       copyFileSync(resolve(out, "templates-success.html"), resolve(out, "templates/success/index.html"));
+      copyFileSync(resolve(out, "templates-download.html"), resolve(out, "templates/download/index.html"));
     },
     configResolved(config) { outDir = config.build.outDir; },
   };
@@ -28,6 +30,7 @@ export default defineConfig({
         pricing: resolve(process.cwd(), "pricing.html"),
         templates: resolve(process.cwd(), "templates.html"),
         templatesSuccess: resolve(process.cwd(), "templates-success.html"),
+        templatesDownload: resolve(process.cwd(), "templates-download.html"),
       },
     },
   },
