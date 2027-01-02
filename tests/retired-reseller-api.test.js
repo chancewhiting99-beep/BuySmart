@@ -17,14 +17,14 @@ test("retirement migration revokes client access but preserves all legacy data",
 test("public legacy reseller app endpoint returns Gone instead of serving embedded HTML", async () => {
   const source = await read("supabase/functions/buy-smart-app/index.ts");
   assert.match(source, /status: 410/);
-  assert.match(source, /legacy BUY SMART reseller application has been retired/);
+  assert.match(source, /legacy FlipFund reseller application has been retired/);
   assert.doesNotMatch(source, /<!doctype html>|inventory_items|keepa-search|stripe-checkout/);
 });
 
-test("old Stripe checkout cannot create new BUY SMART subscriptions", async () => {
+test("old Stripe checkout cannot create new FlipFund subscriptions", async () => {
   const source = await read("supabase/functions/stripe-checkout/index.ts");
   assert.match(source, /status: 410/);
-  assert.match(source, /Stripe checkout has been retired for BUY SMART/);
+  assert.match(source, /Stripe checkout has been retired for FlipFund/);
   assert.doesNotMatch(source, /api\.stripe\.com\/v1\/checkout\/sessions|STRIPE_SECRET_KEY/);
 });
 

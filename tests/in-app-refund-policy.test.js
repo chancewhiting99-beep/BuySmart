@@ -11,7 +11,7 @@ test("in-app billing shows the published three-tier refund policy", async () => 
   const end = main.indexOf('const status=document.querySelector("#billing-status")', start);
   assert.ok(end > start, "billing markup ends before status handling");
   const billing = main.slice(start, end);
-  const statement = "You can receive a full refund on the first payment of a new BUY SMART paid subscription if you request it within 14 days of that payment.";
+  const statement = "You can receive a full refund on the first payment of a new FlipFund paid subscription if you request it within 14 days of that payment.";
   assert.ok(policy.includes(statement));
   assert.ok(billing.includes(statement));
   assert.match(billing, /Renewal payments are non-refundable/);

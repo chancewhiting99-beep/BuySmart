@@ -1,4 +1,4 @@
-// Server-side checkout attribution for BUY SMART.
+// Server-side checkout attribution for FlipFund.
 // The browser may send first-touch campaign tags with a checkout request. Only short,
 // sanitized strings are kept, under fixed keys, and they can never override the
 // authoritative user_id, plan, interval or product set by the checkout function.

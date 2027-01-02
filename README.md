@@ -1,8 +1,8 @@
-# BUY SMART
+# FlipFund
 
 **Ecommerce marketing operations for independent online businesses.**
 
-BUY SMART connects the core growth workflow:
+FlipFund connects the core growth workflow:
 
 **Offer → campaign assets → customer follow-up → measurement → contribution review → next campaign.**
 
@@ -23,7 +23,7 @@ The current product does not automatically send email/SMS, publish social posts,
 
 ## Billing and release status
 
-Paddle Billing is the payment provider and Merchant of Record. BUY SMART offers a free workspace plus three paid tiers: Starter at USD $9/month or $90/year, Pro at USD $19/month or $190/year, and Advanced at USD $39/month or $390/year. Live Paddle checkout is enabled for all six prices. Signed subscription lifecycle events remain the sole entitlement source, and the webhook maps all six tier price IDs. Server-enforced campaign-kit quotas are 5 / 25 / 100 per UTC calendar month.
+Paddle Billing is the payment provider and Merchant of Record. FlipFund offers a free workspace plus three paid tiers: Starter at USD $9/month or $90/year, Pro at USD $19/month or $190/year, and Advanced at USD $39/month or $390/year. Live Paddle checkout is enabled for all six prices. Signed subscription lifecycle events remain the sole entitlement source, and the webhook maps all six tier price IDs. Server-enforced campaign-kit quotas are 5 / 25 / 100 per UTC calendar month.
 
 The Inventory workspace tab is available to signed-in accounts. Amazon/Keepa research is not offered until product revenue pays for it; the keepa-search Edge Function stays deployed but is not referenced by the app.
 

@@ -43,7 +43,7 @@ test("public pages have unique titles and descriptions and complete sharing meta
     }
   }
   const pricingFallback = await text("public/pricing/index.html");
-  assert.deepEqual([...pricingFallback.matchAll(/<title>(.*?)<\/title>/g)].map(m => m[1]), ["Pricing: Starter, Pro and Advanced | BUY SMART"]);
+  assert.deepEqual([...pricingFallback.matchAll(/<title>(.*?)<\/title>/g)].map(m => m[1]), ["Pricing: Starter, Pro and Advanced | FlipFund"]);
   assert.deepEqual(metas(pricingFallback, "og:image"), [base + "/og-image.png"]);
   assert.equal(titles.size, pages.length);
   assert.equal(descriptions.size, pages.length);
@@ -70,12 +70,12 @@ test("structured data lists free workspace and approved three-tier monthly and a
   const product = data["@graph"].find(x => x["@type"] === "Product");
   assert.ok(app.offers.some(o => o.name === "Free workspace" && o.price === "0"));
   const expected = [
-    ["BUY SMART Starter Monthly", "9.00", "MON"],
-    ["BUY SMART Starter Annual", "90.00", "ANN"],
-    ["BUY SMART Pro Monthly", "19.00", "MON"],
-    ["BUY SMART Pro Annual", "190.00", "ANN"],
-    ["BUY SMART Advanced Monthly", "39.00", "MON"],
-    ["BUY SMART Advanced Annual", "390.00", "ANN"],
+    ["FlipFund Starter Monthly", "9.00", "MON"],
+    ["FlipFund Starter Annual", "90.00", "ANN"],
+    ["FlipFund Pro Monthly", "19.00", "MON"],
+    ["FlipFund Pro Annual", "190.00", "ANN"],
+    ["FlipFund Advanced Monthly", "39.00", "MON"],
+    ["FlipFund Advanced Annual", "390.00", "ANN"],
   ];
   for (const [name, price, unitCode] of expected) {
     for (const list of [app.offers, product.offers]) {
