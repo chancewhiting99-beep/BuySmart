@@ -162,6 +162,18 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
   }
 });
 
+
+test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102010000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("'subscription.past_due'"));
+  assert.ok(migration.includes("'subscription.paused'"));
+  assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
+  assert.ok(migration.includes("paddle_access_suspended"));
+  assert.ok(migration.includes("private.billing_accounts.last_event_at"));
+  assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
+  assert.ok(migration.includes("create or replace function public.enforce_free_active_inventory_limit"));
+});
+
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {
   const read = (name) => readFileSync(new URL("../supabase/migrations/" + name, import.meta.url), "utf8");
   const original = read("20270101160000_paddle_live_billing.sql");
@@ -181,9 +193,6 @@ test("lifecycle migration preserves the existing sync, ordering, and permission 
     "subscription.created", "subscription.updated", "subscription.canceled",
     "subscription.past_due", "subscription.paused",
   ]);
-  const normalize = (sql) => extract(sql)
-    .replace(/p_event_type not in \([\s\S]*?\)/, "p_event_type not in (...)")
-    .replace(/p_plan is distinct from 'pro'|p_plan not in \([\s\S]*?\)/, "p_plan validation");
-  assert.match(updated, /p_plan not in \('starter', 'pro', 'advanced'\)/);
+  const normalize = (sql) => extract(sql).replace(/p_event_type not in \([\s\S]*?\)/, "p_event_type not in (...)");
   assert.equal(normalize(updated), normalize(original));
 });
