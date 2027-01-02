@@ -15,7 +15,7 @@ test("pricing page previews all six monthly and annual Paddle price IDs", () => 
   assert.match(pricing, /PricePreview/);
   assert.match(pricing, /\.map\(priceId => \(\{ priceId, quantity: 1 \}\)\)/);
   assert.match(pricing, /const request = \{ items \}/);
-  assert.match(pricing, /formattedTotals\?\.total/);
+  assert.match(pricing, /formattedTotals\?\.subtotal/);
   assert.match(pricing, /if \(countryCode\) request\.address/);
 });
 
