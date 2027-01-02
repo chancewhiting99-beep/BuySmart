@@ -62,7 +62,8 @@ test("a documented manual release can clear a prior suppression", () => {
     source: "provider_webhook", occurred_at: "2027-01-01T12:00:00.000Z" };
   const release = { ...suppression, id: "s-2", action: "released", source: "manual",
     evidence: { review: "fresh affirmative request" }, occurred_at: "2027-01-01T12:01:00.000Z" };
-  assert.equal(evaluate({ suppressionEvents: [suppression, release] }).eligible, true);
+  const freshGrant = grant({ id: "fresh-consent", occurred_at: "2027-01-01T12:02:00.000Z" });
+  assert.equal(evaluate({ consentEvents: [grant(), freshGrant], suppressionEvents: [suppression, release] }).eligible, true);
 });
 
 
@@ -84,6 +85,15 @@ test("a channel-wide release cannot clear a purpose-wide suppression", () => {
     channel: "email", purpose: null, action: "released", reason: "manual_request",
     source: "manual", evidence: { review: "checked" }, occurred_at: "2027-01-01T12:01:00.000Z" };
   assert.equal(evaluate({ suppressionEvents: [purposeBlock, channelRelease] }).reason, "active_suppression");
+});
+
+test("a manual suppression release without fresh consent remains blocked", () => {
+  const suppression = { id: "s-1", user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: null, action: "suppressed", reason: "unsubscribe",
+    source: "provider_webhook", occurred_at: "2027-01-01T12:00:00.000Z" };
+  const release = { ...suppression, id: "s-2", action: "released", source: "manual",
+    evidence: { review: "checked" }, occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [suppression, release] }).reason, "fresh_consent_required_after_suppression");
 });
 
 test("unknown or invalid evidence fails closed", () => {
@@ -114,6 +124,8 @@ test("migration creates owner-scoped append-only ledgers with explicit grants", 
   assert.match(migration, /grant select, insert on table public\.crm_contact_consent_events to authenticated/i);
   assert.match(migration, /grant select, insert on table public\.crm_contact_suppression_events to authenticated/i);
   assert.match(migration, /source <> 'provider_webhook'/);
+  assert.match(migration, /crm_consent_provider_event_uidx/);
+  assert.match(migration, /crm_suppression_provider_event_uidx/);
   assert.match(migration, /on delete set null/i);
   assert.doesNotMatch(migration, /grant .*update|grant .*delete/i);
 });
