@@ -102,16 +102,19 @@ for (const [eventType, status] of lifecycle) {
 }
 
 
-test("Starter, Pro and Advanced prices map to the matching subscription entitlements", async () => {
-  for (const [plan, priceId] of [
-    ["starter", "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa"],
-    ["pro", "pri_cccccccccccccccccccccccccc"],
-    ["advanced", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee"],
+test("legacy Starter, Pro and Advanced price IDs all normalize to the single Pro entitlement", async () => {
+  for (const priceId of [
+    "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pri_bbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pri_cccccccccccccccccccccccccc",
+    "pri_dddddddddddddddddddddddddd",
+    "pri_eeeeeeeeeeeeeeeeeeeeeeeeee",
+    "pri_ffffffffffffffffffffffffff",
   ]) {
     const h = setup();
     const response = await h.send("subscription.updated", "active", {}, true, priceId);
     assert.equal(response.status, 200);
-    assert.equal(h.calls[0].body.p_plan, plan);
+    assert.equal(h.calls[0].body.p_plan, "pro");
     assert.equal(h.calls[0].body.p_price_id, priceId);
   }
 });
@@ -186,11 +189,11 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
 });
 
 
-test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+test("single-Pro migration preserves the applied lifecycle sync without losing its safeguards", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102070000_single_pro_offer.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("'subscription.past_due'"));
   assert.ok(migration.includes("'subscription.paused'"));
-  assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
+  assert.ok(migration.includes("p_plan is distinct from 'pro'"));
   assert.ok(migration.includes("paddle_access_suspended"));
   assert.ok(migration.includes("private.billing_accounts.last_event_at"));
   assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
