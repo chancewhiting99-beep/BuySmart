@@ -4,7 +4,7 @@ This document records the actual current product and release state. It is not an
 
 ## Verified product direction
 
-BUY SMART is an ecommerce marketing workspace, not a reseller sourcing or inventory workspace. The customer app has Growth Studio, CRM & Leads, and Plans & Billing. Legacy inventory, marketplace, sourcing, Keepa and deal-calculator workflows are retired. Historical tables and rows are retained for audit; customer Data API access is revoked by the ordered retirement migration.
+BUY SMART is an ecommerce marketing workspace, not a reseller sourcing or inventory workspace. The customer app has Growth Studio, CRM & Leads, and Plans & Billing. Legacy inventory, marketplace, sourcing, Keepa and deal-calculator workflows are retired. Historical tables and rows are retained for audit; the pending ordered retirement migration will revoke customer Data API access again after the temporary inventory grant is removed.
 
 The offer is one paid plan: **Pro, USD $19/month**, including 25 complete campaign kits per UTC calendar month. The free workspace provides offer planning, manual scorecards and contribution checks.
 
