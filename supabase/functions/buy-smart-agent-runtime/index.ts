@@ -31,7 +31,7 @@ async function fingerprint(task: string, contextText: string): Promise<string> {
 }
 
 async function recordActivity(input: {
-  userId: string; agentId: string; status: "succeeded" | "provider_error" | "empty_response";
+  userId: string; agentId: string; status: "succeeded" | "provider_error" | "empty_response" | "timeout";
   model: string; taskFingerprint: string; responseId?: string | null;
   inputTokens?: number | null; outputTokens?: number | null; cachedInputTokens?: number | null; providerCostUsd?: number | null; pricingBasis?: string | null; latencyMs: number;
 }) {
@@ -68,6 +68,60 @@ async function recordActivity(input: {
   } catch {
     console.error("Agent activity ledger insert failed: network or timeout.");
   }
+}
+
+const PROVIDER_TIMEOUT_MS = 60000;
+
+async function refundQuota(userId: string) {
+  if (!SERVICE_ROLE_KEY) return;
+  try {
+    const result = await fetch(URL + "/rest/v1/rpc/refund_agent_run_quota", {
+      method: "POST",
+      headers: {
+        apikey: SERVICE_ROLE_KEY,
+        Authorization: "Bearer " + SERVICE_ROLE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_user_id: userId }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!result.ok) console.error("Agent quota refund failed:", result.status);
+  } catch {
+    console.error("Agent quota refund failed: network or timeout.");
+  }
+}
+
+async function readAccountContext(id: string, authorization: string, userId: string): Promise<Record<string, unknown> | null> {
+  const get = async (path: string) => {
+    const r = await fetch(URL + "/rest/v1/" + path, {
+      headers: { apikey: ANON, authorization },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!r.ok) return null;
+    const rows = await r.json().catch(() => null);
+    return Array.isArray(rows) ? rows : null;
+  };
+  if (id === "billing-operator") {
+    const rows = await get("account_entitlements?select=plan,status,current_period_end,updated_at&user_id=eq." + encodeURIComponent(userId));
+    if (!rows) return null;
+    return { account_entitlement: rows[0] ?? { plan: "free", status: "inactive" } };
+  }
+  if (id === "account-monitor") {
+    const rows = await get("agent_activity?select=agent_id,status,latency_ms,created_at&user_id=eq." + encodeURIComponent(userId) + "&order=created_at.desc&limit=50");
+    if (!rows) return null;
+    const counts: Record<string, number> = {};
+    for (const row of rows) counts[String(row.status)] = (counts[String(row.status)] ?? 0) + 1;
+    return {
+      your_recent_agent_runs: {
+        sample_size: rows.length,
+        status_counts: counts,
+        last_successful_run_at: rows.find((row: any) => row.status === "succeeded")?.created_at ?? null,
+        most_recent_run_at: rows[0]?.created_at ?? null,
+        note: "Only this account's own agent runs are visible. Platform-wide service monitoring is not active."
+      }
+    };
+  }
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -110,19 +164,51 @@ Deno.serve(async (req: Request) => {
   if (!quota.ok) return reply({ error: "Could not verify the daily agent usage allowance." }, 503);
   const quotaRows = await quota.json().catch(() => []);
   const quotaInfo = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
-  if (!quotaInfo?.allowed) return reply({
-    error: "Daily AI agent limit reached. Try again after the UTC reset.",
-    calls_used: quotaInfo?.calls_used,
-    daily_limit: quotaInfo?.daily_limit,
-    resets_at: quotaInfo?.resets_at
-  }, 429);
+  if (!quotaInfo?.allowed) {
+    if (quotaInfo?.reason === "subscription_required") {
+      return reply({
+        error: "An active Starter, Pro or Advanced subscription is required to run AI specialists.",
+        reason: "subscription_required",
+        plan: quotaInfo?.plan ?? "free"
+      }, 403);
+    }
+    return reply({
+      error: "Daily AI agent limit reached. Try again after the UTC reset.",
+      reason: "daily_limit_reached",
+      calls_used: quotaInfo?.calls_used,
+      daily_limit: quotaInfo?.daily_limit,
+      resets_at: quotaInfo?.resets_at
+    }, 429);
+  }
+  const usage = {
+    plan: quotaInfo.plan ?? null,
+    calls_used: quotaInfo.calls_used ?? null,
+    daily_limit: quotaInfo.daily_limit ?? null,
+    remaining: Number.isInteger(quotaInfo.daily_limit) && Number.isInteger(quotaInfo.calls_used)
+      ? Math.max(quotaInfo.daily_limit - quotaInfo.calls_used, 0)
+      : null,
+    resets_at: quotaInfo.resets_at ?? null
+  };
+
+  // Billing Operator and Account Monitor get the caller's own account records from the server,
+  // so they can answer from real data instead of only what the user pasted.
+  const accountContext = await readAccountContext(id, auth, user.id);
+  if (accountContext) {
+    const merged = context && typeof context === "object" && !Array.isArray(context)
+      ? { ...(context as Record<string, unknown>), server_account_records: accountContext }
+      : { user_supplied_context: context, server_account_records: accountContext };
+    contextText = JSON.stringify(merged);
+  }
 
   const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-6-luna";
   const started = Date.now();
   const taskFingerprint = await fingerprint(task, contextText);
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     body: JSON.stringify({
       model,
       instructions: agents[id].instructions + "\nYou are a BUY SMART specialist. Be accurate, concise, and transparent. Never pretend to access tools or perform actions. This request is analysis only.",
@@ -130,7 +216,22 @@ Deno.serve(async (req: Request) => {
       max_output_tokens: 900,
       store: false
     })
-  });
+    });
+  } catch (error) {
+    const latencyMs = Date.now() - started;
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    await recordActivity({
+      userId: user.id, agentId: id, status: "provider_error", model,
+      taskFingerprint, latencyMs
+    });
+    await refundQuota(user.id);
+    return reply({
+      error: timedOut
+        ? "The AI specialist took too long to answer. This run was not counted against your daily limit; please try again."
+        : "The AI specialist could not be reached. This run was not counted against your daily limit; please try again.",
+      reason: timedOut ? "provider_timeout" : "provider_unreachable"
+    }, timedOut ? 504 : 502);
+  }
   const latencyMs = Date.now() - started;
   const data = await response.json().catch(() => ({}));
   const inputTokens = Number.isInteger(data.usage?.input_tokens) ? data.usage.input_tokens : null;
@@ -145,7 +246,16 @@ Deno.serve(async (req: Request) => {
       userId: user.id, agentId: id, status: "provider_error", model,
       taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
     });
-    return reply({ error: "AI provider request failed", provider_status: response.status, details: data.error?.message ?? "No provider detail" }, 502);
+    await refundQuota(user.id);
+    console.error("AI provider request failed", response.status, data.error?.code ?? data.error?.type ?? "");
+    const configurationProblem = response.status === 401 || response.status === 403 || response.status === 404;
+    return reply({
+      error: configurationProblem
+        ? "The AI service is not configured correctly on the server. This run was not counted against your daily limit."
+        : "The AI service could not complete this request. This run was not counted against your daily limit; please try again shortly.",
+      reason: configurationProblem ? "provider_configuration" : "provider_error",
+      provider_status: response.status
+    }, 502);
   }
 
   const output = (data.output ?? [])
@@ -158,7 +268,8 @@ Deno.serve(async (req: Request) => {
       userId: user.id, agentId: id, status: "empty_response", model,
       taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
     });
-    return reply({ error: "AI provider returned no text output" }, 502);
+    await refundQuota(user.id);
+    return reply({ error: "The AI specialist returned no text. This run was not counted against your daily limit; please try again.", reason: "empty_response" }, 502);
   }
 
   await recordActivity({
@@ -172,6 +283,7 @@ Deno.serve(async (req: Request) => {
     response_id: data.id,
     usage: { input_tokens: inputTokens, cached_input_tokens: cachedInputTokens, output_tokens: outputTokens, provider_cost_usd: providerCostUsd, pricing_basis: pricingBasis },
     output,
+    allowance: usage,
     execution: "AI analysis only; no external actions executed."
   });
 });

@@ -1,7 +1,7 @@
 // Helpers for the restored Inventory workspace tab.
 // Pure functions so they can be unit tested without a browser or network.
 
-export const WORKSPACE_TABS = ["growth", "crm", "inventory", "billing"];
+export const WORKSPACE_TABS = ["growth", "crm", "inventory", "agents", "billing"];
 
 export function normalizeTab(tab) {
   return WORKSPACE_TABS.includes(tab) ? tab : "growth";

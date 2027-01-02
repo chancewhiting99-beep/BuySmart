@@ -13,11 +13,11 @@ const cors = {
 };
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
 const roles = [
-  { id: "marketing-strategist", name: "Marketing Strategist", status: "credential_gated", mode: "ai_analysis", capability: "Builds ethical campaign strategy, organic channel plans and measurable briefs; draft-only." },
-  { id: "content-creator", name: "Content Creator", status: "credential_gated", mode: "ai_analysis", capability: "Drafts landing-page, SEO, social, email and video assets from supplied product facts; never publishes or sends." },
-  { id: "growth-analyst", name: "Growth Analyst", status: "credential_gated", mode: "ai_analysis", capability: "Analyzes supplied funnel and contribution data; designs measurable experiments without spending or publishing." },
-  { id: "billing-operator", name: "Billing Operator", status: "active", mode: "account_read", capability: "Reads the signed-in user's current BUY SMART Pro entitlement; it does not alter billing." },
-  { id: "account-monitor", name: "Account Monitor", status: "not_activated", mode: "scheduled_workflow", capability: "Service and integration monitoring is not active; no background monitoring or alerts are claimed." }
+  { id: "marketing-strategist", name: "Marketing Strategist", status: "available", mode: "ai_analysis", capability: "Builds ethical campaign strategy, organic channel plans and measurable briefs; draft-only." },
+  { id: "content-creator", name: "Content Creator", status: "available", mode: "ai_analysis", capability: "Drafts landing-page, SEO, social, email and video assets from supplied product facts; never publishes or sends." },
+  { id: "growth-analyst", name: "Growth Analyst", status: "available", mode: "ai_analysis", capability: "Analyzes supplied funnel and contribution data; designs measurable experiments without spending or publishing." },
+  { id: "billing-operator", name: "Billing Operator", status: "active", mode: "account_read", capability: "Reads the signed-in user's current BUY SMART plan and subscription status; it does not alter billing." },
+  { id: "account-monitor", name: "Account Monitor", status: "available", mode: "ai_analysis", capability: "Reviews your own recent agent-run records and any telemetry you supply; continuous monitoring and alerts are not active and are not claimed." }
 ];
 
 async function db(path: string, authorization: string) {
@@ -41,6 +41,7 @@ Deno.serve(async (req: Request) => {
   });
   if (!authCheck.ok) return reply({ error: "Invalid or expired session" }, 401);
   const user = await authCheck.json();
+  const aiConfigured = Boolean(Deno.env.get("OPENAI_API_KEY"));
   const declaredLength = Number(req.headers.get("content-length") ?? "0");
   if (declaredLength > 4096) return reply({ error: "Request too large" }, 413);
   const raw = await req.text();
@@ -54,8 +55,15 @@ Deno.serve(async (req: Request) => {
       authenticated: true,
       user_id: user.id,
       execution_model: "Authenticated, server-side specialist workflows. AI availability depends on server configuration; generated material is draft-only.",
-      agents: roles,
-      summary: { active: 1, credential_gated: 3, not_activated: 1 }
+      agents: roles.map((role) => ({
+        ...role,
+        status: role.mode === "ai_analysis" && !aiConfigured ? "not_configured" : role.status
+      })),
+      ai_configured: aiConfigured,
+      summary: {
+        available: aiConfigured ? roles.length : roles.filter((role) => role.mode !== "ai_analysis").length,
+        not_configured: aiConfigured ? 0 : roles.filter((role) => role.mode === "ai_analysis").length
+      }
     });
   }
   if (action === "billing_status") {
