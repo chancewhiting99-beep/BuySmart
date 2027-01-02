@@ -1,8 +1,19 @@
 # BUY SMART production migration reconciliation
 
 **Project:** `tunexspwrroyssgdwaqs` (BUY SMART, `us-east-2`)
-**Checked:** 2027-01-01
-**State:** read-only recovery completed from `supabase_migrations.schema_migrations`; no production migration or schema changes applied.
+**Historical recovery:** 2027-01-01. The original 30-migration snapshot below is retained as an audit trail and is superseded by the current snapshot immediately below.
+
+## Current read-only snapshot — 2027-01-02
+
+- Supabase reports **35 applied migration versions**.
+- The current `main` branch has **35 exact version-and-name matches** for those 35 applied entries.
+- `main` also contains one additional staged, unapplied migration: `20270102020000_index_agent_outcomes_activity_fk.sql`.
+- The applied production set includes `20270102000000_paddle_subscription_lifecycle_events.sql`, which updates the Paddle subscription lifecycle RPC. The `main` branch also contains the matching updated `paddle-webhook` source that handles `subscription.canceled`, `subscription.past_due` and `subscription.paused` in addition to created/updated events.
+- The current `feature/consent-suppression-foundation` branch is behind `main`: it does not contain the applied lifecycle migration or the staged index migration. It contains the three Growth Scorecard migrations (`20270101200000`, `20270101210000`, `20270101220000`) and the consent/suppression migration (`20270101230000`) as staged, unapplied files.
+- Live schema inspection confirms that `growth_campaign_metrics` still has only its original columns. Neither consent/suppression ledger table exists in production. None of the four Growth/consent migrations is applied.
+- The `feature/paddle-live-billing` and downstream growth/consent branches must be synced with current `main` before any production release. This repository update is a documentation-only correction; it does not apply migrations, deploy functions, change secrets, or enable billing.
+
+The historical details below describe the earlier 30-migration reconciliation and should not be read as the current production count.
 
 ## Verified counts
 
