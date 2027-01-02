@@ -25,9 +25,7 @@ Email/SMS drafts are not sent. Social posts are not published. Commerce-store sy
 
 ## Revenue model and pricing status
 
-The current commercial hypothesis is a paid subscription for a repeatable ecommerce campaign-planning and contribution-review workflow. The README documents **Pro at $19 USD/month as proposed and subject to final owner approval**.
-
-A separate three-tier billing proposal has been developed in an open draft pull request. Starter, Pro and Advanced prices, quotas, feature entitlements and related inventory/research functionality must not be treated as approved or live. Confirm the actual product scope and feature boundaries before accepting any tier or price.
+The current commercial hypothesis is a paid subscription for a repeatable ecommerce campaign-planning and contribution-review workflow. The README and customer pricing surfaces now define one intended paid offer: **Pro at $19 USD/month with 25 complete campaign kits per UTC calendar month**. There are no new Starter, Advanced, annual or multi-tier offers. Paddle Live checkout remains locked pending external catalog, domain, webhook and end-to-end verification plus separate owner approval.
 
 **Paddle is the selected payment provider.** A code implementation, passing CI run, database migration staged in Git, or checkout UI does not prove that Paddle Live products/prices, credentials, domain approval, webhook delivery, production deployment or customer checkout are configured. Do not advertise checkout as open or claim a customer payment until the provider confirms it and the corresponding entitlement is reconciled.
 
