@@ -15,7 +15,7 @@ const PRICE_ENV = [
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
   const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
-  const priceToPlan = new Map<string, string>();
+  const priceToPlan = new Map();
   for (const [name, plan] of PRICE_ENV) {
     const id = Deno.env.get(name);
     if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, plan);
