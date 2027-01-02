@@ -6,24 +6,24 @@ import { createSupabaseFetch } from "../src/supabase-fetch.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("BUY SMART exposes one Pro offer and keeps reseller research out of customer pricing", async () => {
-  const [main, page, pricing, fallback, home] = await Promise.all([
-    read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html"), read("index.html")
+test("three-tier pricing is linked from the preserved workspace and public site", async () => {
+  const [main, page, pricing, fallback] = await Promise.all([
+    read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html")
   ]);
-  const publicMain = main.slice(main.indexOf("function publicView"), main.indexOf("function authView"));
-  const billingMain = main.slice(main.indexOf('if(tab==="billing")'), main.indexOf("let proVerificationRunning"));
-  assert.doesNotMatch(publicMain, /Starter includes|Advanced includes|Keepa Amazon|Amazon US catalog/);
-  assert.match(publicMain, /Pro is \$19\/month/);
-  assert.match(billingMain, /single Pro plan at \$19\/month/);
-  assert.match(billingMain, /Pro is \$19\/month/);
-  assert.match(billingMain, /paddle-portal-session/);
-  assert.match(page, /BUY SMART Pro/);
-  assert.match(fallback, /\$19/);
-  assert.match(home, /BUY SMART Pro Monthly/);
-  assert.doesNotMatch(home, /Starter|Advanced|Keepa|Amazon US research/);
-  assert.match(pricing, /checkout_enabled/);
-  assert.match(pricing, /price_id/);
-  assert.doesNotMatch(pricing, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|annual|yearly|Keepa|Amazon/);
+  assert.match(main, /\["inventory","Inventory"/);
+  assert.doesNotMatch(main, /\["marketplace"|Amazon research/);
+  assert.match(main, /Compare plans and subscribe/);
+  assert.match(main, /Starter includes 5 kits per calendar month, Pro includes 25, and Advanced includes 100/);
+  assert.doesNotMatch(main, /Pro adds complete buyer-focused campaign-kit generation|Generate the complete campaign kit with Pro/);
+  assert.match(main, /paddle-portal-session/);
+  assert.doesNotMatch(main, /subscribe-pro|openPaddleCheckout/);
+  assert.doesNotMatch(main, /With Pro, generate|Pro generates the complete|Pro generates a positioning statement/);
+  for (const name of ["Starter", "Pro", "Advanced"]) {
+    assert.ok(page.includes(name), name + " pricing page");
+    assert.ok(pricing.includes('key: "' + name.toLowerCase() + '"'), name + " plan logic");
+    assert.ok(fallback.includes(name), name + " static fallback");
+  }
+  assert.match(pricing, /formattedTotals\?\.subtotal/);
   assert.match(pricing, /createSupabaseFetch\(SUPABASE_URL\)/);
 });
 
@@ -38,7 +38,7 @@ test("Paddle pricing-config and paid functions omit the blocked Supabase client 
     }) }
   });
   for (const name of ["paddle-pricing-config", "paddle-checkout", "paddle-portal-session", "generate-growth-pack"]) {
-    const result = await db.functions.invoke(name, { body: { plan: "pro" } });
+    const result = await db.functions.invoke(name, { body: { plan: "pro", interval: "month" } });
     assert.equal(result.error, null, name);
     const call = calls.at(-1);
     assert.equal(call.headers.has("x-client-info"), false, name);

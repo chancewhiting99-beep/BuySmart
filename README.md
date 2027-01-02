@@ -10,26 +10,24 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 
 ## Current product capabilities
 
-- **Campaign Studio:** free offer planning and campaign-readiness checks, plus complete campaign-kit generation with one paid plan: Pro at USD $19/month. Pro includes buyer and offer briefs, landing-page copy, social and email drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
+- **Campaign Studio:** free offer planning and campaign-readiness checks, plus paid-plan campaign-kit generation: Starter includes 5 complete kits per calendar month, Pro includes 25, and Advanced includes 100. Pro and Advanced also include buyer and offer briefs, landing-page copy, social and email drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
 - **Margin-Safe Promotion Planner:** calculates a maximum discount from owner-entered selling price, product cost, fees, fulfillment, other variable costs and target contribution.
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
 - **CRM & Leads:** private contact records, follow-up dates and an owner-only website inquiry inbox.
 - **Buyer market insights:** structured buyer context, purchase triggers, desired outcomes, decision criteria, alternatives, constraints, objections and fit boundaries, with explicit evidence-basis labels and unknowns.
 
-The full Pro campaign-kit generator runs securely on the server after the signed-in user's Pro entitlement is verified. The current generator does not require a paid AI API. BUY SMART has one paid plan: Pro at USD $19/month. New customers can purchase only Pro; there are no Starter or Advanced offers, annual billing options or Amazon/Keepa research entitlements. Only subscriptions created before the 2027-01-02 UTC cutover can use the legacy Starter/Advanced webhook mapping. Those signed lifecycle events retain marketing-workspace access only; new subscriptions on retired prices are ignored and cannot unlock reseller features. Generated campaign assets are editable drafts, not validated market research, legal compliance determinations, verified customer proof or guaranteed outcomes. Owners must review claims and content before use.
+The full Pro campaign-kit generator runs securely on the server after the signed-in user's Pro entitlement is verified. The current generator does not require a paid AI API. Generated campaign assets are editable drafts, not validated market research, legal compliance determinations, verified customer proof or guaranteed outcomes. Owners must review claims and content before use.
 
 The current product does not automatically send email/SMS, publish social posts, synchronize a commerce store, execute behavior-triggered journeys or provide live store attribution. Abandoned-checkout and post-purchase journey branches are planning deliverables only until trusted commerce events and authorized sending integrations are implemented. Email/SMS drafts are not sent. Campaign assets require owner review.
 
 ## Billing and release status
 
-Paddle Billing is the selected payment provider. The old public reseller app and Stripe checkout endpoints are retired; the Stripe webhook remains only as a compatibility receiver until any external legacy Stripe subscriptions are independently ruled out. The original single-Pro Paddle foundation (checkout, signed webhook, customer portal, signature verification and refund handling) is present in Supabase as active Edge Functions. The customer offer is Pro at USD $19/month.
+Paddle Billing is the payment provider and Merchant of Record. BUY SMART offers a free workspace plus three paid tiers: Starter at USD $9/month or $90/year, Pro at USD $19/month or $190/year, and Advanced at USD $39/month or $390/year. Live Paddle checkout is enabled for all six prices. Signed subscription lifecycle events remain the sole entitlement source, and the webhook maps all six tier price IDs. Server-enforced campaign-kit quotas are 5 / 25 / 100 per UTC calendar month.
 
-The application source is being restored to that original Pro-only sales contract: new checkout accepts only one monthly Pro price, and the server verifies that configured price is active and exactly USD $19/month. Signed subscription lifecycle events remain the sole entitlement source. Legacy Starter/Advanced price IDs are accepted only for subscriptions created before the 2027-01-02 UTC cutover; new subscriptions on those prices are ignored. Existing legacy subscriptions retain marketing-workspace access only, and no legacy plan restores reseller features. The older three-tier migration remains in the database migration history for auditability; this correction does not drop tables or rewrite applied migrations.
+The Inventory workspace tab is available to signed-in accounts. Amazon/Keepa research is not offered until product revenue pays for it; the keepa-search Edge Function stays deployed but is not referenced by the app.
 
-**Live checkout remains disabled.** Paddle Live catalog, the $19 monthly price, client token, webhook destination, server secrets, domain approval and a complete authenticated checkout-to-entitlement flow have not been independently verified through a connected Paddle account. Both server-side gates, PADDLE_BILLING_ENABLED and PADDLE_PRO_LIVE_CHECKOUT_APPROVED, must remain off until those checks pass and the owner explicitly approves activation. The pricing page must say checkout is unavailable while that gate is off. No customer charge, subscription or revenue may be claimed without independent Paddle evidence.
-
-No Paddle Live product or price should be created, changed, canceled or deleted as part of this source correction. Existing external subscriptions cannot be ruled out from the database alone; the connected production database currently has no billing-account rows, Paddle webhook-event rows or account-entitlement rows. That is not proof that the external Paddle account has no customers.
+The old public reseller app and Stripe checkout endpoints are retired. Never put service-role keys, provider secrets, Paddle Live API keys or AI API keys in frontend variables or source control.
 
 ## Product architecture
 
@@ -79,7 +77,7 @@ Keep email confirmation enabled for production and ensure the project's email de
 - Publish directory: `dist`
 - Frontend environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-Never put service-role keys, provider secrets, Paddle Live API keys, provider API keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
+Never put service-role keys, provider secrets, Paddle Live API keys, Keepa keys or AI API keys in frontend variables or source control. Keep them in backend secret storage.
 
 ## Data and measurement integrity
 
