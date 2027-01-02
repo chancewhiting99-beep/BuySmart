@@ -1,4 +1,6 @@
 import { createSupabaseFetch } from "./supabase-fetch.js";
+import { validateEmail, validateNewPassword } from "./auth-validation.js";
+import { RESET_ROUTE, RESET_INVALID_MESSAGE, createResetRequester, parseRecoveryCallback, prepareRecoveryCallback, resolveRecovery, saveNewPassword, rememberRecovery, savedRecoveryUser } from "./password-reset.js";
 import { validateCredentials, friendlyAuthError, MIN_PASSWORD_LENGTH } from "./auth-validation.js";
 import { classifyHash, waitForPaidEntitlement } from "./app-routes.js";
 import { createClient } from "@supabase/supabase-js";
@@ -19,8 +21,19 @@ const openPaddleCheckout = createPaddleCheckoutOpener();
 const PUBLIC_CONTACT_EMAIL = "";
 const PUBLIC_CONTACT_PHONE = "";
 const URL=import.meta.env.VITE_SUPABASE_URL, KEY=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
+const initialRecovery=prepareRecoveryCallback(window);
+let recovery=initialRecovery?{status:"checking",userId:null}:null;
+let recoveryViewsReady=false;
+let recoveryCompleting=false;
 const db=createClient(URL,KEY,{global:{fetch:createSupabaseFetch(URL)},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const app=document.querySelector("#app");
+const resetRequester=createResetRequester(db.auth);
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="PASSWORD_RECOVERY"&&session?.user&&!recovery&&!recoveryCompleting&&currentRoute()!=="/forgot-password"){
+recovery={status:"ready",userId:session.user.id};rememberRecovery(session.user.id);
+if(recoveryViewsReady)queueMicrotask(()=>resetPasswordView());
+}
+});
 let inventory=[],tab="growth",lastCalc=null;
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n)||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -29,7 +42,7 @@ function notice(msg,type=""){const el=document.querySelector("#notice");if(el){e
 function currentRoute(){return classifyHash(location.hash).route}
 function currentHashKind(){return classifyHash(location.hash).kind}
 function setRoute(path,replace=false){const url=`${location.pathname}${location.search}#${path}`;if(replace)history.replaceState(null,"",url);else location.hash=path}
-function signedOutView(msg=""){const kind=currentHashKind(),route=currentRoute();if(kind==="unknown"){notFoundView();return}if(route==="/login"){authView(msg);return}if(route==="/app"){authView("Sign in to open your workspace.");return}publicView();scrollToSection()}
+function signedOutView(msg=""){if(recoveryNavigation())return;const kind=currentHashKind(),route=currentRoute();if(kind==="unknown"){notFoundView();return}if(route==="/login"){authView(msg);return}if(route==="/app"){authView("Sign in to open your workspace.");return}publicView();scrollToSection()}
 function scrollToSection(){const info=classifyHash(location.hash);if(info.kind!=="section")return;const el=document.getElementById(info.section);if(el)el.scrollIntoView()}
 function notFoundView(){app.innerHTML=`<div class="shell"><div class="auth card"><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div><h2>Page not found</h2><p class="muted">There is no BUY SMART page at <code>${esc(location.hash)}</code>.</p><div class="actions"><button id="not-found-home" class="primary">Go to BUY SMART home</button><button id="not-found-signin" class="ghost">Sign in</button></div></div></div>`;document.querySelector("#not-found-home").onclick=()=>{setRoute("/",true);publicView()};document.querySelector("#not-found-signin").onclick=()=>authView()}
 function publicView(){
@@ -68,12 +81,13 @@ document.querySelector("#public-start-bottom").onclick=()=>setRoute("/login");
 document.querySelector("#contact-form").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,status=document.querySelector("#contact-status"),button=form.querySelector("button[type=submit]");const name=document.querySelector("#contact-name").value.trim(),email=document.querySelector("#contact-email").value.trim(),business=document.querySelector("#contact-business").value.trim(),message=document.querySelector("#contact-message").value.trim(),website=document.querySelector("#contact-website").value;button.disabled=true;button.textContent="Sending…";status.textContent="";try{const {data,error}=await db.functions.invoke("submit-website-inquiry",{body:{name,email,business,message,website}});if(error)throw error;if(data?.error)throw new Error(data.error);status.textContent=data?.message||"Thanks — your message has been sent to BUY SMART.";form.reset();}catch(error){status.textContent=error.message||"We could not send your message. Please try again later.";}finally{button.disabled=false;button.textContent="Send message";}};
 }
 let authPending=false;
-function authView(msg=""){if(currentRoute()!=="/login")setRoute("/login",true);app.innerHTML=`<div class="shell"><div class="auth card"><button id="back-home" class="ghost">← BUY SMART home</button><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div><h2>Build campaigns that connect to contribution.</h2><p class="muted">Sign in to create reusable campaign assets, plan customer follow-up and review marketing results.</p><div id="notice" class="notice ${msg?"":"hidden"}" role="alert" aria-live="polite">${esc(msg)}</div><form id="auth-form" novalidate><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div><div class="field" style="margin-top:12px"><label for="password">Password</label><input id="password" type="password" minlength="${MIN_PASSWORD_LENGTH}" autocomplete="current-password" required aria-describedby="password-hint"></div><p id="password-hint" class="small muted">New accounts need a password of at least ${MIN_PASSWORD_LENGTH} characters.</p><div class="actions"><button class="primary" type="submit" id="signin">Sign in</button><button type="button" id="signup">Create account</button></div></form><p class="small muted">Your saved campaign assets, scorecards and customer records are private to your account.</p></div></div>`;
+function authView(msg=""){if(currentRoute()!=="/login")setRoute("/login",true);app.innerHTML=`<div class="shell"><div class="auth card"><button id="back-home" class="ghost">← BUY SMART home</button><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div><h2>Build campaigns that connect to contribution.</h2><p class="muted">Sign in to create reusable campaign assets, plan customer follow-up and review marketing results.</p><div id="notice" class="notice ${msg?"":"hidden"}" role="alert" aria-live="polite">${esc(msg)}</div><form id="auth-form" novalidate><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div><div class="field" style="margin-top:12px"><label for="password">Password</label><input id="password" type="password" minlength="${MIN_PASSWORD_LENGTH}" autocomplete="current-password" required aria-describedby="password-hint"></div><p id="password-hint" class="small muted">New accounts need a password of at least ${MIN_PASSWORD_LENGTH} characters.</p><div class="actions"><button class="primary" type="submit" id="signin">Sign in</button><button type="button" id="signup">Create account</button></div></form><p class="small"><button type="button" id="forgot-password" class="ghost">Forgot password?</button></p><p class="small muted">Your saved campaign assets, scorecards and customer records are private to your account.</p></div></div>`;
 document.querySelector("#back-home").onclick=()=>publicView();
 document.querySelector("#auth-form").onsubmit=async e=>{e.preventDefault();await submitAuth("signin")};
 document.querySelector("#signup").onclick=async()=>{await submitAuth("signup")};
+document.querySelector("#forgot-password").onclick=()=>{if(!authPending)forgotPasswordView(document.getElementById("email")?.value||"")};
 }
-function setAuthBusy(busy,mode){authPending=busy;for(const id of ["signin","signup","email","password"]){const el=document.getElementById(id);if(el)el.disabled=busy}const signin=document.getElementById("signin"),signup=document.getElementById("signup");if(signin)signin.textContent=busy&&mode==="signin"?"Signing in…":"Sign in";if(signup)signup.textContent=busy&&mode==="signup"?"Creating account…":"Create account"}
+function setAuthBusy(busy,mode){authPending=busy;for(const id of ["signin","signup","email","password","forgot-password"]){const el=document.getElementById(id);if(el)el.disabled=busy}const signin=document.getElementById("signin"),signup=document.getElementById("signup");if(signin)signin.textContent=busy&&mode==="signin"?"Signing in…":"Sign in";if(signup)signup.textContent=busy&&mode==="signup"?"Creating account…":"Create account"}
 async function submitAuth(mode){
 if(authPending)return;
 const emailInput=document.getElementById("email"),passwordInput=document.getElementById("password");
@@ -97,6 +111,104 @@ await load();
 }catch(error){notice(friendlyAuthError(mode,error),"error")}
 finally{setAuthBusy(false,mode)}
 }
+let resetCooldownTimer=null;
+function recoveryShell(content){return '<div class="shell"><div class="auth card"><div class="brand"><div class="mark">B</div><div><h1>BUY SMART</h1><p>Ecommerce marketing workspace.</p></div></div>'+content+'</div></div>';}
+function clearRecovery(){recovery=null;rememberRecovery(null);}
+function forgotPasswordView(initialEmail=""){
+if(resetCooldownTimer){clearInterval(resetCooldownTimer);resetCooldownTimer=null;}
+clearRecovery();
+if(currentRoute()!=="/forgot-password")setRoute("/forgot-password",true);
+app.innerHTML=recoveryShell('<h2>Reset your password</h2><p class="muted">Enter your account email and we will send you a link to choose a new password.</p><div id="notice" class="notice hidden" role="alert" aria-live="polite"></div><form id="forgot-password-form" novalidate><div class="field"><label for="reset-email">Email</label><input id="reset-email" type="email" autocomplete="email" required value="'+esc(initialEmail)+'"></div><div class="actions"><button class="primary" type="submit" id="send-reset">Send reset link</button><button type="button" class="ghost" id="reset-back">Back to sign in</button></div></form>');
+const form=document.getElementById("forgot-password-form"),input=document.getElementById("reset-email"),button=document.getElementById("send-reset");
+function stopTimer(){clearInterval(resetCooldownTimer);resetCooldownTimer=null;}
+function update(){if(!form.isConnected){stopTimer();return;}const wait=resetRequester.remaining(),pending=resetRequester.isPending();button.disabled=pending||wait>0;button.textContent=pending?"Sending reset link…":wait>0?"Send again in "+wait+"s":"Send reset link";}
+function startTimer(){if(!resetCooldownTimer&&form.isConnected&&resetRequester.remaining()>0)resetCooldownTimer=setInterval(()=>{update();if(resetRequester.remaining()<=0)stopTimer();},1000);}
+document.getElementById("reset-back").onclick=()=>{if(currentUser){setRoute("/app",true);load().catch(()=>notice("Could not load your workspace. Refresh the page to try again.","error"));}else authView();};
+form.onsubmit=async e=>{
+e.preventDefault();
+if(resetRequester.isPending())return;
+const error=validateEmail(input.value);
+if(error){notice(error,"error");input.focus();return;}
+const pending=resetRequester.request(input.value,window.location.origin);
+input.disabled=true;update();
+try{const result=await pending;if(form.isConnected)notice(result.message,result.ok?"success":"error");}
+catch{if(form.isConnected)notice("If an account exists, we sent a link to reset your password. Check your inbox and spam folder.","success");}
+finally{input.disabled=false;update();startTimer();}
+};
+update();startTimer();
+}
+let passwordUpdatePending=false;
+function resetPasswordView(){
+history.replaceState(history.state,"",location.pathname+"#"+RESET_ROUTE);
+if(recovery?.status==="checking"){
+app.innerHTML=recoveryShell('<h2>Set new password</h2><p class="muted" role="status">Checking your password reset link…</p>');return;
+}
+if(!recovery||recovery.status!=="ready"){
+app.innerHTML=recoveryShell('<h2>Password reset link unavailable</h2><div id="notice" class="notice error" role="alert">'+esc(RESET_INVALID_MESSAGE)+'</div><div class="actions"><button type="button" class="primary" id="request-new-reset">Request a new reset link</button><button type="button" class="ghost" id="reset-back">Back to sign in</button></div>');
+document.getElementById("request-new-reset").onclick=()=>forgotPasswordView();
+document.getElementById("reset-back").onclick=()=>{clearRecovery();authView();};
+return;
+}
+app.innerHTML=recoveryShell('<h2>Set new password</h2><p class="muted">Choose a new password for your BUY SMART account.</p><div id="notice" class="notice hidden" role="alert" aria-live="polite"></div><form id="reset-password-form" novalidate><div class="field"><label for="new-password">New password</label><input id="new-password" type="password" minlength="'+MIN_PASSWORD_LENGTH+'" autocomplete="new-password" required aria-describedby="new-password-hint"></div><p id="new-password-hint" class="small muted">Use at least '+MIN_PASSWORD_LENGTH+' characters.</p><div class="field" style="margin-top:12px"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" minlength="'+MIN_PASSWORD_LENGTH+'" autocomplete="new-password" required></div><div class="actions"><button class="primary" type="submit" id="save-new-password">Save new password</button></div></form>');
+const form=document.getElementById("reset-password-form");
+form.onsubmit=async e=>{
+e.preventDefault();
+if(passwordUpdatePending)return;
+const password=document.getElementById("new-password"),confirm=document.getElementById("confirm-password"),button=document.getElementById("save-new-password");
+const check=validateNewPassword(password.value,confirm.value);
+if(!check.ok){notice(check.message,"error");document.getElementById(check.field)?.focus();return;}
+passwordUpdatePending=true;
+for(const el of [password,confirm,button])el.disabled=true;
+button.textContent="Saving new password…";
+try{
+const result=await saveNewPassword(db.auth,recovery?.userId,check.password,confirm.value);
+if(!result.ok){
+if(result.expired){clearRecovery();recovery={status:"invalid",userId:null};resetPasswordView();return;}
+notice(result.message,"error");if(result.field)document.getElementById(result.field)?.focus();return;
+}
+clearRecovery();recoveryCompleting=true;
+currentUser=result.user;
+setRoute("/app",true);
+try{await load();}
+finally{recoveryCompleting=false;}
+if(currentUser)notice("Your password has been updated. You are signed in to BUY SMART.","success");
+}catch{notice("Could not finish opening your workspace. Refresh the page to try again.","error");}
+finally{passwordUpdatePending=false;for(const el of [password,confirm,button])el.disabled=false;button.textContent="Save new password";}
+};
+}
+async function finishRecovery(callback){
+const previous=savedRecoveryUser();
+if(callback&&callback.kind!=="saved")rememberRecovery(null);
+recovery={status:"checking",userId:null};
+let result;
+try{result=await resolveRecovery(db.auth,callback,callback?.kind==="saved"?previous:null);}
+catch{result={ok:false};}
+if(result.ok){
+currentUser=result.user;
+recovery={status:"ready",userId:result.user.id};rememberRecovery(result.user.id);
+}else{rememberRecovery(null);recovery={status:"invalid",userId:null};}
+resetPasswordView();
+}
+function recoveryNavigation(){
+const route=currentRoute();
+const incoming=parseRecoveryCallback(location);
+if(incoming&&incoming.kind!=="saved"){
+const callback=prepareRecoveryCallback(window);
+recovery={status:"checking",userId:null};resetPasswordView();
+finishRecovery(callback);
+return true;
+}
+if(route==="/forgot-password"){forgotPasswordView();return true;}
+if(route===RESET_ROUTE||recovery){
+if(!recovery){
+const saved=savedRecoveryUser();
+recovery=saved&&currentUser?.id===saved?{status:"ready",userId:saved}:{status:"invalid",userId:null};
+}
+resetPasswordView();return true;
+}
+return false;
+}
+
 function calc(d){const gross=Number(d.sale)||0,fees=gross*(Number(d.fee)||0)/100,returns=Number(d.returns)||0,total=(Number(d.buy)||0)+(Number(d.ship)||0)+(Number(d.pack)||0)+(Number(d.promo)||0)+returns+fees;const profit=gross-total,roi=Number(d.buy)>0?profit/Number(d.buy)*100:0,breakEven=(Number(d.buy)+Number(d.ship)+Number(d.pack)+Number(d.promo)+returns)/(1-(Number(d.fee)||0)/100);const target=Number(d.target)||0;const decision=profit>=target&&roi>=20?"BUY":profit>0?"REVIEW":"PASS";return{gross,fees,total,profit,roi,breakEven,decision}}
 function render(){
 // Only the ecommerce marketing workspace surfaces are reachable in the product shell.
@@ -164,8 +276,11 @@ async function loadComparables(){const t=document.querySelector("#comps-table"),
 async function addComparable(){const name=document.querySelector("#comp-name").value.trim(),price=num("comp-price"),type=document.querySelector("#comp-type").value,url=document.querySelector("#comp-url").value.trim();if(!name||price<=0){notice("Enter a description and a price greater than zero.","error");return}if(url&&!/^https:\/\//i.test(url)){notice("Source URL must use HTTPS.","error");return}const {error}=await db.from("comparable_sales").insert({user_id:currentUser.id,item_description:name,sold_price:price,sale_status:type,condition:document.querySelector("#comp-condition").value,marketplace:document.querySelector("#comp-market").value.trim()||null,source_url:url||null});if(error)notice(error.message,"error");else{notice("Saved as user-reported evidence; it is not independently verified.","success");document.querySelector("#comp-name").value="";await loadComparables()}}
 async function refresh(){const {data,error}=await db.from("inventory_items").select("*").order("created_at",{ascending:false}).limit(500);if(error){notice(error.message,"error");return}inventory=data||[];render()}
 async function readClaims(){try{const {data,error}=await db.auth.getClaims();return {claims:data?.claims??null,error:error??null}}catch(error){return {claims:null,error}}}
-async function load(){const {claims,error:claimsError}=await readClaims();if(claimsError||!claims?.sub){currentUser=null;if(currentRoute()==="/login")authView();else publicView();return}const {data:{user},error}=await db.auth.getUser();if(error||!user||user.id!==claims.sub){currentUser=null;authView(error?.message||"Please sign in again.");return}currentUser=user;if(currentRoute()!=="/app")setRoute("/app",true);await refresh()}
-window.addEventListener("hashchange",()=>{if(!currentUser){signedOutView()}else if(currentHashKind()==="unknown"){notFoundView();document.querySelector("#not-found-home").onclick=()=>{setRoute("/app",true);render()};document.querySelector("#not-found-signin").classList.add("hidden")}else if(currentRoute()!=="/app"){setRoute("/app",true);render()}else render()});
-db.auth.onAuthStateChange((_event,session)=>{if(session?.user){currentUser=session.user;if(currentRoute()!=="/app"&&currentHashKind()!=="unknown")setRoute("/app",true);queueMicrotask(()=>load().catch(()=>{notice("Could not load your workspace. Refresh the page to try again.","error")}))}else{currentUser=null;signedOutView()}});
-const {claims,error:claimsError}=await readClaims();if(!claimsError&&claims?.sub)await load();else signedOutView();
+async function load(){if(recovery&&!recoveryCompleting){resetPasswordView();return}const {claims,error:claimsError}=await readClaims();if(claimsError||!claims?.sub){currentUser=null;if(currentRoute()==="/login")authView();else publicView();return}const {data:{user},error}=await db.auth.getUser();if(error||!user||user.id!==claims.sub){currentUser=null;authView(error?.message||"Please sign in again.");return}currentUser=user;if(currentRoute()!=="/app")setRoute("/app",true);await refresh()}
+window.addEventListener("hashchange",()=>{if(recoveryNavigation())return;if(!currentUser){signedOutView()}else if(currentHashKind()==="unknown"){notFoundView();document.querySelector("#not-found-home").onclick=()=>{setRoute("/app",true);render()};document.querySelector("#not-found-signin").classList.add("hidden")}else if(currentRoute()!=="/app"){setRoute("/app",true);render()}else render()});
+db.auth.onAuthStateChange((event,session)=>{if(recovery){if(event==="SIGNED_OUT"){rememberRecovery(null);currentUser=null;recovery={status:"invalid",userId:null};if(recoveryViewsReady)resetPasswordView();}else if(session?.user){currentUser=session.user;}return;}if(session?.user){currentUser=session.user;if(currentRoute()!=="/app"&&currentHashKind()!=="unknown")setRoute("/app",true);queueMicrotask(()=>load().catch(()=>{notice("Could not load your workspace. Refresh the page to try again.","error")}))}else{currentUser=null;if(currentRoute()==="/forgot-password"&&document.getElementById("forgot-password-form"))return;signedOutView()}});
+recoveryViewsReady=true;
+if(initialRecovery)await finishRecovery(initialRecovery);
+else if(recovery)resetPasswordView();
+else{const {claims,error:claimsError}=await readClaims();if(!claimsError&&claims?.sub)await load();else signedOutView();}
 if(!currentUser)scrollToSection();

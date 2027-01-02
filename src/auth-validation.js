@@ -13,18 +13,24 @@ export function validateEmail(email) {
   return "";
 }
 
+// Shared by sign-in, account creation and password reset.
+export function validatePassword(mode, password) {
+  const value = String(password ?? "");
+  if (!value) return mode === "signup" ? "Choose a password." : "Enter your password.";
+  if (mode === "signup" && value.length < MIN_PASSWORD_LENGTH) {
+    return "Choose a password with at least " + MIN_PASSWORD_LENGTH + " characters.";
+  }
+  return "";
+}
+
 // mode is "signin" or "signup". Returns { ok, email, password, message, field }.
 export function validateCredentials(mode, email, password) {
   const cleanEmail = String(email ?? "").trim();
   const rawPassword = String(password ?? "");
   const emailError = validateEmail(cleanEmail);
   if (emailError) return { ok: false, field: "email", message: emailError, email: cleanEmail, password: rawPassword };
-  if (!rawPassword) {
-    return { ok: false, field: "password", message: mode === "signup" ? "Choose a password." : "Enter your password.", email: cleanEmail, password: rawPassword };
-  }
-  if (mode === "signup" && rawPassword.length < MIN_PASSWORD_LENGTH) {
-    return { ok: false, field: "password", message: `Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`, email: cleanEmail, password: rawPassword };
-  }
+  const passwordError = validatePassword(mode, rawPassword);
+  if (passwordError) return { ok: false, field: "password", message: passwordError, email: cleanEmail, password: rawPassword };
   return { ok: true, field: "", message: "", email: cleanEmail, password: rawPassword };
 }
 
@@ -42,4 +48,14 @@ export function friendlyAuthError(mode, error) {
   if (code === "signup_disabled" || /signups not allowed/i.test(raw)) return "New accounts are temporarily unavailable.";
   if (/email address .* is invalid|unable to validate email/i.test(raw)) return "Enter a valid email address, like name@example.com.";
   return mode === "signup" ? "Could not create your account. Please try again." : "Could not sign in. Please try again.";
+}
+
+// Password reset uses the same rules as creating an account.
+export function validateNewPassword(password, confirmation) {
+  const error = validatePassword("signup", password);
+  if (error) return { ok: false, field: "new-password", message: error };
+  if (String(password) !== String(confirmation ?? "")) {
+    return { ok: false, field: "confirm-password", message: "The passwords do not match." };
+  }
+  return { ok: true, field: "", message: "", password: String(password) };
 }
