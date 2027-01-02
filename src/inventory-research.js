@@ -1,4 +1,4 @@
-// Helpers for the restored Inventory and Amazon research (Keepa) workspace tabs.
+// Legacy reseller-domain helpers retained for compatibility; these features are not part of the customer workspace.
 // Pure functions so they can be unit tested without a browser or network.
 
 // Only supported ecommerce marketing workspace areas are routable.
@@ -12,7 +12,7 @@ const MAX_PAST_DUE_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Mirrors the inventory database trigger and Paddle's payment-recovery policy.
 export function hasPaidPlan(entitlement, now = Date.now()) {
-  if (!entitlement || !["pro", "advanced", "power"].includes(entitlement.plan)) return false;
+  if (!entitlement || entitlement.plan !== "pro") return false;
   if (entitlement.status === "past_due") {
     const synced = Date.parse(entitlement.updated_at || "");
     return Number.isFinite(synced) && synced <= now && now - synced <= MAX_PAST_DUE_ACCESS_MS;
@@ -22,20 +22,9 @@ export function hasPaidPlan(entitlement, now = Date.now()) {
   return Number.isFinite(periodEnd) && periodEnd > now;
 }
 
-// Mirrors the deployed keepa-search Pro check (supabase/functions/_shared/pro-entitlement.js):
-// Pro and Advanced must be active or trialing with a future period end, or past_due synced within 30 days.
-// Legacy Power keeps the simple active/trialing rule.
-export function hasMarketplaceProAccess(entitlement, now = Date.now()) {
-  if (!entitlement) return false;
-  if (entitlement.plan === "power") return ["active", "trialing"].includes(entitlement.status);
-  if (!["pro", "advanced"].includes(entitlement.plan)) return false;
-  if (entitlement.status === "past_due") {
-    const synced = Date.parse(entitlement.updated_at || "");
-    return Number.isFinite(synced) && synced <= now && now - synced <= MAX_PAST_DUE_ACCESS_MS;
-  }
-  if (!["active", "trialing"].includes(entitlement.status)) return false;
-  const periodEnd = Date.parse(entitlement.current_period_end || "");
-  return Number.isFinite(periodEnd) && periodEnd > now;
+// Amazon/Keepa research is not part of the BUY SMART marketing offer.
+export function hasMarketplaceProAccess() {
+  return false;
 }
 
 export const FREE_ACTIVE_INVENTORY_LIMIT = 5;
@@ -49,7 +38,7 @@ export function inventoryAllowance(items, entitlement) {
 export function inventoryErrorMessage(message) {
   const text = String(message || "");
   if (text.includes("FREE_ACTIVE_INVENTORY_LIMIT")) {
-    return "Free and Starter accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro and Advanced remove this limit.";
+    return "Free accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro removes this limit.";
   }
   if (text.includes("SALE_RECORD_INCOMPLETE")) {
     return "Record the actual sale price, fees, other costs and sold date before closing an item.";
