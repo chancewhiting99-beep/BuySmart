@@ -42,7 +42,7 @@ Set `VITE_PADDLE_CLIENT_TOKEN` in the Render static-site build environment. This
 3. Store a least-privilege Paddle Live API key as `PADDLE_API_KEY` and all six price IDs as the matching `PADDLE_PRICE_*` secrets in Supabase Edge Function Secrets.
 4. Create a live notification destination at:
    `https://tunexspwrroyssgdwaqs.supabase.co/functions/v1/paddle-webhook`
-5. Subscribe to `subscription.created` and `subscription.updated`; store that destination's unique endpoint secret as `PADDLE_WEBHOOK_SECRET`.
+5. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `customer.created`, `customer.updated`, `transaction.completed`, `adjustment.created`, and `adjustment.updated`; store that destination's unique endpoint secret as `PADDLE_WEBHOOK_SECRET`.
 6. Deploy the authenticated `paddle-checkout` and `paddle-portal-session` functions, plus the signature-authenticated `paddle-webhook`, only after migration reconciliation and the Paddle schema migration are approved.
 7. If using Codex with the dedicated Paddle MCP server, authorize its `paddle-live` connection separately and keep approval prompts enabled. This ChatGPT session does not currently have a Paddle account connector.
 
