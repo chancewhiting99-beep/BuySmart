@@ -11,7 +11,7 @@ test("BUY SMART exposes one Pro offer and keeps reseller research out of custome
     read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html"), read("index.html")
   ]);
   const publicMain = main.slice(main.indexOf("function publicView"), main.indexOf("function authView"));
-  const billingMain = main.slice(main.indexOf('else if(tab==="billing")'), main.indexOf("let proVerificationRunning"));
+  const billingMain = main.slice(main.indexOf('if(tab==="billing")'), main.indexOf("let proVerificationRunning"));
   assert.doesNotMatch(publicMain, /Starter includes|Advanced includes|Keepa Amazon|Amazon US catalog/);
   assert.match(publicMain, /Pro is \$19\/month/);
   assert.match(billingMain, /single Pro plan at \$19\/month/);
