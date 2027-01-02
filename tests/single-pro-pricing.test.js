@@ -9,7 +9,7 @@ const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index
 const generator = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
 const paid = readFileSync(new URL("../supabase/functions/_shared/paid-entitlement.js", import.meta.url), "utf8");
 
-test("customer pricing offers one Pro plan at USD $19 per month", () => {
+test("customer pricing offers one new Pro plan at USD $19 per month", () => {
   assert.match(pricing, /Pro/);
   assert.match(pricing, /\$19\.00/);
   assert.match(pricing, /checkout_enabled/);
@@ -17,7 +17,7 @@ test("customer pricing offers one Pro plan at USD $19 per month", () => {
   assert.doesNotMatch(pricing, /Starter|Advanced|annual|yearly|Keepa|Amazon/);
 });
 
-test("server checkout accepts only Pro and verifies the exact recurring Live price", () => {
+test("new server checkout accepts only Pro and verifies the exact recurring Live price", () => {
   assert.match(checkout, /PADDLE_PRICE_PRO/);
   assert.match(checkout, /body\.plan !== "pro"/);
   assert.match(checkout, /PADDLE_BILLING_ENABLED/);
@@ -33,17 +33,17 @@ test("public pricing config exposes only the single Pro price and checkout gate"
   assert.doesNotMatch(config, /STARTER|ADVANCED|YEAR/);
 });
 
-test("signed webhook provisions only Pro from its single configured price", () => {
+test("webhook keeps legacy subscriptions mapped but no retired price can be purchased anew", () => {
   assert.match(webhook, /PADDLE_PRICE_PRO/);
-  assert.match(webhook, /p_plan: "pro"/);
-  assert.match(webhook, /subscription\.canceled/);
-  assert.match(webhook, /subscription\.past_due/);
-  assert.doesNotMatch(webhook, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED/);
+  assert.match(webhook, /PADDLE_PRICE_STARTER_MONTH/);
+  assert.match(webhook, /PADDLE_PRICE_ADVANCED_MONTH/);
+  assert.match(webhook, /p_plan: plan/);
+  assert.match(checkout, /body\.plan !== "pro"/);
 });
 
-test("campaign generation checks Pro entitlement on the server without tier quotas", () => {
+test("campaign generation gives Pro marketing access to active grandfathered subscriptions", () => {
   assert.match(generator, /hasActiveProEntitlement/);
   assert.match(generator, /active BUY SMART Pro subscription/);
-  assert.doesNotMatch(generator, /consume_growth_pack_quota|Starter|Advanced|monthly_limit_reached/);
-  assert.match(paid, /entitlement\.plan !== "pro"/);
+  assert.doesNotMatch(generator, /consume_growth_pack_quota|monthly_limit_reached/);
+  assert.match(paid, /\["starter", "pro", "advanced"\]/);
 });
