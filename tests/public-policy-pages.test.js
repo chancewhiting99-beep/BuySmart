@@ -97,7 +97,7 @@ test("vite build copies public policy pages and emits the interactive pricing pa
       assert.match(html, /Chance Alan Whiting/, slug);
     }
     const interactivePricing = await readFile(out + "/pricing.html", "utf8");
-    assert.match(interactivePricing, /paddle\.js/);
+    assert.doesNotMatch(interactivePricing, /paddle\\.js/i);
     assert.match(interactivePricing, /\/assets\/.*\.js/);
     await access(out + "/legal.css");
     await access(out + "/welcome/index.html");
