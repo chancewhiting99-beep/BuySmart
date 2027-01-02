@@ -5,24 +5,25 @@ import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shar
 // New checkout sells only PADDLE_PRICE_PRO. The older price IDs are retained
 // solely to honor any subscriptions created before the single-Pro transition;
 // all such subscriptions receive marketing-product Pro access only.
+const LEGACY_SUBSCRIPTION_CUTOFF = Date.parse("2027-01-02T00:00:00Z");
 const PRICE_ENV = [
-  ["PADDLE_PRICE_PRO", "pro"],
-  ["PADDLE_PRICE_STARTER_MONTH", "starter"], ["PADDLE_PRICE_STARTER_YEAR", "starter"],
-  ["PADDLE_PRICE_PRO_MONTH", "pro"], ["PADDLE_PRICE_PRO_YEAR", "pro"],
-  ["PADDLE_PRICE_ADVANCED_MONTH", "advanced"], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced"],
+  ["PADDLE_PRICE_STARTER_MONTH", "starter", true], ["PADDLE_PRICE_STARTER_YEAR", "starter", true],
+  ["PADDLE_PRICE_PRO_MONTH", "pro", true], ["PADDLE_PRICE_PRO_YEAR", "pro", true],
+  ["PADDLE_PRICE_ADVANCED_MONTH", "advanced", true], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced", true],
+  ["PADDLE_PRICE_PRO", "pro", false],
 ];
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("POST required", { status: 405 });
   const secret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
   const priceToPlan = new Map();
-  for (const [name, plan] of PRICE_ENV) {
+  for (const [name, plan, legacy] of PRICE_ENV) {
     const id = Deno.env.get(name);
-    if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, plan);
+    if (id && /^pri_[a-z0-9]{26}$/i.test(id)) priceToPlan.set(id, { plan, legacy });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || priceToPlan.size === 0 || !supabaseUrl || !serviceRoleKey) {
+  if (!secret || !supabaseUrl || !serviceRoleKey) {
     return new Response("Webhook not configured", { status: 503 });
   }
 
@@ -57,7 +58,15 @@ Deno.serve(async (req: Request) => {
     return new Response("Unsupported BUY SMART subscription item composition", { status: 200 });
   }
   const eventPriceId = paidItems[0]?.price?.id ?? paidItems[0]?.price_id;
-  const plan = priceToPlan.get(eventPriceId);
+  const priceMapping = priceToPlan.get(eventPriceId);
+  if (!priceMapping) return new Response("Ignored", { status: 200 });
+  if (priceMapping.legacy) {
+    const createdAt = Date.parse(subscription.created_at ?? "");
+    if (!Number.isFinite(createdAt) || createdAt >= LEGACY_SUBSCRIPTION_CUTOFF) {
+      return new Response("Ignored", { status: 200 });
+    }
+  }
+  const plan = priceMapping.plan;
   const status = subscription.status;
   const periodEnd = subscription.current_billing_period?.ends_at ?? null;
   const allowedStatuses = ["active", "trialing", "past_due", "paused", "canceled", "inactive"];
