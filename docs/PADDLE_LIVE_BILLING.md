@@ -2,14 +2,14 @@
 
 **Provider:** Paddle Billing (Live only). Stripe is not the selected provider.
 **Offer:** BUY SMART Pro — USD $19.00, billed monthly.
-**State:** implementation staged on `feature/paddle-live-billing`; not deployed or activated.
+**State:** Paddle billing foundation PR #13 is merged into `main`, and the production migration ledger now includes the Paddle subscription-lifecycle migration `20270102000000`. This does **not** establish that the Paddle Live account, secrets, webhook destination or Edge Function deployments are configured. Checkout must be treated as inactive until each release gate is independently verified.
 
 ## Architecture
 
 - The authenticated `paddle-checkout` Edge Function verifies the Supabase user session, fetches the configured Paddle Live price, confirms that it is active and exactly USD $19.00/month, then creates an automatically-collected transaction with server-owned `custom_data.user_id`.
 - The function returns a Paddle transaction ID. The browser opens the official Paddle.js overlay using `Paddle.Checkout.open({ transactionId })`; the browser never chooses the price or user mapping.
 - The frontend loads Paddle.js directly from `https://cdn.paddle.com/paddle/v2/paddle.js` and initializes it with the publishable `VITE_PADDLE_CLIENT_TOKEN` (a client-side token, not an API key). Keep `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET` server-side only.
-- The unauthenticated `paddle-webhook` Edge Function verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and accepts subscription lifecycle events only for the configured Pro price.
+- The `main` branch webhook source verifies `Paddle-Signature` against the exact raw body and a per-destination secret, enforces the Paddle timestamp replay window, and handles `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.past_due` and `subscription.paused` events only for the configured Pro price. The downstream feature branches are behind `main` and do not yet contain this lifecycle-event update.
 - The database migration adds Paddle identifiers and an event ledger in the private schema. A service-role-only RPC deduplicates event IDs and rejects stale out-of-order subscription events before updating `account_entitlements`.
 - The new Paddle event ledger is created with RLS enabled, no policies, and no direct client or service-role table grants; the webhook uses the owner-privileged synchronization RPC.
 - The webhook also accepts `adjustment.created` / `adjustment.updated` notifications. A second staged migration, `20270101170000_paddle_adjustment_events.sql`, adds the service-role-only `public.apply_paddle_adjustment(...)` RPC. It records each adjustment event once in `private.paddle_webhook_events`, maps the adjustment to an account by `paddle_subscription_id` (or by `paddle_customer_id` only when the adjustment has no subscription). If the mapping is not yet available, the RPC fails before recording the event so Paddle retries rather than the event being permanently discarded.
@@ -47,7 +47,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 ## Migration gate
 
-The production project has 30 applied migration versions. The `feature/paddle-live-billing` branch now contains 30 matching applied-version migration files, including 14 statements recovered from the remote migration-history table and 8 filenames aligned after SQL-body comparison. Four additional Paddle/RLS migrations remain staged and unapplied, including `20270101190000_paddle_refund_cancellations.sql`, which must be applied last before deploying `paddle-webhook`. The exact version/name comparison is recorded in [Migration reconciliation](./MIGRATION_RECONCILIATION.md). These migrations are staged for review only; do not apply them or run an unrestricted `db push`.
+The latest read-only check (2027-01-02) found **35 applied migration versions** in production. The `main` branch has exact version-and-name matches for all 35 applied migrations, plus one additional staged index migration (`20270102020000_index_agent_outcomes_activity_fk.sql`) that is not applied. The production ledger includes the applied lifecycle migration `20270102000000_paddle_subscription_lifecycle_events.sql`. The `feature/paddle-live-billing` and downstream growth/consent branches are behind `main` and must be synced before any release. The three Growth Scorecard migrations and consent/suppression migration are also staged only and remain unapplied. Review each intended migration and its ordering; do not apply anything without explicit release approval or run an unrestricted `db push`. See [Migration reconciliation](./MIGRATION_RECONCILIATION.md).
 
 ## Release gates
 
