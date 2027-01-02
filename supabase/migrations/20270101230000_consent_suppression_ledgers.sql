@@ -15,9 +15,17 @@ create table if not exists public.crm_contact_consent_events (
   source text not null check (source in ('form', 'checkout', 'import', 'manual', 'provider_webhook')),
   consent_text text,
   policy_version text,
+  provider text,
+  provider text,
+  provider_event_id text,
   evidence jsonb not null default '{}'::jsonb check (jsonb_typeof(evidence) = 'object'),
   occurred_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
+  constraint crm_consent_provider_event_identity_check check (
+    (provider is null and provider_event_id is null)
+    or (source = 'provider_webhook' and provider is not null and length(trim(provider)) between 1 and 80
+      and provider_event_id is not null and length(trim(provider_event_id)) between 1 and 200)
+  ),
   constraint crm_consent_grant_evidence_check check (
     action <> 'granted' or (
       consent_text is not null
@@ -49,8 +57,10 @@ create table if not exists public.crm_contact_suppression_events (
     )
   ),
   constraint crm_suppression_evidence_size_check check (pg_column_size(evidence) <= 8192),
-  constraint crm_suppression_provider_event_id_check check (
-    provider_event_id is null or length(trim(provider_event_id)) between 1 and 200
+  constraint crm_suppression_provider_event_identity_check check (
+    (provider is null and provider_event_id is null)
+    or (source = 'provider_webhook' and provider is not null and length(trim(provider)) between 1 and 80
+      and provider_event_id is not null and length(trim(provider_event_id)) between 1 and 200)
   )
 );
 
@@ -58,8 +68,11 @@ create index if not exists crm_consent_contact_scope_idx
   on public.crm_contact_consent_events (user_id, contact_id, channel, purpose, occurred_at desc);
 create index if not exists crm_suppression_contact_scope_idx
   on public.crm_contact_suppression_events (user_id, contact_id, channel, purpose, occurred_at desc);
+create unique index if not exists crm_consent_provider_event_uidx
+  on public.crm_contact_consent_events (user_id, provider, provider_event_id)
+  where provider_event_id is not null;
 create unique index if not exists crm_suppression_provider_event_uidx
-  on public.crm_contact_suppression_events (user_id, source, provider_event_id)
+  on public.crm_contact_suppression_events (user_id, provider, provider_event_id)
   where provider_event_id is not null;
 
 alter table public.crm_contact_consent_events enable row level security;
