@@ -18,6 +18,7 @@ Deno.serve(async (req: Request) => {
   const priceId = /^pri_[a-z0-9]{26}$/i.test(configured) ? configured : null;
   return json({
     price_id: priceId,
-    checkout_enabled: Deno.env.get("PADDLE_BILLING_ENABLED") === "true" &&\n      Deno.env.get("PADDLE_PRO_LIVE_CHECKOUT_APPROVED") === "true" && Boolean(priceId),
+    checkout_enabled: Deno.env.get("PADDLE_BILLING_ENABLED") === "true" &&
+      Deno.env.get("PADDLE_PRO_LIVE_CHECKOUT_APPROVED") === "true" && Boolean(priceId),
   });
 });
