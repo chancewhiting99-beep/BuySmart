@@ -140,6 +140,29 @@ test("new lifecycle events retain signature, product, and payload validation", a
   }
 });
 
+test("a known tier price combined with any second price is not provisioned", async () => {
+  const h = setup();
+  const mixed = await h.send("subscription.created", "active", {
+    items: [
+      { price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 },
+      { price: { id: "pri_unconfigured_addon" }, quantity: 1 },
+    ],
+  });
+  assert.equal(mixed.status, 200);
+  assert.equal(await mixed.text(), "Unsupported BUY SMART subscription item composition");
+  assert.equal(h.calls.length, 0);
+
+  const twoTiers = await h.send("subscription.created", "active", {
+    items: [
+      { price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 },
+      { price: { id: "pri_eeeeeeeeeeeeeeeeeeeeeeeeee" }, quantity: 1 },
+    ],
+  });
+  assert.equal(twoTiers.status, 200);
+  assert.equal(await twoTiers.text(), "Unsupported BUY SMART subscription item composition");
+  assert.equal(h.calls.length, 0);
+});
+
 test("unsupported subscription events remain ignored", async () => {
   const h = setup();
   for (const eventType of ["subscription.activated", "subscription.resumed"]) {
