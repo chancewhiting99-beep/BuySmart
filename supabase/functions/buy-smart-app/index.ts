@@ -17,6 +17,6 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Origin not allowed" }), { status: 403, headers });
   }
   return new Response(JSON.stringify({
-    error: "This legacy FlipFund reseller application has been retired. Use the ecommerce marketing workspace at https://buy-smart-s6np.onrender.com."
+    error: "This legacy SoldMargin reseller application has been retired. Use the ecommerce marketing workspace at https://buy-smart-s6np.onrender.com."
   }), { status: 410, headers });
 });

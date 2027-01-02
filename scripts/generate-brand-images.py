@@ -1,4 +1,4 @@
-# Regenerates FlipFund brand images from simple shapes and locally installed fonts.
+# Regenerates SoldMargin brand images from simple shapes and locally installed fonts.
 # Usage: python3 scripts/generate-brand-images.py (requires Pillow)
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -34,20 +34,26 @@ def icon(size, rounded=True):
     else:
         d.rectangle((0, 0, n - 1, n - 1), fill=ACCENT)
     u = n / 64
-    def stroke(points):
-        pts = [(x * u, y * u) for x, y in points]
-        d.line(pts, fill=DARK, width=round(7 * u), joint="curve")
-        for x, y in pts:
-            rad = 3.5 * u
-            d.ellipse((x-rad, y-rad, x+rad, y+rad), fill=DARK)
-    stroke([(19, 48), (19, 17), (45, 17)])
-    stroke([(19, 32), (38, 32)])
-    d.ellipse((39*u, 40*u, 49*u, 50*u), fill=DARK)
+    segments = [
+        ((43, 22), (41, 16), (22, 15), (21, 24)),
+        ((21, 24), (20, 32), (44, 30), (44, 40)),
+        ((44, 40), (44, 49), (24, 49), (20, 42)),
+    ]
+    pts = []
+    for p0, p1, p2, p3 in segments:
+        for i in range(41):
+            t = i / 40
+            x = (1-t)**3*p0[0] + 3*(1-t)**2*t*p1[0] + 3*(1-t)*t**2*p2[0] + t**3*p3[0]
+            y = (1-t)**3*p0[1] + 3*(1-t)**2*t*p1[1] + 3*(1-t)*t**2*p2[1] + t**3*p3[1]
+            pts.append((x*u, y*u))
+    rad = 3.5*u
+    for x, y in pts:
+        d.ellipse((x-rad, y-rad, x+rad, y+rad), fill=DARK)
     return im.resize((size, size), Image.Resampling.LANCZOS)
 
 def main():
     PUBLIC.mkdir(exist_ok=True)
-    (PUBLIC / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c6f36b"/><path d="M19 48V17h26M19 32h19" fill="none" stroke="#10243e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="45" r="5" fill="#10243e"/></svg>\n')
+    (PUBLIC / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c6f36b"/><path d="M43 22C41 16 22 15 21 24C20 32 44 30 44 40C44 49 24 49 20 42" fill="none" stroke="#10243e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
     icon(32).save(PUBLIC / "favicon-32x32.png")
     icon(180, rounded=False).convert("RGB").save(PUBLIC / "apple-touch-icon.png")
     icon(64).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
@@ -61,10 +67,10 @@ def main():
     d.rounded_rectangle((48, 48, 1151, 581), radius=28, outline="#263648", width=2)
     mark = icon(116)
     im.paste(mark, (104, 166), mark)
-    d.text((248, 224), "FlipFund", font=font(100), fill=TEXT, anchor="lm")
+    d.text((248, 224), "SoldMargin", font=font(90), fill=TEXT, anchor="lm")
     d.rounded_rectangle((106, 326, 226, 334), radius=4, fill=ACCENT)
     d.text((104, 374), "Ecommerce marketing workspace", font=font(46, False), fill=TEXT)
-    d.text((104, 442), "Every flip funds the next.", font=font(32, False), fill=ACCENT)
+    d.text((104, 442), "Know your profit on every flip.", font=font(32, False), fill=ACCENT)
     im.save(PUBLIC / "og-image.png", optimize=True)
 
 if __name__ == "__main__":

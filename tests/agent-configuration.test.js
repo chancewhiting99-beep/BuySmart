@@ -12,7 +12,7 @@ test("only marketing, billing and account-monitor profiles are registered", () =
   for (const id of ["deal-analyst", "inventory-manager", "sourcing-scout", "pricing-analyst", "market-researcher"]) {
     assert.ok(!runtime.includes('"' + id + '":'), id);
   }
-  assert.match(hub, /FlipFund Marketing Agent Hub/);
+  assert.match(hub, /SoldMargin Marketing Agent Hub/);
   assert.doesNotMatch(hub, /inventory_items|sourcing_opportunities|marketplace_search|analyze_deal|Keepa|Amazon/);
 });
 

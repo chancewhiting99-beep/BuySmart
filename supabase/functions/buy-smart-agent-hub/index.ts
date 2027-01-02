@@ -16,7 +16,7 @@ const roles = [
   { id: "marketing-strategist", name: "Marketing Strategist", status: "available", mode: "ai_analysis", capability: "Builds ethical campaign strategy, organic channel plans and measurable briefs; draft-only." },
   { id: "content-creator", name: "Content Creator", status: "available", mode: "ai_analysis", capability: "Drafts landing-page, SEO, social, email and video assets from supplied product facts; never publishes or sends." },
   { id: "growth-analyst", name: "Growth Analyst", status: "available", mode: "ai_analysis", capability: "Analyzes supplied funnel and contribution data; designs measurable experiments without spending or publishing." },
-  { id: "billing-operator", name: "Billing Operator", status: "active", mode: "account_read", capability: "Reads the signed-in user's current FlipFund plan and subscription status; it does not alter billing." },
+  { id: "billing-operator", name: "Billing Operator", status: "active", mode: "account_read", capability: "Reads the signed-in user's current SoldMargin plan and subscription status; it does not alter billing." },
   { id: "account-monitor", name: "Account Monitor", status: "available", mode: "ai_analysis", capability: "Reviews your own recent agent-run records and any telemetry you supply; continuous monitoring and alerts are not active and are not claimed." }
 ];
 
@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "catalog");
   if (action === "catalog") {
     return reply({
-      service: "FlipFund Marketing Agent Hub",
+      service: "SoldMargin Marketing Agent Hub",
       authenticated: true,
       user_id: user.id,
       execution_model: "Authenticated, server-side specialist workflows. AI availability depends on server configuration; generated material is draft-only.",

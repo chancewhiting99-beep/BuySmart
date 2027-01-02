@@ -1,5 +1,5 @@
 /**
- * FlipFund agent economic-value reference.
+ * SoldMargin agent economic-value reference.
  * BLS hourly medians are labor-equivalent comparators, not agent revenue,
  * service prices, guaranteed savings, or proof of replacement productivity.
  */

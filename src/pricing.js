@@ -48,7 +48,7 @@ function render() {
         </section>`;
       }).join("")}
     </div>
-    <p class="pricing-footnote">Prices are localized by Paddle. The displayed price is Paddle’s localized subtotal estimate; final tax and payment details are confirmed in checkout. Campaign kits are editable drafts and require your review. Some provider-backed capabilities require configured third-party credentials. FlipFund does not send messages, publish posts, connect a store or guarantee business results.</p>`;
+    <p class="pricing-footnote">Prices are localized by Paddle. The displayed price is Paddle’s localized subtotal estimate; final tax and payment details are confirmed in checkout. Campaign kits are editable drafts and require your review. Some provider-backed capabilities require configured third-party credentials. SoldMargin does not send messages, publish posts, connect a store or guarantee business results.</p>`;
   app.querySelectorAll("[data-interval]").forEach(button => button.addEventListener("click", async () => {
     interval = button.dataset.interval;
     render();
@@ -116,7 +116,7 @@ async function subscribe(button) {
       successUrl: APP_URL + "/welcome",
       onEvent: event => {
         if (event?.name === "checkout.completed") trackFunnelEvent("checkout_completed");
-        if (event?.name === "checkout.completed") status("Payment received by Paddle. FlipFund will activate your plan after the signed subscription webhook is verified.");
+        if (event?.name === "checkout.completed") status("Payment received by Paddle. SoldMargin will activate your plan after the signed subscription webhook is verified.");
         if (event?.name === "checkout.error") status("Paddle reported a checkout error. No paid access is granted until the signed subscription event is verified.");
       }
     });

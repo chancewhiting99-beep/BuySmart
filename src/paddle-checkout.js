@@ -30,7 +30,7 @@ export function createPaddleCheckoutOpener() {
     let success;
     try { success = new URL(successUrl); } catch { throw new Error("Checkout success URL is invalid."); }
     if (success.protocol !== "https:" || success.pathname !== "/welcome" || success.origin !== "https://buy-smart-s6np.onrender.com") {
-      throw new Error("Checkout success URL must be the secure FlipFund welcome page.");
+      throw new Error("Checkout success URL must be the secure SoldMargin welcome page.");
     }
     initializePaddle(paddle, clientToken, onEvent);
     paddle.Checkout.open({

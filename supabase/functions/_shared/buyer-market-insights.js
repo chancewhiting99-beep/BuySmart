@@ -73,7 +73,7 @@ export function buildBuyerMarketInsights(input = {}) {
         ? "owner_hypothesis"
         : "unknown_or_unverified",
     note: evidenceBacked
-      ? "The business owner identified this as customer-derived information. FlipFund has not independently checked the source, sample, representativeness or accuracy."
+      ? "The business owner identified this as customer-derived information. SoldMargin has not independently checked the source, sample, representativeness or accuracy."
       : basis === "owner_hypothesis"
         ? "Treat these details as hypotheses to test in customer conversations; they are not customer-validated or established market facts."
         : "The evidence basis is not specified. Do not present these details as verified customer research."

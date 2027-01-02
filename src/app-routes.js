@@ -1,4 +1,4 @@
-// Hash-route helpers for the FlipFund single-page app.
+// Hash-route helpers for the SoldMargin single-page app.
 // Routes look like #/login and #/app. Homepage section links (#value, #faq, ...) are plain anchors,
 // and Supabase auth links can arrive as #access_token=...&type=..., so neither is treated as a route.
 

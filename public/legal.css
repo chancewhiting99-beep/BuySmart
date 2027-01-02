@@ -60,7 +60,7 @@ ul{padding-left:22px}
 .template-recovery-actions{justify-content:flex-start;margin:12px 0 0}
 
 
-/* FlipFund shared brand: navy and lime */
+/* SoldMargin shared brand: navy and lime */
 html .ff-brand{display:inline-flex;align-items:center;gap:10px;background:#10243e;color:#fff;text-decoration:none;font-family:Arial,"Segoe UI",sans-serif;letter-spacing:normal;line-height:1.15;border-radius:10px;padding:6px 10px;max-width:100%;box-sizing:border-box;vertical-align:middle}
 html .ff-brand:hover{text-decoration:none}
 html .ff-brand .ff-icon{display:block;width:36px;height:36px;flex:0 0 36px}
@@ -89,3 +89,11 @@ html .ff-tagline{display:block;font-size:12px;line-height:1.5;margin-top:5px}
 @media print{html header.ff-header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 :root{--accent:#087f5b}
 html .workspace-sidebar .ff-brand{padding:6px 8px}
+
+/* Keep the longer SoldMargin wordmark usable on narrow screens */
+html .ff-brand .ff-word{white-space:nowrap}
+html header.ff-header .ff-brand{min-width:0}
+@media(max-width:380px){
+ html .ff-brand .ff-word{font-size:18px}
+ html .ff-brand .ff-text{flex-wrap:wrap;gap:2px 6px}
+}

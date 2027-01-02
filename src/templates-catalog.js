@@ -1,6 +1,6 @@
 // One-time reseller template products sold on /templates through Paddle Live.
 // Price IDs are public identifiers, not secrets. These are separate from the
-// FlipFund subscription plans and never go through paddle-checkout.
+// SoldMargin subscription plans and never go through paddle-checkout.
 export const TEMPLATE_PRODUCTS = Object.freeze({
   "pnl-spreadsheet": Object.freeze({ name: "Reseller Profit & Loss Spreadsheet", price: "$9", priceId: "pri_01mba9dreq2pab693xnrw85vpy" }),
   "inventory-tracker": Object.freeze({ name: "Reseller Inventory Tracker", price: "$7", priceId: "pri_01mba9f9hbe0x61dvgdepny8en" }),
@@ -54,7 +54,7 @@ export function describeDownloadResponse(status, data = {}) {
     return { kind: "not_paid", title: "Payment not confirmed", message: "Paddle has not confirmed this payment yet. If you just paid, wait a minute and try again. If the payment did not go through, no file is available for this order." };
   }
   if (status === 403 || error === "not_templateshop") {
-    return { kind: "not_template", title: "Not a template order", message: "This order is not for a reseller template, so there is no template download for it. FlipFund subscriptions are managed from your account." };
+    return { kind: "not_template", title: "Not a template order", message: "This order is not for a reseller template, so there is no template download for it. SoldMargin subscriptions are managed from your account." };
   }
   if (status === 400) {
     return { kind: "invalid", title: "Check your details", message: error === "invalid_email" ? "That email address does not look right. Correct it or leave it blank." : "That order reference is not valid. It should start with txn_ followed by 26 letters and numbers." };

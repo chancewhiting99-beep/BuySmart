@@ -1,4 +1,4 @@
-// Cookieless, privacy-friendly funnel analytics for FlipFund.
+// Cookieless, privacy-friendly funnel analytics for SoldMargin.
 // Stores only a funnel step, first-touch campaign tags (UTM) and the referring site's host name.
 // No cookies, no IP address, no account id, no email, and no full URLs are collected.
 

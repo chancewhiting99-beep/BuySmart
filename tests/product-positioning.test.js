@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("public fallback describes FlipFund as an ecommerce marketing product", async () => {
+test("public fallback describes SoldMargin as an ecommerce marketing product", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /ECOMMERCE MARKETING WORKSPACE/);
   assert.match(html, /Launch a clearer campaign/i);
@@ -27,6 +27,6 @@ test("authenticated app opens with Growth Studio as its primary workspace", asyn
 test("workspace exposes ecommerce marketing modules plus the promised Inventory and Amazon research tabs", async () => {
   const source = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
   assert.match(source, /tab=normalizeTab\(tab\)/);
-  assert.match(source, /Every flip funds the next\./);
+  assert.match(source, /Know your profit on every flip\./);
   assert.doesNotMatch(source.slice(source.indexOf("const nav="), source.indexOf("const labels=")), /calculator|sourcing|evidence|money|marketplace/);
 });
