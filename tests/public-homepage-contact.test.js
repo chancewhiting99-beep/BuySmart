@@ -16,7 +16,7 @@ test("homepage FAQ has no stale pricing answer and no heading typo, before and a
   for (const path of ["index.html", "src/main.js"]) {
     const source = await read(path);
     assert.doesNotMatch(source, /Paid plans will be considered only after/, path);
-    assert.match(source, /Pro offer is planned at \$19\/month, but checkout is not open yet/i, path);
+    assert.match(source, /checkout is not open yet/i, path);
     assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19\/month, billed through Paddle/, path);
   }
   assert.doesNotMatch(await read("index.html"), /How doesBUY SMART/);

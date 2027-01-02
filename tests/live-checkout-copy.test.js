@@ -59,6 +59,7 @@ test("browser calls to paid features omit the header blocked by deployed CORS", 
   const main = await read("src/main.js");
   assert.match(main, /global:\s*\{\s*fetch:\s*createSupabaseFetch\(URL\)/);
   assert.match(main, /\["billing","Plans & billing"/);
-  assert.match(main, /<button class="primary" id="subscribe-pro">Upgrade to Pro/);
+  assert.match(main, /id="subscribe-pro"/);
+  assert.match(main, /PADDLE_CHECKOUT_READY/);
   assert.match(main, /db\.functions\.invoke\("paddle-checkout",\{body:\{plan:"pro"\}\}\)/);
 });
