@@ -197,7 +197,8 @@ test("single-Pro migration preserves the applied lifecycle sync without losing i
   assert.ok(migration.includes("paddle_access_suspended"));
   assert.ok(migration.includes("private.billing_accounts.last_event_at"));
   assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
-  assert.ok(migration.includes("create or replace function public.enforce_free_active_inventory_limit"));
+  assert.ok(migration.includes("check (plan in ('free', 'pro'))"));
+  assert.ok(migration.includes("v_limit := 25"));
 });
 
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {
