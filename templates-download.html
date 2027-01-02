@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find Your Template Download | BUY SMART</title>
+<meta name="description" content="Get a fresh download link for a reseller template you bought. Enter the transaction ID (txn_…) from your Paddle receipt email.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/legal.css">
+<script type="module" src="/src/templates.js"></script>
+</head>
+<body><div class="wrap">
+<header class="top"><a class="brand" href="/">BUY SMART</a><nav class="links" aria-label="Site and policies"><a href="/">Home</a><a href="/pricing.html">Pricing</a><a href="/templates">Templates</a><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a><a href="/refunds.html">Refund Policy</a></nav></header>
+<main>
+<h1>Find your template download</h1>
+<p class="meta">Bought a reseller template but lost the download page? Enter the transaction ID from your Paddle receipt email. It starts with <code>txn_</code>. You will get a fresh private download link.</p>
+<form id="recoveryForm" class="template-recovery" novalidate>
+  <label for="recoveryTxn">Paddle transaction ID</label>
+  <input id="recoveryTxn" name="txn" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="txn_…" maxlength="40" required aria-describedby="recoveryHelp">
+  <p id="recoveryHelp" class="meta">In your Paddle receipt email, look for the transaction or order ID that starts with txn_.</p>
+  <label for="recoveryEmail">Email used at checkout <span class="meta">(optional)</span></label>
+  <input id="recoveryEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+  <p class="template-download-actions template-recovery-actions"><button type="submit" class="subscribe-button primary">Get my download</button></p>
+</form>
+<section id="recoveryResult" class="template-download" aria-live="polite" hidden>
+  <h2 id="statusTitle"></h2>
+  <p id="statusMsg" class="meta"></p>
+  <p id="orderRef" class="meta"></p>
+  <p class="template-download-actions">
+    <a id="downloadLink" class="subscribe-button primary button-link" href="#" hidden>Download file</a>
+    <button id="retryBtn" type="button" class="subscribe-button" hidden>Try again</button>
+  </p>
+</section>
+<p class="meta">Still stuck? Email <a href="mailto:chancewhiting99@gmail.com">chancewhiting99@gmail.com</a> with your order reference and we will help. See the <a href="/refunds.html">Refund Policy</a>.</p>
+</main><footer><span>BUY SMART · Ecommerce marketing workspace</span><span><a href="/pricing.html">Pricing</a> · <a href="/templates">Templates</a> · <a href="/templates/download">Find a download</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/refunds.html">Refunds</a></span></footer>
+</div></body></html>

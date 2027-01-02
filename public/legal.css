@@ -54,3 +54,7 @@ ul{padding-left:22px}
 .template-download{text-align:center;padding:12px 0}
 .template-download-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:20px 0}
 .template-download .subscribe-button.primary{color:#fff}
+.template-recovery{display:grid;gap:6px;max-width:520px;margin:18px 0}
+.template-recovery label{font-weight:700;margin-top:8px}
+.template-recovery input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:100%}
+.template-recovery-actions{justify-content:flex-start;margin:12px 0 0}
