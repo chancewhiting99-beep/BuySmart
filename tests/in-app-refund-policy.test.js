@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const read = (p) => readFile(new URL("../" + p, import.meta.url), "utf8");
 
-test("in-app billing shows the published three-tier refund policy", async () => {
+test("in-app billing shows the published single-Pro refund policy", async () => {
   const [main, policy] = await Promise.all([read("src/main.js"), read("public/refunds.html")]);
-  const start = main.indexOf('else if(tab==="billing")');
+  const start = main.indexOf('if(tab==="billing")');
   assert.ok(start >= 0, "billing view exists");
   const end = main.indexOf('const status=document.querySelector("#billing-status")', start);
   assert.ok(end > start, "billing markup ends before status handling");
@@ -16,7 +16,7 @@ test("in-app billing shows the published three-tier refund policy", async () => 
   assert.ok(billing.includes(statement));
   assert.match(billing, /Renewal payments are non-refundable/);
   assert.match(billing, /without a refund, access continues through the paid period/);
-  assert.doesNotMatch(billing, /Subscription fees are non-refundable|no refunds/i);
+  assert.match(billing, /checkout is not yet activated/i);
   for (const slug of ["refunds", "terms", "privacy"]) assert.ok(billing.includes('href="/' + slug + '.html"'), slug);
   assert.match(billing, /href="\/pricing\.html"/);
   assert.match(billing, /id="manage-paddle-billing"/);
