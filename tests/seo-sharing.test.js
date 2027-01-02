@@ -81,7 +81,8 @@ test("structured data lists free workspace and the single Pro monthly offer", as
   assert.equal(publicPro.priceCurrency, "USD");
   assert.equal(publicPro.priceSpecification.unitCode, expected[2]);
   const fallback = await text("public/pricing/index.html");
-  assert.ok(fallback.includes("$19"));\n  assert.doesNotMatch(fallback, /Starter|Advanced|Keepa|Amazon research|\\$9|\\$39|\\$90|\\$190|\\$390/);
+  assert.ok(fallback.includes("$19"));
+  assert.doesNotMatch(fallback, /Starter|Advanced|Keepa|Amazon research|\\$9|\\$39|\\$90|\\$190|\\$390/);
 });
 
 test("crawler files list every public page and omit private routes", async () => {
