@@ -97,3 +97,9 @@ html header.ff-header .ff-brand{min-width:0}
  html .ff-brand .ff-word{font-size:18px}
  html .ff-brand .ff-text{flex-wrap:wrap;gap:2px 6px}
 }
+
+.launch-offer{background:#c6f36b;color:#10243e;border:1px solid #a8d94e;border-radius:12px;padding:18px 22px;margin:22px 0 16px;text-align:center}
+.launch-offer[hidden]{display:none}
+.launch-offer h2{font-size:clamp(18px,3vw,23px);line-height:1.35;margin:0 0 6px;color:#10243e}
+.launch-offer p{margin:3px 0;color:#10243e;font-size:14px}
+.launch-regular{margin:0 0 12px;color:var(--muted);font-size:14px}

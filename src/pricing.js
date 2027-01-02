@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createSupabaseFetch } from "./supabase-fetch.js";
 import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
 import { trackFunnelEvent, pageViewEventFor, currentFirstTouch, checkoutAttribution } from "./analytics.js";
+import { LAUNCH_EXPIRES_AT, launchOfferActive, firstMonthPrices } from "./launch-offer.js";
 import { clearCheckoutIntent, intentFromSearch, loginPath, planLabel, planName, saveCheckoutIntent } from "./checkout-return.js";
 
 const APP_URL = window.location.origin;
@@ -24,12 +25,57 @@ let signedInUser = null;
 const returnedIntent = intentFromSearch(window.location.search, true);
 let interval = returnedIntent?.interval || "month";
 let previews = new Map();
+let previewCurrency = "USD";
+let launchAvailable = null;
+const launchBanner = document.querySelector("#launch-offer");
+const launchDetails = document.querySelector("#launch-offer-details");
+
+function updateLaunchBanner() {
+  if (!launchBanner) return;
+  launchBanner.hidden = !launchOfferActive(launchAvailable);
+  if (launchDetails) {
+    launchDetails.textContent = interval === "year"
+      ? "Plans only. Enter LAUNCH50 at checkout for yearly plans; it is not applied automatically. Tax is extra."
+      : "Plans only. Applied automatically to monthly plans at checkout. Tax is extra.";
+  }
+}
+
+function priceMarkup(tier, preview) {
+  const amount = preview?.formattedTotals?.subtotal || "Loading local price…";
+  const offer = interval === "month" && launchOfferActive(launchAvailable) && preview
+    ? firstMonthPrices(preview, tier.key, previewCurrency) : null;
+  if (offer) {
+        return '<div class="price" data-price-for="' + escapeHtml(tier.key) + '">' + escapeHtml(offer.first) +
+      ' <small>first month</small></div><p class="launch-regular">then ' + escapeHtml(amount) +
+      ' / month, plus applicable tax</p>';
+  }
+  return '<div class="price" data-price-for="' + escapeHtml(tier.key) + '">' + escapeHtml(amount) +
+    ' <small>' + (interval === "month" ? "/ month" : "/ year") + '</small></div>';
+}
+
+function removeLaunchOffer() {
+  launchAvailable = false;
+  updateLaunchBanner();
+  for (const el of app.querySelectorAll(".launch-regular")) {
+    const price = el.previousElementSibling;
+    const tier = tiers.find(t => t.key === price?.dataset.priceFor);
+    const preview = tier ? previews.get(priceIds[tier.key + "_" + interval]) : null;
+    if (price && preview) {
+      price.textContent = preview.formattedTotals.subtotal + " ";
+      const small = document.createElement("small");
+      small.textContent = "/ month";
+      price.append(small);
+    }
+    el.remove();
+  }
+}
 
 const app = document.querySelector("#pricing-app");
 const status = message => { const el = document.querySelector("#pricing-status"); if (el) el.textContent = message; };
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
 
 function render() {
+  updateLaunchBanner();
   app.innerHTML = `
     <div class="billing-switch" role="group" aria-label="Billing interval">
       <button type="button" data-interval="month" aria-pressed="${interval === "month"}" class="${interval === "month" ? "selected" : ""}">Monthly</button>
@@ -62,6 +108,7 @@ async function loadConfiguration() {
   const { data, error } = await db.functions.invoke("paddle-pricing-config", { body: {} });
   if (error || !data?.price_ids) throw new Error(data?.error || error?.message || "Paddle pricing is not configured yet.");
   Object.assign(priceIds, data.price_ids);
+  launchAvailable = typeof data.launch_offer_available === "boolean" ? data.launch_offer_available : null;
   countryCode = typeof data.country_code === "string" && /^[A-Z]{2}$/.test(data.country_code) && data.country_code !== "OT"
     ? data.country_code : null;
 }
@@ -91,6 +138,7 @@ async function loadPreviews() {
   if (!Array.isArray(lineItems) || lineItems.length !== 6) {
     throw new Error("Paddle did not return all six localized price previews.");
   }
+  previewCurrency = result?.data?.currencyCode || "USD";
   previews = new Map(lineItems.map(item => [item.price?.id, item]));
   if (items.some(({ priceId }) => !previews.get(priceId)?.formattedTotals?.subtotal)) {
     throw new Error("Paddle did not return a valid localized total for every plan.");
@@ -130,6 +178,10 @@ async function subscribe(button) {
     button.textContent = "Paddle Checkout opened";
     trackFunnelEvent("checkout_opened");
     status("Secure one-page checkout opened. Your plan activates after Paddle’s signed subscription event is processed.");
+    if (data.offer_unavailable) {
+      removeLaunchOffer();
+      status("The launch offer could not be applied. Secure checkout opened at the regular price.");
+    }
   } catch (error) {
     status(error.message || "Checkout could not be opened.");
     button.disabled = false;
@@ -160,3 +212,15 @@ start();
   const viewEvent = pageViewEventFor(window.location.pathname);
   if (viewEvent) trackFunnelEvent(viewEvent);
 }
+
+updateLaunchBanner();
+function checkLaunchExpiry() {
+  const remaining = LAUNCH_EXPIRES_AT - Date.now();
+  if (remaining <= 0) {
+    removeLaunchOffer();
+    return;
+  }
+  setTimeout(checkLaunchExpiry, Math.min(remaining, 2147483647));
+}
+checkLaunchExpiry();
+document.addEventListener("visibilitychange", updateLaunchBanner);

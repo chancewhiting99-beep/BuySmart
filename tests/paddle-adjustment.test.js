@@ -132,7 +132,12 @@ test("checkout refuses to collect payment when account provisioning is suspended
   const source = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
   assert.match(source, /rpc\/get_paddle_access_suspension/);
   assert.match(source, /if \(suspended !== false\) return json/);
-  assert.ok(source.indexOf("get_paddle_access_suspension") < source.indexOf("api.paddle.com/transactions"));
+  const checkoutCall = source.indexOf("await createCheckoutTransaction(");
+  assert.ok(checkoutCall > 0);
+  assert.ok(source.indexOf("get_paddle_access_suspension") < checkoutCall);
+  assert.ok(source.indexOf("if (suspended !== false) return json") < checkoutCall);
+  const helper = readFileSync(new URL("../supabase/functions/_shared/launch-discount.js", import.meta.url), "utf8");
+  assert.ok(helper.includes("api.paddle.com/transactions"));
 });
 
 
