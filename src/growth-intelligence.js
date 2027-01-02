@@ -83,7 +83,7 @@ export function inspectCampaignMetrics(metrics = {}) {
   for (const key of ["gross_revenue","refunds","discounts","fulfillment_cost","platform_fees","marketing_spend"]) {
     if (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0) warnings.push(key.replaceAll("_"," ") + " must be a non-negative amount.");
   }
-  for (const key of ["product_cost","other_variable_costs"]) {
+  for (const key of ["product_cost","other_variable_costs","first_time_product_cost","first_time_fulfillment_cost","first_time_platform_fees","first_time_other_variable_costs"]) {
     if (metrics[key] !== undefined && metrics[key] !== null && metrics[key] !== "" &&
         (!Number.isFinite(Number(metrics[key])) || Number(metrics[key]) < 0)) {
       warnings.push(key.replaceAll("_"," ") + " must be blank (unknown) or a non-negative amount.");
