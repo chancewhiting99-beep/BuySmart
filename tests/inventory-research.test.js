@@ -8,22 +8,25 @@ import {
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("workspace navigation restores Inventory and Amazon research but keeps other legacy tabs hidden", async () => {
-  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "marketplace", "billing"]);
-  assert.equal(normalizeTab("inventory"), "inventory");
-  assert.equal(normalizeTab("marketplace"), "marketplace");
-  for (const hidden of ["calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+test("workspace navigation exposes only ecommerce-marketing tabs", async () => {
+  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "billing"]);
+  assert.equal(normalizeTab("growth"), "growth");
+  assert.equal(normalizeTab("crm"), "crm");
+  assert.equal(normalizeTab("billing"), "billing");
+  for (const hidden of ["inventory", "marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
-  assert.match(nav, /\["inventory","Inventory"/);
-  assert.match(nav, /\["marketplace","Amazon research"/);
-  assert.doesNotMatch(nav, /calculator|sourcing|evidence|money|agents/);
+  assert.match(nav, /\["growth","Growth Studio"/);
+  assert.match(nav, /\["crm","CRM & Leads"/);
+  assert.match(nav, /\["billing","Plans & billing"/);
+  assert.doesNotMatch(nav, /inventory|marketplace|calculator|sourcing|evidence|money|agents/);
 });
 
-test("inventory tab can add items and the marketplace tab calls keepa-search", async () => {
+test("legacy inventory and Keepa handlers are retained but not exposed in workspace navigation", async () => {
   const source = await read("src/main.js");
+  const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
+  assert.doesNotMatch(nav, /inventory|marketplace/);
   assert.match(source, /id="inv-add"/);
-  assert.match(source, /from\("inventory_items"\)\.insert\(\{\.\.\.check\.row,user_id:currentUser\.id\}\)/);
   assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
 });
 
