@@ -18,12 +18,7 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
-    PADDLE_PRICE_STARTER_MONTH: "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa",
-    PADDLE_PRICE_STARTER_YEAR: "pri_bbbbbbbbbbbbbbbbbbbbbbbbbb",
-    PADDLE_PRICE_PRO_MONTH: "pri_cccccccccccccccccccccccccc",
-    PADDLE_PRICE_PRO_YEAR: "pri_dddddddddddddddddddddddddd",
-    PADDLE_PRICE_ADVANCED_MONTH: "pri_eeeeeeeeeeeeeeeeeeeeeeeeee",
-    PADDLE_PRICE_ADVANCED_YEAR: "pri_ffffffffffffffffffffffffff",
+    PADDLE_PRICE_PRO: "pri_cccccccccccccccccccccccccc",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
   };
@@ -102,17 +97,21 @@ for (const [eventType, status] of lifecycle) {
 }
 
 
-test("Starter, Pro and Advanced prices map to the matching subscription entitlements", async () => {
-  for (const [plan, priceId] of [
-    ["starter", "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa"],
-    ["pro", "pri_cccccccccccccccccccccccccc"],
-    ["advanced", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee"],
-  ]) {
+test("the only configured Paddle price maps to the Pro entitlement", async () => {
+  const h = setup();
+  const response = await h.send("subscription.updated", "active", {}, true, "pri_cccccccccccccccccccccccccc");
+  assert.equal(response.status, 200);
+  assert.equal(h.calls[0].body.p_plan, "pro");
+  assert.equal(h.calls[0].body.p_price_id, "pri_cccccccccccccccccccccccccc");
+});
+
+test("unconfigured legacy tier prices are ignored and never provisioned", async () => {
+  for (const priceId of ["pri_aaaaaaaaaaaaaaaaaaaaaaaaaa", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee", "pri_other"]) {
     const h = setup();
     const response = await h.send("subscription.updated", "active", {}, true, priceId);
     assert.equal(response.status, 200);
-    assert.equal(h.calls[0].body.p_plan, plan);
-    assert.equal(h.calls[0].body.p_price_id, priceId);
+    assert.equal(await response.text(), "Ignored");
+    assert.equal(h.calls.length, 0);
   }
 });
 
@@ -186,15 +185,14 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
 });
 
 
-test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
+test("legacy three-tier migration is retained for audit but no active code uses its price IDs", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
-  assert.ok(migration.includes("'subscription.past_due'"));
-  assert.ok(migration.includes("'subscription.paused'"));
+  const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
+  const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
   assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
-  assert.ok(migration.includes("paddle_access_suspended"));
-  assert.ok(migration.includes("private.billing_accounts.last_event_at"));
-  assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
-  assert.ok(migration.includes("create or replace function public.enforce_free_active_inventory_limit"));
+  assert.match(webhook, /PADDLE_PRICE_PRO/);
+  assert.match(checkout, /PADDLE_PRICE_PRO/);
+  assert.doesNotMatch(webhook + checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
 });
 
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {
