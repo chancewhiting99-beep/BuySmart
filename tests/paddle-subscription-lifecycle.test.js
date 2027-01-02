@@ -18,6 +18,7 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
+    PADDLE_PRICE_PRO: "pri_gggggggggggggggggggggggggg",
     PADDLE_PRICE_STARTER_MONTH: "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa",
     PADDLE_PRICE_STARTER_YEAR: "pri_bbbbbbbbbbbbbbbbbbbbbbbbbb",
     PADDLE_PRICE_PRO_MONTH: "pri_cccccccccccccccccccccccccc",
@@ -50,6 +51,7 @@ function setup(options = {}) {
       occurred_at: occurredAt,
       data: {
         id: subscription,
+        created_at: "2026-12-15T00:00:00.000Z",
         customer_id: customer,
         custom_data: { user_id: userId },
         status,
@@ -102,7 +104,15 @@ for (const [eventType, status] of lifecycle) {
 }
 
 
-test("Starter, Pro and Advanced prices map to the matching subscription entitlements", async () => {
+test("the new single Pro checkout price maps to the Pro entitlement", async () => {
+  const h = setup();
+  const response = await h.send("subscription.updated", "active", {}, true, "pri_gggggggggggggggggggggggggg");
+  assert.equal(response.status, 200);
+  assert.equal(h.calls[0].body.p_plan, "pro");
+  assert.equal(h.calls[0].body.p_price_id, "pri_gggggggggggggggggggggggggg");
+});
+
+test("existing legacy subscriptions are grandfathered into their stored plans", async () => {
   for (const [plan, priceId] of [
     ["starter", "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa"],
     ["pro", "pri_cccccccccccccccccccccccccc"],
@@ -114,6 +124,10 @@ test("Starter, Pro and Advanced prices map to the matching subscription entitlem
     assert.equal(h.calls[0].body.p_plan, plan);
     assert.equal(h.calls[0].body.p_price_id, priceId);
   }
+  const unknown = setup();
+  const response = await unknown.send("subscription.updated", "active", {}, true, "pri_other");
+  assert.equal(await response.text(), "Ignored");
+  assert.equal(unknown.calls.length, 0);
 });
 
 test("scheduled cancellation is forwarded as the active subscription update", async () => {
@@ -140,11 +154,20 @@ test("new lifecycle events retain signature, product, and payload validation", a
   }
 });
 
-test("a known tier price combined with any second price is not provisioned", async () => {
+test("new subscriptions using retired tier prices after the cutover are ignored", async () => {
+  for (const priceId of ["pri_aaaaaaaaaaaaaaaaaaaaaaaaaa", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee"]) {
+    const h = setup();
+    const response = await h.send("subscription.created", "active", { created_at: "2027-01-02T00:00:00.000Z" }, true, priceId);
+    assert.equal(await response.text(), "Ignored");
+    assert.equal(h.calls.length, 0);
+  }
+});
+
+test("a supported price combined with any second price is not provisioned", async () => {
   const h = setup();
   const mixed = await h.send("subscription.created", "active", {
     items: [
-      { price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 },
+      { price: { id: "pri_gggggggggggggggggggggggggg" }, quantity: 1 },
       { price: { id: "pri_unconfigured_addon" }, quantity: 1 },
     ],
   });
@@ -186,15 +209,15 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
 });
 
 
-test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
+test("legacy three-tier price IDs are accepted only for existing webhooks, never for new checkout", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
-  assert.ok(migration.includes("'subscription.past_due'"));
-  assert.ok(migration.includes("'subscription.paused'"));
+  const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
+  const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
   assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
-  assert.ok(migration.includes("paddle_access_suspended"));
-  assert.ok(migration.includes("private.billing_accounts.last_event_at"));
-  assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
-  assert.ok(migration.includes("create or replace function public.enforce_free_active_inventory_limit"));
+  assert.match(webhook, /PADDLE_PRICE_PRO/);
+  assert.match(checkout, /PADDLE_PRICE_PRO/);
+  assert.match(webhook, /PADDLE_PRICE_STARTER_MONTH|PADDLE_PRICE_ADVANCED_MONTH/);
+  assert.doesNotMatch(checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
 });
 
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {

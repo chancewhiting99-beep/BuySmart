@@ -1,64 +1,26 @@
-import { calculateDeal } from "./calculator.js";
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://buy-smart-s6np.onrender.com",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+const APP_ORIGIN = "https://buy-smart-s6np.onrender.com";
+const cors = {
+  "Access-Control-Allow-Origin": APP_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin"
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store"
 };
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
-  });
-}
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "POST required" }, 405);
   const origin = req.headers.get("origin");
-  if (origin && origin !== "https://buy-smart-s6np.onrender.com") {
-    return json({ error: "Origin not allowed" }, 403);
-  }
-
-  const auth = req.headers.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  const apiKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-  if (!token || !apiKey || !supabaseUrl) return json({ error: "Authentication required" }, 401);
-
-  const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { apikey: apiKey, Authorization: `Bearer ${token}` }
-  });
-  if (!authResponse.ok) return json({ error: "Invalid or expired session" }, 401);
-
-  const declaredLength = Number(req.headers.get("content-length") || "0");
-  if (declaredLength > 4096) return json({ error: "Request too large" }, 413);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).length > 4096) return json({ error: "Request too large" }, 413);
-
-  let body: Record<string, unknown>;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return json({ error: "Invalid JSON" }, 400);
-  }
-
-  const fields = ["purchaseCost", "salePrice", "feeRate", "shippingCost", "packagingCost", "promotionCost", "returnAllowance", "targetProfit", "targetRoi"];
-  const values: Record<string, number> = {};
-  for (const field of fields) {
-    const value = body[field] === undefined ? 0 : Number(body[field]);
-    if (!Number.isFinite(value) || value < 0) return json({ error: `Invalid ${field}` }, 400);
-    values[field] = value;
-  }
-  if (values.salePrice <= 0) return json({ error: "salePrice must be greater than zero" }, 400);
-  if (values.feeRate >= 1) return json({ error: "feeRate must be less than 1" }, 400);
-
-  const result = calculateDeal(values);
-  return json({
-    ...result,
-    disclaimer: "Estimate only. Actual marketplace fees, taxes, shipping, returns, demand and sale prices may differ."
-  });
+  if (origin && origin !== APP_ORIGIN) return reply({ error: "Origin not allowed" }, 403);
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!url || !anon || !authorization.startsWith("Bearer ")) return reply({ error: "Sign-in required" }, 401);
+  const authCheck = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, authorization } });
+  if (!authCheck.ok) return reply({ error: "Invalid or expired session" }, 401);
+  return reply({ error: "The reseller deal calculator has been retired. Use the Growth Studio Margin-Safe Promotion Planner for campaign promotion economics." }, 410);
 });

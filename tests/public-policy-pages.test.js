@@ -8,9 +8,8 @@ const pages = {
   privacy: "public/privacy/index.html",
   refunds: "public/refunds/index.html",
 };
-const read = (p) => readFile(new URL("../" + p, import.meta.url), "utf8");
+const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 const ADDRESS = "1901 US Hwy 150 N, Apt 2, Galesburg, IL 61401";
-const MOR = "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.";
 
 test("public policy pages are static files with full text and no scripts", async () => {
   for (const [slug, path] of Object.entries(pages)) {
@@ -37,21 +36,19 @@ test("legal pages carry the effective date and seller details", async () => {
   assert.match(terms, /state and federal courts located in Illinois/);
 });
 
-test("terms, refund and pricing policy include the Paddle Merchant of Record disclosure", async () => {
-  for (const slug of ["terms", "refunds", "pricing"]) assert.ok((await read(pages[slug])).includes(MOR), slug);
-});
-
-test("static pricing fallback lists all three plans and six base price points", async () => {
-  const html = await read(pages.pricing);
-  assert.match(html, /Starter/);
-  assert.match(html, /Pro/);
-  assert.match(html, /Advanced/);
-  for (const price of ["$9", "$90", "$19", "$190", "$39", "$390"]) assert.ok(html.includes(price), price);
-  assert.match(html, /5 complete campaign kits/);
-  assert.match(html, /25 complete campaign kits/);
-  assert.match(html, /100 complete campaign kits/);
-  assert.match(html, /href="\/terms\.html"/);
-  assert.match(html, /href="\/refunds\.html"/);
+test("legal pages describe one Pro plan and do not claim checkout or Paddle is already live", async () => {
+  const [pricing, terms, refunds, privacy] = await Promise.all([
+    read(pages.pricing), read(pages.terms), read(pages.refunds), read(pages.privacy)
+  ]);
+  assert.match(pricing, /Pro/);
+  assert.match(pricing, /\$19/);
+  assert.doesNotMatch(pricing, /Starter|Advanced|Keepa|Amazon research|\$9|\$39|\$90|\$190|\$390/);
+  for (const [slug, html] of [["terms", terms], ["refunds", refunds], ["pricing", pricing]]) {
+    assert.match(html, /checkout is not currently available|checkout is not open/i, slug);
+    assert.doesNotMatch(html, /Starter \(USD \$9|Advanced \(USD \$39|Paddle\.com is the Merchant of Record for all our orders/i, slug);
+  }
+  assert.match(privacy, /does not currently provide Amazon\/Keepa research/);
+  assert.doesNotMatch(privacy, /If you use Amazon marketplace research, your search term is sent to Keepa/);
 });
 
 test("refund policy states the 14-day first-payment refund and cancellation terms across static pages", async () => {
@@ -65,10 +62,10 @@ test("refund policy states the 14-day first-payment refund and cancellation term
     assert.match(html, /paid-plan access is revoked/, path);
     assert.match(html, /does not limit any rights you have under applicable law|limits any rights you have under applicable law/, path);
     assert.match(html, /To request a refund, email/, path);
-    assert.match(html, /Paddle is the Merchant of Record and issues refunds to the original payment method\./, path);
+    assert.match(html, /Approved refunds for payments processed by a third-party provider are returned through that provider to the original payment method\./, path);
   }
   const refund = await read("public/refunds.html");
-  assert.match(refund, /Paddle may also handle refund requests under its/);
+  assert.match(refund, /If a third-party provider processes your payment, its buyer terms may also apply/);
   const pricing = await read(pages.pricing);
   assert.ok(pricing.includes(statement));
   assert.match(pricing, /Renewal payments are non-refundable/);

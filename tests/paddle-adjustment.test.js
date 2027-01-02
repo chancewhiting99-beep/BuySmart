@@ -111,10 +111,11 @@ test("staged adjustment migration keeps the revocation rule and service-role-onl
   assert.match(sql, /current_period_end = null/);
 });
 
-test("Keepa research uses the shared Pro entitlement rule, including period expiry", () => {
+test("Keepa research endpoint is retired and cannot make provider calls", () => {
   const source = readFileSync(new URL("../supabase/functions/keepa-search/index.ts", import.meta.url), "utf8");
-  assert.match(source, /hasActiveProEntitlement/);
-  assert.match(source, /current_period_end,updated_at/);
+  assert.match(source, /}, 410\)/);
+  assert.match(source, /Amazon and Keepa research are not part of the BUY SMART marketing product/);
+  assert.doesNotMatch(source, /hasActiveProEntitlement|KEEPA_API_KEY|api\.keepa\.com/);
 });
 
 
