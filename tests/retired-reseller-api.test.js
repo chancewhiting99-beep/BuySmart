@@ -4,14 +4,23 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("retirement migration revokes client access but preserves all legacy data", async () => {
+test("final inventory retirement migration re-revokes the temporary client grant", async () => {
+  const original = await read("supabase/migrations/20270102015729_retire_reseller_api_access.sql");
+  const temporaryRestore = await read("supabase/migrations/20270102050000_restore_inventory_api_access.sql");
+  const finalRetirement = await read("supabase/migrations/20270102060000_retire_inventory_api_access.sql");
+  assert.match(original, /revoke all privileges on table[\s\S]*inventory_items[\s\S]*from public, anon, authenticated/);
+  assert.match(temporaryRestore, /grant select, insert, update, delete[\s\S]*inventory_items to authenticated/);
+  assert.match(finalRetirement, /revoke all privileges on table public\.inventory_items from public, anon, authenticated/);
+  assert.match(finalRetirement, /retained for audit/i);
+  assert.doesNotMatch(finalRetirement, /^\s*(drop|delete|truncate)\b/im);
+});
+
+test("all reseller tables remain preserved and inaccessible to client roles", async () => {
   const sql = await read("supabase/migrations/20270102015729_retire_reseller_api_access.sql");
   for (const table of ["inventory_items", "marketplace_listings", "marketplace_search_audit", "sourcing_opportunities", "comparable_sales", "evidence_verification_events"]) {
     assert.match(sql, new RegExp("public\\." + table));
   }
   assert.match(sql, /revoke all privileges on table[\s\S]*from public, anon, authenticated/);
-  assert.match(sql, /retained for audit/i);
-  assert.doesNotMatch(sql, /^\s*(drop|delete|truncate)\b/im);
 });
 
 test("public legacy reseller app endpoint returns Gone instead of serving embedded HTML", async () => {
