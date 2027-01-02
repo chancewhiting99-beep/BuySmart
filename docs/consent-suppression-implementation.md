@@ -23,7 +23,16 @@
 - A manually entered event is owner-recorded evidence, not independently verified recipient action. The source field is provenance metadata, not cryptographic proof.
 - There is no provider webhook adapter, unsubscribe endpoint, email/SMS provider connection, segmentation engine, journey scheduler or send capability in this change.
 - A suppression release does not by itself restore eligibility: the evaluator requires a fresh, evidenced consent grant after the release. The eligibility evaluator is not yet wired to a dispatch endpoint because no dispatch endpoint exists. No marketing message can be sent by this feature.
-- CRM UI capture and customer-facing consent forms remain a follow-on step. Until that UI exists and the schema is safely deployed, this is not a complete customer workflow.
+- The signed-in CRM now has owner-operated controls to append consent grants/withdrawals and suppression/release events, plus a read-only recent-history view. A grant requires the exact disclosure text and policy version; a release requires owner-recorded evidence. These entries are explicitly marked manual/owner-recorded, not independently verified recipient actions.
+- The UI remains unavailable until the staged migration is safely deployed. The UI does not create customer-facing consent forms, provider-signed events, automatic eligibility decisions, or message dispatch.
+
+## CRM capture controls
+
+- `src/consent-ledger.js` validates browser payloads before inserts. Consent grants require exact disclosure text and a policy version; withdrawals append a separate event without changing prior evidence.
+- `src/crm.js` provides separate consent and suppression forms for each selected CRM contact and a read-only merged history table. Forms never update or delete ledger records.
+- Suppression releases require a documented evidence note and are marked as manual. The evaluator still requires a fresh consent grant after release.
+- The CRM history queries are tenant-filtered by the signed-in user; RLS remains the authoritative isolation boundary. If the migration is absent, the UI displays a clear unavailable message rather than pretending the feature is active.
+- The CRM records are manual owner assertions. Do not represent them as proof of an independently captured checkbox, verified sender identity, or provider webhook.
 
 ## Database rollout gate
 
@@ -34,7 +43,7 @@ The migration is additive and does not modify existing contact records. It expli
 ## Next acceptance gates
 
 1. Reconcile or formally baseline production migration history.
-2. Add tested CRM controls for recording grants, withdrawals, suppressions and documented releases.
+2. Complete authenticated owner and cross-tenant RLS tests for the CRM controls before enabling them in production.
 3. Add a server-only eligibility operation that reads both ledgers atomically immediately before any future dispatch.
 4. Test RLS with two distinct authenticated tenants against the live schema in a controlled environment.
 5. Add provider-signed unsubscribe/complaint/bounce ingestion with signature verification and idempotency.
