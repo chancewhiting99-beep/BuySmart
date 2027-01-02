@@ -42,7 +42,7 @@ export function inventoryAllowance(items, entitlement) {
 export function inventoryErrorMessage(message) {
   const text = String(message || "");
   if (text.includes("FREE_ACTIVE_INVENTORY_LIMIT")) {
-    return "Free accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro and Advanced remove this limit.";
+    return "Free and Starter accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro and Advanced remove this limit.";
   }
   if (text.includes("SALE_RECORD_INCOMPLETE")) {
     return "Record the actual sale price, fees, other costs and sold date before closing an item.";
