@@ -38,17 +38,18 @@ test("legal pages carry the effective date and seller details", async () => {
 });
 
 test("terms and refund policy include the Paddle Merchant of Record disclosure", async () => {
-  for (const slug of ["terms", "refunds", "pricing"]) {
+  for (const slug of ["terms", "refunds"]) {
     assert.ok((await read(pages[slug])).includes(MOR), slug);
   }
 });
 
-test("pricing shows Free and Pro at $19 per month and links policies", async () => {
+test("pricing shows Free and proposed Pro at $19 per month with checkout closed and links policies", async () => {
   const html = await read(pages.pricing);
   assert.match(html, /Free workspace/);
   assert.match(html, /BUY SMART Pro/);
   assert.match(html, /\$19\.00/);
-  assert.match(html, /per month/);
+  assert.match(html, /proposed USD per month/);
+  assert.match(html, /Paid checkout is not currently open/);
   assert.match(html, /href="\/terms\.html"/);
   assert.match(html, /href="\/refunds\.html"/);
 });
@@ -59,7 +60,7 @@ test("refund policy states 14-day first-payment refund, cancel anytime, access u
   assert.match(html, /until the end of the billing period you have already paid for/);
   assert.match(html, /does not limit any rights you have under applicable law/);
   assert.match(html, /Paddle may also handle refund requests under its/);
-  for (const slug of ["refunds", "terms", "pricing"]) {
+  for (const slug of ["refunds", "terms"]) {
     for (const path of ["public/" + slug + ".html", pages[slug]]) {
       const page = await read(path);
       assert.ok(page.includes("You can receive a full refund on the first payment of a new BUY SMART Pro subscription (USD $19.00 per month) if you request it within 14 days of that payment."), path);
