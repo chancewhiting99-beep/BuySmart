@@ -6,7 +6,7 @@ import { classifyHash } from "./app-routes.js";
 import { createClient } from "@supabase/supabase-js";
 import { mountGrowthStudio } from "./growth-studio-ui.js";
 import { mountCrm } from "./crm.js";
-import { normalizeTab } from "./inventory-research.js";
+import { normalizeTab } from "./workspace-tabs.js";
 // Owner must set these before enabling direct contact routes.
 const PUBLIC_CONTACT_EMAIL = "";
 const PUBLIC_CONTACT_PHONE = "";
