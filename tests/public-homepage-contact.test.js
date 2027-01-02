@@ -12,17 +12,17 @@ test("static homepage fallback has no owner placeholders and shows the published
   assert.match(html, /mailto:chancewhiting99@gmail\.com/);
 });
 
-test("homepage FAQ has no stale pricing answer and no heading typo, before and after JavaScript renders", async () => {
-  for (const path of ["index.html", "src/main.js"]) {
-    const source = await read(path);
+test("homepage copy presents one Pro plan and no reseller research", async () => {
+  const html = await read("index.html");
+  const main = await read("src/main.js");
+  const publicMain = main.slice(main.indexOf("function publicView"), main.indexOf("function authView"));
+  for (const [path, source] of [["index.html", html], ["src/main.js", publicMain]]) {
+    assert.match(source, /Pro is \$19\/month|Pro \(\$19\/month\)/, path);
+    assert.doesNotMatch(source, /Starter includes|Advanced includes|Keepa|Amazon US research|5, 25 or 100/, path);
     assert.doesNotMatch(source, /Paid plans will be considered only after/, path);
-    assert.match(source, /Starter includes 5|5 on Starter/ , path);
-    assert.match(source, /Pro includes 25|25 on Pro/, path);
-    assert.match(source, /Advanced includes 100|100 on Advanced/, path);
-    assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19\/month, billed through Paddle/, path);
     assert.doesNotMatch(source, /Paid checkout is not open yet/, path);
   }
-  assert.doesNotMatch(await read("index.html"), /How doesBUY SMART/);
+  assert.doesNotMatch(html, /How doesBUY SMART/);
 });
 
 test("public navigation links to the pricing page before and after JavaScript renders", async () => {
