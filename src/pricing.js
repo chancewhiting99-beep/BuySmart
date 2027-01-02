@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createSupabaseFetch } from "./supabase-fetch.js";
 import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
 import { trackFunnelEvent, pageViewEventFor, currentFirstTouch, checkoutAttribution } from "./analytics.js";
+import { clearCheckoutIntent, intentFromSearch, loginPath, planLabel, planName, saveCheckoutIntent } from "./checkout-return.js";
 
 const APP_URL = window.location.origin;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -20,7 +21,8 @@ const priceIds = {};
 let countryCode = null;
 let paddleInitialized = false;
 let signedInUser = null;
-let interval = "month";
+const returnedIntent = intentFromSearch(window.location.search, true);
+let interval = returnedIntent?.interval || "month";
 let previews = new Map();
 
 const app = document.querySelector("#pricing-app");
@@ -96,7 +98,12 @@ async function loadPreviews() {
 }
 
 async function subscribe(button) {
-  if (!signedInUser) { window.location.assign("/#/login"); return; }
+  if (!signedInUser) {
+    const intent = { plan: button.dataset.plan, interval };
+    saveCheckoutIntent(intent);
+    window.location.assign(loginPath(intent));
+    return;
+  }
   const plan = button.dataset.plan;
   const selectedPriceId = priceIds[plan + "_" + interval];
   if (!selectedPriceId || !previews.has(selectedPriceId)) { status("This plan’s localized Paddle price is unavailable. Refresh and try again."); return; }
@@ -137,7 +144,12 @@ async function start() {
     await loadConfiguration();
     await loadPreviews();
     render();
-    status(countryCode ? "Localized pricing for " + countryCode + "." : "Paddle is automatically detecting your location for localized pricing.");
+    if (signedInUser && returnedIntent) {
+      clearCheckoutIntent();
+      status("You are signed in. Select Subscribe to " + planName(returnedIntent) + " to continue with " + planLabel(returnedIntent) + ".");
+    } else {
+      status(countryCode ? "Localized pricing for " + countryCode + "." : "Paddle is automatically detecting your location for localized pricing.");
+    }
   } catch (error) {
     render();
     status(error.message || "Pricing is temporarily unavailable.");
