@@ -92,13 +92,13 @@ A fourth staged, unapplied migration, `20270101190000_paddle_refund_cancellation
 
 ## Live follow-up verification — 2027-01-01 (after the original inventory)
 
-A fresh Supabase migration-ledger read reports **34 applied migrations**. The four Paddle foundation migrations are now applied in production:
+A fresh Supabase migration-ledger read reports **35 applied migrations**. The four Paddle foundation migrations and the subscription-lifecycle migration `20270102000000_paddle_subscription_lifecycle_events.sql` are applied in production:
 
 - `20270101160000_paddle_live_billing`
 - `20270101170000_paddle_adjustment_events`
 - `20270101180000_private_billing_rls_hardening`
 - `20270101190000_paddle_refund_cancellations`
 
-The next migration, `20270101200000_paddle_three_tier_plans.sql`, is staged on the three-tier feature branch and is not applied. It adds Starter/Advanced entitlement values and the server-side campaign-kit quota ledger. Apply it only after explicit release approval and review of the exact migration file.
+The next migration, `20270102010000_paddle_three_tier_plans.sql`, is staged on `integration/paddle-three-tier-pricing-v2` and is not applied. It adds Starter/Advanced entitlement values and the server-side campaign-kit quota ledger while preserving the lifecycle and refund-suspension rules already applied in production. Apply it only after explicit release approval and review of the exact migration file.
 
 A fresh Edge Function inventory shows 13 active functions. The deployed Paddle checkout, webhook, portal-session and campaign-generation functions are the original single-Pro foundation versions. They are not the new six-price Starter/Pro/Advanced implementation. The new public `paddle-pricing-config` function is not deployed. The legacy Stripe checkout and webhook functions also remain active; do not remove them without a separate migration/cutover plan.
