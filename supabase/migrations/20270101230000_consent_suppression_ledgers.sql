@@ -65,8 +65,8 @@ create unique index if not exists crm_suppression_provider_event_uidx
 alter table public.crm_contact_consent_events enable row level security;
 alter table public.crm_contact_suppression_events enable row level security;
 
-revoke all on table public.crm_contact_consent_events from anon, authenticated;
-revoke all on table public.crm_contact_suppression_events from anon, authenticated;
+revoke all on table public.crm_contact_consent_events from public, anon, authenticated;
+revoke all on table public.crm_contact_suppression_events from public, anon, authenticated;
 grant select, insert on table public.crm_contact_consent_events to authenticated;
 grant select, insert on table public.crm_contact_suppression_events to authenticated;
 grant select, insert on table public.crm_contact_consent_events to service_role;
