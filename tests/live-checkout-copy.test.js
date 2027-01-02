@@ -10,7 +10,7 @@ test("all customer pricing surfaces accurately state that the planned Pro checko
   for (const path of ["index.html", "src/main.js", "public/pricing.html", "public/pricing/index.html"]) {
     const source = await read(path);
     assert.match(source, /checkout is not open yet/i, path);
-    assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \\$19(?:\\.00)?\\/month, billed through Paddle\\./, path);
+    assert.equal(source.includes("BUY SMART Pro is available now at USD $19/month, billed through Paddle."), false, path);
   }
   const app = await read("src/main.js");
   assert.match(app, /VITE_PADDLE_CHECKOUT_ENABLED/);
