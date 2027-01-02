@@ -72,7 +72,7 @@ Provider-specific integration status, scopes and rollout gates are tracked in [p
 ### Stage 1 — source-of-truth and product shell
 - Make Growth Studio the primary signed-in experience.
 - Remove reseller positioning from all public, sign-in, navigation and documentation surfaces.
-- Remove reseller-only UI, agent actions and provider endpoints from the customer product. Retain historical tables without deleting rows; revoke client Data API privileges through a reviewed migration.
+- Remove reseller-only UI, agent actions and provider endpoints from the customer product, including the public embedded buy-smart-app endpoint and legacy Stripe checkout. Retain historical tables without deleting rows; revoke client Data API privileges through a reviewed migration.
 - Require green tests and production build before merging.
 
 ### Stage 2 — campaign and customer foundations
