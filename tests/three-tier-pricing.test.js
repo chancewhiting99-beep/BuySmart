@@ -2,44 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const pricing = readFileSync(new URL("../src/pricing.js", import.meta.url), "utf8");
-const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
-const config = readFileSync(new URL("../supabase/functions/paddle-pricing-config/index.ts", import.meta.url), "utf8");
-const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const pricing = read("src/pricing.js");
+const checkout = read("supabase/functions/paddle-checkout/index.ts");
+const config = read("supabase/functions/paddle-pricing-config/index.ts");
+const webhook = read("supabase/functions/paddle-webhook/index.ts");
+const migration = read("supabase/migrations/20270102070000_single_pro_offer.sql");
 
-test("pricing page previews all six monthly and annual Paddle price IDs", () => {
-  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
-    assert.ok(config.includes(name), name);
-  }
-  assert.match(pricing, /PricePreview/);
-  assert.match(pricing, /\.map\(priceId => \(\{ priceId, quantity: 1 \}\)\)/);
-  assert.match(pricing, /const request = \{ items \}/);
-  assert.match(pricing, /formattedTotals\?\.subtotal/);
-  assert.match(pricing, /if \(countryCode\) request\.address/);
+test("the public offer is one Pro plan at USD $19 per month", () => {
+  assert.match(pricing, /Pro/);
+  assert.match(pricing, /\$19/);
+  assert.match(pricing, /25 complete campaign kits each calendar month/);
+  assert.doesNotMatch(pricing, /Starter|Advanced|Yearly|annual/);
+  assert.match(config, /PADDLE_PRICE_PRO_MONTH/);
+  assert.doesNotMatch(config, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
+  assert.match(config, /checkout_available: false/);
 });
 
-test("server checkout verifies plan, interval, recurring amount and currency before creating a transaction", () => {
-  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
-    assert.ok(checkout.includes(name), name);
-  }
-  assert.match(checkout, /api\.paddle\.com\/prices/);
-  assert.match(checkout, /price\.status !== "active"/);
-  assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
-  assert.match(checkout, /custom_data: \{ user_id: user\.id, plan, interval/);
+test("server checkout accepts only Pro monthly and remains source-locked", () => {
+  assert.match(checkout, /CHECKOUT_RELEASE_LOCKED = true/);
+  assert.match(checkout, /PADDLE_PRO_LIVE_CHECKOUT_APPROVED/);
+  assert.match(checkout, /body\.plan !== "pro" \|\| body\.interval !== "month"/);
+  assert.match(checkout, /EXPECTED_AMOUNT = "1900"/);
+  assert.match(checkout, /billing_cycle\?\.interval !== "month"/);
+  assert.match(checkout, /No payment was created/);
 });
 
-test("signed webhook maps all tier price IDs and handles subscription cancellation", () => {
-  assert.match(webhook, /priceToPlan\.get\(eventPriceId\)/);
+test("webhook retains old price aliases but normalizes every paid subscription to Pro", () => {
+  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
+    assert.ok(webhook.includes(name), name);
+  }
+  assert.match(webhook, /priceToPlan\.set\(id, "pro"\)/);
   assert.match(webhook, /p_plan: plan/);
-  assert.match(webhook, /subscription\.canceled/);
-  assert.match(webhook, /subscription\.past_due/);
-  assert.match(webhook, /subscription\.paused/);
-  assert.match(webhook, /customer\.created/);
-  assert.match(webhook, /customer\.updated/);
-  assert.match(webhook, /transaction\.completed/);
-  assert.match(migration, /p_plan not in \('starter', 'pro', 'advanced'\)/);
-  assert.match(migration, /when 'starter' then 5/);
-  assert.match(migration, /when 'pro' then 25/);
-  assert.match(migration, /else 100/);
+  assert.match(migration, /p_plan is distinct from 'pro'/);
+  assert.match(migration, /v_plan is distinct from 'pro'/);
+  assert.match(migration, /v_limit := 25/);
+  assert.match(migration, /update public\.account_entitlements[\s\S]*set plan = 'pro'/);
+  assert.match(migration, /check \(plan in \('free', 'pro'\)\)/);
 });
