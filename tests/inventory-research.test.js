@@ -9,14 +9,16 @@ import { readFunctionError } from "../src/function-errors.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("workspace navigation restores Inventory but keeps Amazon research and other legacy tabs hidden", async () => {
-  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "billing"]);
+test("workspace navigation restores Inventory and Marketing Agents but keeps Amazon research and other legacy tabs hidden", async () => {
+  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "agents", "billing"]);
   assert.equal(normalizeTab("inventory"), "inventory");
-  for (const hidden of ["marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+  assert.equal(normalizeTab("agents"), "agents");
+  for (const hidden of ["marketplace", "calculator", "sourcing", "evidence", "money", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
   assert.match(nav, /\["inventory","Inventory"/);
-  assert.doesNotMatch(nav, /marketplace|calculator|sourcing|evidence|money|agents/);
+  assert.match(nav, /\["agents","Marketing Agents"/);
+  assert.doesNotMatch(nav, /marketplace|calculator|sourcing|evidence|money/);
   assert.match(source, /inventory_items"\)\.select\("\*"\)/);
 });
 
