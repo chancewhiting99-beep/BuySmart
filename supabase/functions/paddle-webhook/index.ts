@@ -49,7 +49,10 @@ Deno.serve(async (req: Request) => {
   const items = Array.isArray(subscription.items) ? subscription.items : [];
   const paidItems = items.filter((item: any) => priceToPlan.has(item?.price?.id ?? item?.price_id));
   if (paidItems.length === 0) return new Response("Ignored", { status: 200 });
-  if (paidItems.length !== 1 || Number(paidItems[0]?.quantity) !== 1) {
+  // BUY SMART only provisions a single recurring tier price. Do not grant a
+  // tier when an otherwise valid subscription also contains an unknown add-on
+  // or a second price; that composition needs explicit product support first.
+  if (items.length !== 1 || paidItems.length !== 1 || Number(paidItems[0]?.quantity) !== 1) {
     return new Response("Unsupported BUY SMART subscription item composition", { status: 200 });
   }
   const eventPriceId = paidItems[0]?.price?.id ?? paidItems[0]?.price_id;
