@@ -51,6 +51,7 @@ test("inventory allowance shows the five-item free limit and no limit for Pro an
   const migration = await read("supabase/migrations/20270102010000_paddle_three_tier_plans.sql");
   assert.ok(migration.includes("e.plan in ('pro', 'advanced', 'power')"));
   assert.ok(migration.includes("e.status = 'past_due' and e.updated_at > now() - interval '30 days'"));
+  assert.ok(migration.includes("pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0))"));
   assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active", current_period_end: "2027-02-01T00:00:00Z" }), { paid: true, active: 2, limit: null, remaining: null });
 });
 
