@@ -6,7 +6,7 @@ import { createSupabaseFetch } from "../src/supabase-fetch.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("three-tier pricing is linked from the preserved workspace and public site", async () => {
+test("ecommerce marketing pricing is linked from the customer workspace and public site", async () => {
   const [main, page, pricing, fallback] = await Promise.all([
     read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html")
   ]);
