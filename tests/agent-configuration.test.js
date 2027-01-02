@@ -8,9 +8,9 @@ const expected = ["marketing-strategist", "content-creator", "growth-analyst", "
 
 test("only marketing, billing and account-monitor profiles are registered", () => {
   assert.doesNotMatch(runtime, /};\s*};\s*async function fingerprint/);
-  for (const id of expected) assert.match(runtime, new RegExp('"' + id + '"\s*:\s*\\{\s*name\s*:'));
+  for (const id of expected) assert.ok(runtime.includes('"' + id + '": { name:'), id);
   for (const id of ["deal-analyst", "inventory-manager", "sourcing-scout", "pricing-analyst", "market-researcher"]) {
-    assert.doesNotMatch(runtime, new RegExp('"' + id + '"\s*:'));
+    assert.ok(!runtime.includes('"' + id + '":'), id);
   }
   assert.match(hub, /BUY SMART Marketing Agent Hub/);
   assert.doesNotMatch(hub, /inventory_items|sourcing_opportunities|marketplace_search|analyze_deal|Keepa|Amazon/);
