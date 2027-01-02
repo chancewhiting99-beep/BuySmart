@@ -2,12 +2,15 @@ import { formatGrowthPack, calculatePromoGuardrail } from "./growth-studio-clien
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
 import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
+import { calculateAcquisitionGuardrail, formatAcquisitionGuardrail } from "./acquisition-economics.js";
+import { calculateCampaignEconomics } from "./campaign-economics.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
   panel.innerHTML = '<div class="grid">' +
     '<div class="card span-12"><div class="eyebrow">PROACTIVE GROWTH INTELLIGENCE</div><h3>Find the gaps before you launch</h3><p class="small muted">These checks use the information you enter. They do not access live store, ad or customer data, and they never publish, send or spend.</p><div class="fields"><div class="field"><label>Campaign destination URL</label><input id="preflight-destination" type="url" placeholder="https://yourstore.com/product"></div><div class="field"><label>Tracking readiness</label><select id="preflight-tracking"><option value="unknown">Not checked</option><option value="planned">Tracking plan documented</option><option value="verified">Events tested and verified</option></select></div><div class="field"><label>Primary customer channel</label><select id="preflight-channel"><option value="onsite">On-site / landing page</option><option value="social">Organic social</option><option value="paid">Paid advertising</option><option value="email">Email</option><option value="sms">SMS</option></select></div><div class="field"><label>Marketing consent status (email/SMS)</label><select id="preflight-consent"><option value="unknown">Not verified</option><option value="verified">Purpose- and channel-specific consent verified</option><option value="not_applicable">Not applicable to this campaign</option></select></div></div><div class="actions"><button id="growth-readiness">Check growth readiness</button><button class="primary" id="campaign-preflight">Run campaign preflight</button></div><div id="intelligence-result" aria-live="polite"></div></div>' +
     '<div class="card span-12"><h3>Margin-safe promotion planner</h3><p class="small muted">Calculate the maximum discount your product can support after product cost, channel fees, shipping and other variable costs—while protecting your target contribution.</p><div class="fields"><div class="field"><label>Selling price ($)</label><input id="margin-price" type="number" min="0.01" step=".01" value="100"></div><div class="field"><label>Product cost ($)</label><input id="margin-cogs" type="number" min="0" step=".01" value="35"></div><div class="field"><label>Marketplace / payment fee (%)</label><input id="margin-fee" type="number" min="0" max="99.9" step=".1" value="13"></div><div class="field"><label>Shipping and fulfillment ($)</label><input id="margin-shipping" type="number" min="0" step=".01" value="8"></div><div class="field"><label>Other variable costs / returns allowance ($)</label><input id="margin-other" type="number" min="0" step=".01" value="2"></div><div class="field"><label>Minimum contribution wanted ($)</label><input id="margin-target" type="number" min="0" step=".01" value="20"></div><div class="field"><label>Planned discount (%)</label><input id="margin-planned" type="number" min="0" max="100" step=".5" value="10"></div></div><div class="actions"><button class="primary" id="margin-calc">Check my promotion</button></div><div id="margin-result" class="notice">Enter your costs and check whether the planned promotion protects your target.</div></div>' +
+    '<div class="card span-12" id="acquisition-guardrail"><div class="eyebrow">CUSTOMER ACQUISITION ECONOMICS</div><h3>How much can you afford to pay for a customer?</h3><p class="small muted">Calculate your break-even acquisition cost, your maximum customer-acquisition cost at the contribution you want to keep, and a campaign budget ceiling. Use your average order value after discounts and before sales tax. Every figure is an owner-entered assumption, not verified store data.</p><div class="fields"><div class="field"><label>Average order value after discounts ($)</label><input id="acq-aov" type="number" min="0.01" step=".01" placeholder="Required"></div><div class="field"><label>Product cost per order ($)</label><input id="acq-cogs" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Shipping and fulfillment per order ($)</label><input id="acq-fulfillment" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Payment / marketplace fee (%)</label><input id="acq-fee" type="number" min="0" max="99.9" step=".1" placeholder="Required"></div><div class="field"><label>Returns / refund allowance per order ($)</label><input id="acq-returns" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Other variable costs per order ($)</label><input id="acq-other" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Contribution you want to keep per order ($)</label><input id="acq-target" type="number" min="0" step=".01" placeholder="Required"></div><div class="field"><label>Planned customer acquisition cost ($, optional)</label><input id="acq-planned-cac" type="number" min="0" step=".01" placeholder="If known"></div><div class="field"><label>Expected new customers (optional)</label><input id="acq-customers" type="number" min="1" step="1" placeholder="To estimate campaign budget"></div></div><div class="actions"><button class="primary" id="acq-calculate">Calculate my acquisition ceiling</button></div><div id="acq-result" aria-live="polite" class="notice">Complete the required costs to see your customer-acquisition ceiling.</div><p class="small muted">This is contribution before fixed overhead and income taxes, not net profit. It assumes the fee rate applies to average order value and one initial order per newly acquired customer. Repeat-purchase value is excluded. Include expected return/refund cost as a per-order allowance. Do not count tax collected as revenue. If you do not know a cost, research it rather than entering zero.</p></div>' +
     '<div class="card span-8" id="first-campaign-builder"><div class="eyebrow">YOUR FIRST CAMPAIGN · GUIDED START</div><h3>Build a complete growth campaign kit</h3>' +
     '<p class="small muted">Start with one product and one buyer. Follow the three steps below; the checklist updates as you fill in the essentials.</p><div class="notice"><b>Step 1 — Define the buyer:</b> name the business, product, ideal customer and the costly problem they want solved.<br><b>Step 2 — Make the offer clear:</b> describe the outcome and add only proof you can genuinely support.<br><b>Step 3 — Build and review:</b> generate the kit, check every claim and save a private draft when it is ready.</div><div id="first-campaign-progress" class="small muted" aria-live="polite">Campaign setup: 0 of 5 essentials complete.</div><p class="small muted">Check your maximum safe discount, then turn one offer into landing-page copy, social posts, emails, a seven-day campaign plan, a follow-up blueprint and a measurement checklist. Your Pro campaign kit is generated securely on the server after your membership is verified; BUY SMART does not send campaigns or spend ad budget.</p>' +
     '<div class="fields">' +
@@ -43,9 +46,20 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     '<div class="field"><label>Period start</label><input id="scorecard-start" type="date"></div><div class="field"><label>Period end</label><input id="scorecard-end" type="date"></div>' +
     '<div class="field"><label>Landing page visits</label><input id="scorecard-visits" type="number" min="0" step="1" placeholder="Enter measured value"></div><div class="field"><label>Leads / opt-ins</label><input id="scorecard-leads" type="number" min="0" step="1" placeholder="Enter measured value"></div>' +
     '<div class="field"><label>Product clicks</label><input id="scorecard-clicks" type="number" min="0" step="1" placeholder="Enter measured value"></div><div class="field"><label>Orders</label><input id="scorecard-orders" type="number" min="0" step="1" placeholder="Enter measured value"></div>' +
-    '<div class="field"><label>Gross revenue ($)</label><input id="scorecard-revenue" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Refunds ($)</label><input id="scorecard-refunds" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Gross sales before discounts and refunds ($, exclude tax)</label><input id="scorecard-revenue" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Refunds ($)</label><input id="scorecard-refunds" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
     '<div class="field"><label>Discounts ($)</label><input id="scorecard-discounts" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Fulfillment cost ($)</label><input id="scorecard-fulfillment" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
-    '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" placeholder="Enter measured value"></div></div>' +
+    '<div class="field"><label>Platform / payment fees ($)</label><input id="scorecard-fees" type="number" min="0" step=".01" placeholder="Enter measured value"></div><div class="field"><label>Campaign spend ($)</label><input id="scorecard-spend" type="number" min="0" step=".01" placeholder="Enter measured value"></div>' +
+    '<div class="field"><label>Total product cost / COGS for this period ($, optional)</label><input id="scorecard-product-cost" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div><div class="field"><label>Other variable costs not already listed ($, optional)</label><input id="scorecard-other-costs" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div>' +
+    '<div class="field"><label>New customers attributed to this campaign (optional)</label><input id="scorecard-new-customers" type="number" min="0" step="1" placeholder="Distinct first-time buyers"></div>' +
+    '<div class="field"><label>First-purchase orders (optional)</label><input id="scorecard-first-orders" type="number" min="0" step="1" placeholder="First orders only; exclude repeat orders"></div>' +
+    '<div class="field"><label>First-purchase gross sales before discounts / refunds ($, optional)</label><input id="scorecard-first-revenue" type="number" min="0" step=".01" placeholder="Exclude tax; first orders only"></div>' +
+    '<div class="field"><label>Discounts on first-purchase orders ($, optional)</label><input id="scorecard-first-discounts" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div>' +
+    '<div class="field"><label>Refunds on first-purchase orders ($, optional)</label><input id="scorecard-first-refunds" type="number" min="0" step=".01" placeholder="Leave blank if unknown"></div>' +
+    '<div class="field"><label>First-purchase product cost / COGS ($, optional)</label><input id="scorecard-first-product-cost" type="number" min="0" step=".01" placeholder="First-purchase orders only"></div>' +
+    '<div class="field"><label>First-purchase shipping / fulfillment ($, optional)</label><input id="scorecard-first-fulfillment" type="number" min="0" step=".01" placeholder="First-purchase orders only"></div>' +
+    '<div class="field"><label>First-purchase payment / marketplace fees ($, optional)</label><input id="scorecard-first-fees" type="number" min="0" step=".01" placeholder="First-purchase orders only"></div>' +
+    '<div class="field"><label>Other first-purchase variable costs ($, optional)</label><input id="scorecard-first-other-costs" type="number" min="0" step=".01" placeholder="Exclude costs already counted above"></div></div>' +
+    '<p class="small muted">Blank means unknown—not zero. Actual CAC uses distinct new customers, not total orders. First-time order count and revenue are tracked separately from repeat purchases. First-time net revenue and repeat revenue are shown only when first-time gross sales, discounts and refunds are all known. First-purchase contribution is available only when all first-purchase revenue deductions and four first-purchase cost categories are supplied, and first-purchase order count matches distinct new customers. The cohort result subtracts the full campaign spend, so it is a conservative campaign-level allocation—not causal attribution to each buyer. Fixed overhead, tax and omitted costs remain excluded. Use one consistent attribution method and avoid double-counting buyers across campaigns.</p>' +
     '<div class="actions"><button id="scorecard-calc">Calculate results</button><button class="primary" id="scorecard-save">Save scorecard</button></div><div id="scorecard-result"></div><div id="scorecard-history" class="small muted">Loading campaign history…</div></div></div>';
 
   const guideFields = [
@@ -68,6 +82,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   let currentPack = null;
   let saved = [];
   let currentGuardrail = null;
+  let currentAcquisitionGuardrail = null;
   const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n) || 0);
   const output = document.querySelector("#growth-output");
   const copyButton = document.querySelector("#copy-growth");
@@ -109,7 +124,7 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     tracking: document.querySelector("#preflight-tracking").value,
     channel: document.querySelector("#preflight-channel").value,
     consent: document.querySelector("#preflight-consent").value,
-    economicsKnown: Boolean(currentGuardrail)
+    economicsKnown: Boolean(currentGuardrail || currentAcquisitionGuardrail)
   });
   const renderChecks = report => {
     intelligenceResult.innerHTML = '<div class="notice ' + (report.blockers.length ? 'error' : report.warnings.length ? '' : 'success') + '"><b>' + esc(report.headline) + '</b>' + (report.score !== undefined ? '<div class="metric">' + report.score + '%</div>' : '') + '<p class="small">' + esc(report.summary) + '</p>' +
@@ -182,6 +197,54 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
     } catch (error) {
       currentGuardrail = null;
       const result = document.querySelector("#margin-result");
+      result.className = "notice error";
+      result.textContent = error.message;
+    }
+  };
+
+  const acquisitionInputIds = ["acq-aov","acq-cogs","acq-fulfillment","acq-fee","acq-returns","acq-other","acq-target","acq-planned-cac","acq-customers"];
+  acquisitionInputIds.forEach(id => document.querySelector("#" + id).addEventListener("input", () => {
+    currentAcquisitionGuardrail = null;
+    const result = document.querySelector("#acq-result");
+    result.className = "notice";
+    result.textContent = "Inputs changed. Recalculate the acquisition ceiling before using this result.";
+  }));
+  document.querySelector("#acq-calculate").onclick = () => {
+    try {
+      const value = id => {
+        const raw = document.querySelector("#" + id).value.trim();
+        return raw === "" ? "" : Number(raw);
+      };
+      currentAcquisitionGuardrail = calculateAcquisitionGuardrail({
+        averageOrderValue:value("acq-aov"),
+        productCost:value("acq-cogs"),
+        fulfillmentCost:value("acq-fulfillment"),
+        paymentFeeRate:value("acq-fee") === "" ? "" : value("acq-fee") / 100,
+        returnAllowance:value("acq-returns"),
+        otherVariableCosts:value("acq-other"),
+        targetContribution:value("acq-target"),
+        plannedCAC:value("acq-planned-cac"),
+        expectedCustomers:value("acq-customers")
+      });
+      const g = currentAcquisitionGuardrail;
+      const f = formatAcquisitionGuardrail(g);
+      const result = document.querySelector("#acq-result");
+      result.className = "notice " + (g.viableAtTarget && (g.plannedCACWithinTarget !== false) ? "success" : "error");
+      result.innerHTML = '<b>' + (g.viableAtTarget ? "Your target contribution is achievable before acquisition cost." : "Your target contribution is not achievable with these inputs, even before advertising.") + '</b>' +
+        '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before marketing</div><div class="metric">' + esc(f.contributionBeforeMarketing) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Maximum CAC at your target</div><div class="metric">' + esc(f.maxAllowableCAC) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Break-even CAC</div><div class="metric">' + esc(f.breakEvenCAC) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Break-even ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.breakEvenROAS) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Target ROAS (ad-only equivalent)</div><div class="metric">' + esc(f.targetROAS) + '</div></div>' +
+        '<div class="card span-4"><div class="small muted">Maximum acquisition budget at expected new customers</div><div class="metric">' + esc(f.maximumAcquisitionBudget) + '</div></div></div>' +
+        (g.plannedCAC === null ? '<p class="small muted">Enter your planned CAC to check whether a proposed acquisition cost preserves your target.</p>' :
+          '<p><b>Planned CAC:</b> ' + money(g.plannedCAC) + ' · <b>Contribution after planned CAC:</b> ' + money(g.contributionAfterPlannedCAC) + ' · ' +
+          (g.plannedCACWithinTarget ? '<span class="good">Within target</span>' : '<span class="bad">Above your allowable CAC by ' + money(g.plannedCAC - g.maxAllowableCAC) + '</span>') + '</p>') +
+        (g.targetShortfall > 0.005 ? '<p><b>Target shortfall:</b> ' + money(g.targetShortfall) + ' per order before acquisition. Review price, product cost or fulfillment assumptions.</p>' : '') +
+        '<p class="small muted">Calculated from the assumptions shown. ROAS equivalents divide gross order value by the CAC ceiling. Use them as paid-media ROAS targets only when the CAC amount represents paid media alone; blended CAC also includes sales labor, software, content, agency and other acquisition costs. These are planning ratios, not platform-reported results.</p>';
+    } catch (error) {
+      currentAcquisitionGuardrail = null;
+      const result = document.querySelector("#acq-result");
       result.className = "notice error";
       result.textContent = error.message;
     }
@@ -313,13 +376,18 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   function selectedMetrics() {
     const integerIds = ["scorecard-visits","scorecard-leads","scorecard-clicks","scorecard-orders"];
     const moneyIds = ["scorecard-revenue","scorecard-refunds","scorecard-discounts","scorecard-fulfillment","scorecard-fees","scorecard-spend"];
-    const allIds = [...integerIds,...moneyIds];
-    const empty = allIds.filter(id => document.querySelector("#" + id).value.trim() === "");
-    if (empty.length) throw new Error("Complete every scorecard field. Enter 0 only when the measured value is truly zero; do not use zero for unknown data.");
+    const optionalMoneyIds = ["scorecard-product-cost","scorecard-other-costs","scorecard-first-revenue","scorecard-first-discounts","scorecard-first-refunds","scorecard-first-product-cost","scorecard-first-fulfillment","scorecard-first-fees","scorecard-first-other-costs"];
+    const optionalCountIds = ["scorecard-new-customers","scorecard-first-orders"];
+    const requiredIds = [...integerIds,...moneyIds];
+    const empty = requiredIds.filter(id => document.querySelector("#" + id).value.trim() === "");
+    if (empty.length) throw new Error("Complete every required scorecard field. Enter 0 only when the measured value is truly zero; do not use zero for unknown data.");
     const value = id => Number(document.querySelector("#" + id).value);
-    const values = allIds.map(value);
-    if (values.some(x => !Number.isFinite(x) || x < 0) || integerIds.some(id => !Number.isInteger(value(id)))) {
-      throw new Error("Enter valid non-negative whole counts and monetary amounts.");
+    const optionalValue = id => document.querySelector("#" + id).value.trim() === "" ? null : value(id);
+    if (requiredIds.some(id => !Number.isFinite(value(id)) || value(id) < 0) ||
+        integerIds.some(id => !Number.isInteger(value(id))) ||
+        optionalMoneyIds.some(id => optionalValue(id) !== null && (!Number.isFinite(optionalValue(id)) || optionalValue(id) < 0)) ||
+        optionalCountIds.some(id => optionalValue(id) !== null && (!Number.isInteger(optionalValue(id)) || optionalValue(id) < 0))) {
+      throw new Error("Enter valid non-negative whole counts and monetary amounts. Optional fields may remain blank when unknown.");
     }
     return {
       growth_asset_id: document.querySelector("#scorecard-campaign").value,
@@ -334,26 +402,64 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
       discounts: value("scorecard-discounts"),
       fulfillment_cost: value("scorecard-fulfillment"),
       platform_fees: value("scorecard-fees"),
-      marketing_spend: value("scorecard-spend")
+      marketing_spend: value("scorecard-spend"),
+      product_cost: optionalValue("scorecard-product-cost"),
+      other_variable_costs: optionalValue("scorecard-other-costs"),
+      new_customers: optionalValue("scorecard-new-customers"),
+      first_time_orders: optionalValue("scorecard-first-orders"),
+      first_time_gross_revenue: optionalValue("scorecard-first-revenue"),
+      first_time_discounts: optionalValue("scorecard-first-discounts"),
+      first_time_refunds: optionalValue("scorecard-first-refunds"),
+      first_time_product_cost: optionalValue("scorecard-first-product-cost"),
+      first_time_fulfillment_cost: optionalValue("scorecard-first-fulfillment"),
+      first_time_platform_fees: optionalValue("scorecard-first-fees"),
+      first_time_other_variable_costs: optionalValue("scorecard-first-other-costs")
     };
   }
 
   function showMetrics(m) {
     const integrity = inspectCampaignMetrics(m);
-    const contribution = m.gross_revenue - m.refunds - m.discounts - m.fulfillment_cost - m.platform_fees - m.marketing_spend;
+    const economics = calculateCampaignEconomics(m);
+    const firstTimeKnown = m.first_time_orders !== null && m.first_time_orders !== undefined && m.first_time_orders !== "";
+    const firstRevenueKnown = [m.first_time_gross_revenue,m.first_time_discounts,m.first_time_refunds].every(value => value !== null && value !== undefined && value !== "");
+    const firstTimeNetRevenue = firstRevenueKnown ? Number(m.first_time_gross_revenue) - Number(m.first_time_discounts) - Number(m.first_time_refunds) : null;
+    const repeatOrders = firstTimeKnown && Number(m.first_time_orders) <= Number(m.orders) ? Number(m.orders) - Number(m.first_time_orders) : null;
+    const repeatRevenue = firstRevenueKnown && firstTimeNetRevenue >= 0 && firstTimeNetRevenue <= economics.revenueAfterRefunds ? economics.revenueAfterRefunds - firstTimeNetRevenue : null;
     const visitRate = m.landing_visits ? (m.orders / m.landing_visits * 100) : 0;
     const leadRate = m.landing_visits ? (m.leads / m.landing_visits * 100) : 0;
     const clickRate = m.landing_visits ? (m.clicks / m.landing_visits * 100) : 0;
     const costPerOrder = m.orders ? m.marketing_spend / m.orders : null;
-    const roas = m.marketing_spend > 0 ? m.gross_revenue / m.marketing_spend : null;
     const money = n => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
+    const contributionLabel = economics.contributionAfterListedVariableCosts === null
+      ? "Contribution after product and other variable costs"
+      : "Contribution after listed variable costs";
+    const contributionValue = economics.contributionAfterListedVariableCosts === null
+      ? "Not available — enter both cost fields"
+      : money(economics.contributionAfterListedVariableCosts);
+    const contributionClass = economics.contributionAfterListedVariableCosts === null
+      ? ""
+      : economics.contributionAfterListedVariableCosts >= 0 ? "good" : "bad";
     document.querySelector("#scorecard-result").innerHTML =
-      '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before product cost</div><div class="metric ' + (contribution >= 0 ? "good" : "bad") + '">' + money(contribution) + '</div></div>' +
+      '<div class="grid"><div class="card span-4"><div class="small muted">Contribution before product / other costs</div><div class="metric">' + money(economics.contributionBeforeProductAndOtherCosts) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">' + contributionLabel + '</div><div class="metric ' + contributionClass + '">' + contributionValue + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Actual CAC per new customer</div><div class="metric">' + (economics.actualCAC === null ? "Not available" : money(economics.actualCAC)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-purchase orders</div><div class="metric">' + (firstTimeKnown ? Number(m.first_time_orders) : "Unknown") + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Repeat orders (derived)</div><div class="metric">' + (repeatOrders === null ? "Unknown" : repeatOrders) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-purchase net revenue</div><div class="metric">' + (firstRevenueKnown ? money(firstTimeNetRevenue) : "Unknown") + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Repeat-customer net revenue (derived)</div><div class="metric">' + (repeatRevenue === null ? "Unknown" : money(repeatRevenue)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-time share of net revenue</div><div class="metric">' + (economics.firstTimeRevenueShare === null ? "Unknown" : (economics.firstTimeRevenueShare * 100).toFixed(1) + "%") + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-time contribution before acquisition</div><div class="metric">' + (economics.firstTimeContributionBeforeMarketing === null ? "Incomplete — enter all first-order costs" : money(economics.firstTimeContributionBeforeMarketing)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-time cohort contribution after campaign spend</div><div class="metric">' + (economics.firstTimeContributionAfterAcquisition === null ? "Unavailable — reconcile cohort and costs" : money(economics.firstTimeContributionAfterAcquisition)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">First-time contribution per new customer</div><div class="metric">' + (economics.firstTimeContributionPerNewCustomer === null ? "Unavailable" : money(economics.firstTimeContributionPerNewCustomer)) + '</div></div>' +
       '<div class="card span-4"><div class="small muted">Visit-to-order rate</div><div class="metric">' + visitRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Lead conversion rate</div><div class="metric">' + leadRate.toFixed(2) + '%</div></div>' +
       '<div class="card span-4"><div class="small muted">Click-through rate</div><div class="metric">' + clickRate.toFixed(2) + '%</div></div>' +
-      '<div class="card span-4"><div class="small muted">Cost per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
-      '<div class="card span-4"><div class="small muted">Revenue / campaign spend</div><div class="metric">' + (roas === null ? "—" : roas.toFixed(2) + "x") + '</div></div></div>' +
+      '<div class="card span-4"><div class="small muted">Marketing spend per order</div><div class="metric">' + (costPerOrder === null ? "—" : money(costPerOrder)) + '</div></div>' +
+      '<div class="card span-4"><div class="small muted">Gross revenue / campaign spend</div><div class="metric">' + (economics.actualROAS === null ? "—" : economics.actualROAS.toFixed(2) + "x") + '</div></div></div>' +
+      '<div class="notice">' + (firstTimeKnown && Number(m.first_time_orders) > Number(m.orders) ? "First-purchase orders exceed total orders. Correct the reporting scope before relying on the split. " : "") + (m.new_customers !== null && m.new_customers !== undefined && firstTimeKnown && Number(m.new_customers) !== Number(m.first_time_orders) ? "New-customer count and first-purchase order count differ; review attribution, reporting period and duplicate handling. " : "") + (repeatRevenue !== null && repeatRevenue < 0 ? "Derived repeat-customer revenue is negative; the first-time / total revenue scopes do not reconcile. " : "") + (economics.actualCAC === null
+        ? "Actual CAC is unavailable until you enter a known new-customer count greater than zero. Orders are not a substitute for new customers."
+        : "Actual CAC is campaign spend divided by " + economics.newCustomers + " owner-attributed new customers.") +
+        " Contribution after listed variable costs requires both total product cost and other variable costs. First-time contribution requires complete first-order costs and revenue, plus matching first-order and new-customer counts. It subtracts the full campaign spend and is not causal attribution. Blank values remain unknown, not zero.</div>" +
       (() => {
         const next = recommendNextExperiment(m);
         const experiment = next.experiment;
@@ -361,10 +467,9 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
           (experiment ? '<p><b>Focus:</b> ' + esc(experiment.focus) + '</p><p><b>Hypothesis:</b> ' + esc(experiment.hypothesis) + '</p><p><b>Smallest test:</b> ' + esc(experiment.change) + '</p><p><b>Primary metric:</b> ' + esc(experiment.primaryMetric) + '</p><p><b>Guardrail:</b> ' + esc(experiment.guardrail) + '</p><p><b>Minimum observation:</b> ' + esc(experiment.minimumWindow) + '</p><p><b>Stop condition:</b> ' + esc(experiment.stopCondition) + '</p>' : '') +
           '<p class="small muted">This is a rule-based suggestion from manually entered counts, not live customer intelligence, causal proof or an instruction to change a live campaign.</p></div>';
       })() +
-      '<p class=""small muted">Calculated from owner-entered figures. Product cost / cost of goods is not collected in this scorecard, so this is contribution before product cost—not net profit. Attribution is not independently verified.</p>' +
+      '<p class="small muted">Calculated from owner-entered figures. Contribution is not net profit; fixed overhead, taxes, financing and omitted costs are excluded. CAC uses new customers rather than orders. ROAS is gross revenue divided by campaign spend, not profit. Attribution is not independently verified.</p>' +
       (integrity.warnings.length ? '<div class="notice error"><b>Measurement integrity warnings</b><ul>' + integrity.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="notice success">No basic count consistency issues detected. This does not verify the source data.</div>');
   }
-
   document.querySelector("#scorecard-start").value = new Date().toISOString().slice(0,10);
   document.querySelector("#scorecard-end").value = new Date().toISOString().slice(0,10);
   document.querySelector("#scorecard-calc").onclick = () => {
@@ -386,16 +491,22 @@ export async function mountGrowthStudio({ db, user, esc, notice }) {
   async function loadScorecardHistory() {
     const box = document.querySelector("#scorecard-history");
     const { data, error } = await db.from("growth_campaign_metrics")
-      .select("id,growth_asset_id,period_start,period_end,landing_visits,leads,clicks,orders,gross_revenue,refunds,discounts,fulfillment_cost,platform_fees,marketing_spend,created_at")
+      .select("id,growth_asset_id,period_start,period_end,landing_visits,leads,clicks,orders,gross_revenue,refunds,discounts,fulfillment_cost,platform_fees,marketing_spend,product_cost,other_variable_costs,new_customers,first_time_orders,first_time_gross_revenue,first_time_discounts,first_time_refunds,first_time_product_cost,first_time_fulfillment_cost,first_time_platform_fees,first_time_other_variable_costs,created_at")
       .order("period_end", { ascending: false }).limit(20);
     if (error) { box.textContent = "Could not load scorecards: " + error.message; return; }
     const rows = data || [];
     box.innerHTML = rows.length
-      ? '<h4>Recent campaign results</h4><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Period</th><th>Visits</th><th>Orders</th><th>Revenue</th><th>Contribution</th></tr></thead><tbody>' +
+      ? '<h4>Recent campaign results</h4><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Period</th><th>Visits</th><th>Orders</th><th>Revenue</th><th>Contribution after listed costs</th><th>First orders</th><th>First-time net revenue</th><th>First-time contribution after spend</th><th>Repeat orders</th><th>Actual CAC</th></tr></thead><tbody>' +
         rows.map(row => {
           const asset = saved.find(item => item.id === row.growth_asset_id);
-          const contribution = Number(row.gross_revenue) - Number(row.refunds) - Number(row.discounts) - Number(row.fulfillment_cost) - Number(row.platform_fees) - Number(row.marketing_spend);
-          return '<tr><td>' + esc(asset ? asset.asset_name : "Campaign") + '</td><td>' + esc(row.period_start) + ' – ' + esc(row.period_end) + '</td><td>' + row.landing_visits + '</td><td>' + row.orders + '</td><td>' + money(row.gross_revenue) + '</td><td>' + money(contribution) + '</td></tr>';
+          const economics = calculateCampaignEconomics(row);
+          const contribution = economics.contributionAfterListedVariableCosts === null ? "Incomplete" : money(economics.contributionAfterListedVariableCosts);
+          const cac = economics.actualCAC === null ? "—" : money(economics.actualCAC);
+          const firstContribution = economics.firstTimeContributionAfterAcquisition === null ? "Incomplete" : money(economics.firstTimeContributionAfterAcquisition);
+          const firstKnown = row.first_time_orders !== null && row.first_time_orders !== undefined;
+          const revenueKnown = [row.first_time_gross_revenue,row.first_time_discounts,row.first_time_refunds].every(value => value !== null && value !== undefined);
+          const firstNet = revenueKnown ? Number(row.first_time_gross_revenue) - Number(row.first_time_discounts) - Number(row.first_time_refunds) : null;
+          return '<tr><td>' + esc(asset ? asset.asset_name : "Campaign") + '</td><td>' + esc(row.period_start) + ' – ' + esc(row.period_end) + '</td><td>' + row.landing_visits + '</td><td>' + row.orders + '</td><td>' + money(row.gross_revenue) + '</td><td>' + contribution + '</td><td>' + (firstKnown ? row.first_time_orders : '—') + '</td><td>' + (revenueKnown ? money(firstNet) : '—') + '</td><td>' + firstContribution + '</td><td>' + (firstKnown && row.first_time_orders <= row.orders ? row.orders - row.first_time_orders : '—') + '</td><td>' + cac + '</td></tr>';
         }).join("") + '</tbody></table></div>'
       : '<p class="small muted">No campaign results recorded yet.</p>';
   }

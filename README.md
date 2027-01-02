@@ -12,6 +12,7 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 
 - **Campaign Studio:** free offer planning and campaign-readiness checks, plus a Pro campaign-kit generator that prepares buyer and offer briefs, landing-page copy, social drafts, lifecycle-message drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
 - **Margin-Safe Promotion Planner:** calculates a maximum discount from owner-entered selling price, product cost, fees, fulfillment, other variable costs and target contribution.
+- **Customer Acquisition Economics:** calculates contribution before marketing, break-even CAC, maximum allowable CAC at the seller's target contribution, paid-media ROAS equivalents (when ad spend is the acquisition cost) and an optional acquisition budget ceiling from explicit owner-entered costs.
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
 - **CRM & Leads:** private contact records, follow-up dates and an owner-only website inquiry inbox.
@@ -29,7 +30,7 @@ The proposed Pro price is $19 USD/month, subject to final owner approval and liv
 
 ## Product architecture
 
-See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
+See [Growth Sprint 1 — Margin-aware customer acquisition](docs/growth-sprint-01-acquisition-economics.md) for the acquisition ceiling, formulas, assumptions and validation gates. The [first-customer and first-dollar playbook](docs/first-customer-and-first-dollar-playbook.md) defines the initial buyer, demo, validation process and safe checkout sequence. See [the ecommerce marketing system architecture](docs/ecommerce-marketing-system-architecture.md) for the target domain model, integration boundaries, security requirements and staged build plan. Consent and suppression requirements are specified in [the consent and customer-journeys design](docs/consent-and-customer-journeys-spec.md); that design is not yet deployed as automated sending or journey execution.
 
 The intended system covers:
 1. Business and offer workspace

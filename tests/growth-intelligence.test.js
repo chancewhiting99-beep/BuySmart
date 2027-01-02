@@ -54,3 +54,54 @@ test("metric integrity accepts consistent non-negative metrics", () => {
   const result = inspectCampaignMetrics({ landing_visits: 100, leads: 10, clicks: 20, orders: 4, gross_revenue: 400, refunds: 0, discounts: 20, fulfillment_cost: 30, platform_fees: 12, marketing_spend: 50 });
   assert.deepEqual(result.warnings, []);
 });
+
+
+test("metric integrity checks optional economics fields and sales deductions", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 4,
+    gross_revenue: 100, refunds: 80, discounts: 30,
+    fulfillment_cost: 5, platform_fees: 3, marketing_spend: 10,
+    product_cost: -2, other_variable_costs: 0, new_customers: 1.5
+  });
+  assert.ok(result.warnings.some(x => /product cost/.test(x)));
+  assert.ok(result.warnings.some(x => /new customers/i.test(x)));
+  assert.ok(result.warnings.some(x => /Refunds and discounts exceed gross revenue/.test(x)));
+});
+
+
+test("metric integrity flags first-purchase counts and revenue outside total campaign scope", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 4,
+    gross_revenue: 100, refunds: 0, discounts: 0,
+    fulfillment_cost: 5, platform_fees: 3, marketing_spend: 10,
+    first_time_orders: 5, first_time_gross_revenue: 120
+  });
+  assert.ok(result.warnings.some(x => /First-purchase orders exceed total orders/.test(x)));
+  assert.ok(result.warnings.some(x => /First-purchase gross revenue exceeds total gross revenue/.test(x)));
+});
+
+
+test("metric integrity flags inconsistent first-time deductions and customer counts", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 8,
+    gross_revenue: 1000, refunds: 20, discounts: 30,
+    fulfillment_cost: 50, platform_fees: 30, marketing_spend: 100,
+    new_customers: 6, first_time_orders: 5,
+    first_time_gross_revenue: 400, first_time_discounts: 250, first_time_refunds: 200
+  });
+  assert.ok(result.warnings.some(x => /differs from distinct new customers/.test(x)));
+  assert.ok(result.warnings.some(x => /exceed first-purchase gross revenue/.test(x)));
+});
+
+
+test("metric integrity warns when first-purchase costs exceed campaign-wide costs", () => {
+  const result = inspectCampaignMetrics({
+    landing_visits: 100, leads: 5, clicks: 10, orders: 8,
+    gross_revenue: 1000, refunds: 20, discounts: 30,
+    fulfillment_cost: 50, platform_fees: 30, marketing_spend: 100,
+    product_cost: 400, other_variable_costs: 20,
+    first_time_product_cost: 450, first_time_fulfillment_cost: 55
+  });
+  assert.ok(result.warnings.some(x => /First-purchase product cost exceeds total product cost/.test(x)));
+  assert.ok(result.warnings.some(x => /First-purchase fulfillment cost exceeds total fulfillment cost/.test(x)));
+});

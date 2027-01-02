@@ -49,6 +49,9 @@ test("pricing shows Free and Pro at $19 per month and links policies", async () 
   assert.match(html, /BUY SMART Pro/);
   assert.match(html, /\$19\.00/);
   assert.match(html, /per month/);
+  assert.match(html, /Customer Acquisition Economics/i);
+  assert.match(html, /checkout is not open/i);
+  assert.doesNotMatch(html, /Amazon US marketplace research|Keepa catalog|active inventory items/i);
   assert.match(html, /href="\/terms\.html"/);
   assert.match(html, /href="\/refunds\.html"/);
 });

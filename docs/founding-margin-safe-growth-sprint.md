@@ -1,95 +1,120 @@
-# BUY SMART — Founding Margin-Safe Growth Sprint
+# BUY SMART — founding customer and margin-safe growth sprint
 
 ## Commercial hypothesis (not validated)
-- One-time pilot price to test: **$99**
-- Do not accept payment until a working checkout and refund/support process are verified.
-- This is a test offer, not a proven market price or a claim of customer results.
-- No paid advertising or owner-funded AI API spend.
 
-## Best-fit customer
+- **Planned subscription:** BUY SMART Pro at **$19 USD/month**.
+- Free workspace remains available for planning and decision tools.
+- Checkout is not open. Do not collect payment until Paddle Live, refund/support, legal and production release gates are verified and explicitly approved.
+- No paid advertising, owner-funded AI API spend or new recurring vendor costs.
+
+## Best-fit first customer
+
 An independent ecommerce seller with:
 - At least one product already selling or receiving meaningful product-page traffic.
-- A real margin problem: discounts, fees, shipping or returns make promotions hard to price safely.
-- A need to run campaigns consistently but no dedicated lifecycle-marketing operator.
-- Access to basic product costs and channel analytics.
+- A recurring need to plan promotions, campaigns or customer follow-up.
+- Uncertainty about how much discount or acquisition spend the first order can support after product cost, fees, fulfillment and returns.
+- No dedicated growth or lifecycle-marketing operator.
+- Access to basic order, product-cost and campaign figures.
 
-Not a fit: someone with no offer, no traffic/customer signal, or someone expecting guaranteed sales or fully managed integrations today.
+Not a fit: someone with no product or demand signal, someone seeking guaranteed sales, or someone expecting BUY SMART to run ads, connect a store or send customer messages today.
 
 ## Painful job to solve
-"Help me plan a promotion and its follow-up without accidentally discounting away the contribution I need."
 
-This is narrower and more defensible than selling generic AI copy. BUY SMART ties the promotion ceiling to product cost, channel fees, fulfillment and a minimum contribution target, then packages the campaign and measurement plan around that guardrail.
+"Help me decide what I can safely spend to acquire a customer, turn my offer into a coordinated campaign, and know what to improve next."
 
-## Pilot deliverables
-1. One product/offer economics review using the Margin-Safe Promotion Planner.
-2. A recommended maximum discount and planned-discount scenario, based only on the customer's supplied assumptions.
-3. One campaign kit: positioning, landing-page copy, three social drafts, three emails, digital asset/lead magnet outline and seven-day calendar.
-4. One consent-aware follow-up workflow blueprint. No sending or publishing is included.
-5. One scorecard template and a review of the first reporting period if the customer supplies actual numbers.
-6. One consolidated revision to the campaign draft.
+This is more defensible than generic AI copy. BUY SMART connects promotion economics and first-order acquisition limits to campaign preparation and measurement.
+
+## What the $19/month customer receives
+
+1. Offer and buyer planning, including fit boundaries and proof review prompts.
+2. Margin-safe promotion discount calculation.
+3. First-order break-even CAC, maximum allowable CAC, break-even ROAS and target ROAS estimates from owner-entered costs.
+4. A coordinated campaign kit: positioning, landing-page copy, three social drafts, three email drafts, buyer action guide and seven-day calendar.
+5. Consent-aware follow-up workflow blueprint with eligibility, suppression and exit conditions.
+6. Measurement and UTM plan, private campaign library and Markdown export.
+7. Manual campaign scorecard and rule-based next-experiment suggestion to inform the next cycle.
+
+The kit is a draft the owner reviews and edits. Calculators use owner-entered assumptions. No store or ad data is connected or independently verified.
 
 ## What is not included
+
 - Guaranteed sales, revenue lift, profit or conversion improvements.
 - Store, ad account, email or CRM connection.
 - Automatic email/SMS sending, social publishing or ad management.
-- Paid advertising spend, paid AI usage or software subscriptions.
-- Independent verification of customer-entered costs or attribution.
+- Live store attribution or verified customer research.
+- Paid advertising spend, paid AI usage or done-for-you agency work.
 
 ## Sales-page draft
+
 ### Headline
-**Run promotions without guessing how much margin you can afford to give away.**
+
+**Know what you can afford to spend before you launch your next campaign.**
 
 ### Subheadline
-BUY SMART turns your product costs and minimum profit target into a clear discount ceiling, then builds the campaign assets and follow-up plan around the numbers.
+
+BUY SMART connects your product costs and contribution target to a customer-acquisition ceiling, then helps you prepare a buyer-focused campaign and follow-up plan around the numbers.
 
 ### Benefits
-- Know the highest discount your current cost structure can support.
-- See when the planned offer falls below your contribution target.
-- Get a coordinated landing page, social and email campaign draft.
-- Map customer follow-up with consent and purchase-stop rules.
-- Track orders and contribution after refunds, fees and fulfillment.
+
+- Estimate the maximum customer-acquisition cost your first order can support.
+- See the break-even and target ROAS implied by your actual costs.
+- Check whether a planned discount preserves your contribution target.
+- Turn one product and buyer into coordinated landing-page, social and email drafts.
+- Map customer follow-up with consent, eligibility and purchase-stop checks.
+- Review campaign counts and costs before choosing the next experiment.
 
 ### Call to action
-**Apply for the $99 founding pilot.** The pilot is a proposed test offer. Payment is not available until BUY SMART's checkout is configured and verified.
 
-## Organic acquisition message
-Hi — I noticed you sell products online. I'm testing BUY SMART, a tool that helps sellers work out a safe promotion discount from product cost, fees and fulfillment, then build the campaign and follow-up drafts around that margin target. I'm looking for a few sellers who already run promotions and would be willing to test one real offer. The current pilot is a proposed $99 one-time package; no guaranteed sales claims and no automatic publishing. Would a margin-safe promotion review be useful to you?
+**Start with the free workspace. BUY SMART Pro is planned at $19/month; checkout is not open yet.**
 
-Use only for individually researched, relevant prospects. Do not bulk-message, scrape addresses, or send without the user's approval of the exact recipients and channel.
+## Permission-based organic acquisition message
+
+Use only after individually researching a relevant business and confirming the recipient/channel is appropriate. Do not scrape contacts, bulk-send, or send without explicit approval of the exact recipients and channel.
+
+Hi — I’m testing BUY SMART, a practical growth workspace for independent online stores. It helps a seller calculate a first-order customer-acquisition ceiling from product cost, fulfillment, fees and returns, then prepare a coordinated campaign and follow-up plan around the numbers. I’m looking for a few store owners who already run promotions to walk through one real example and tell me where the workflow is useful or incomplete. Would you be open to a short product-feedback conversation? No pressure and no claim that it will increase sales.
 
 ## Customer interview questions
-1. Tell me about the last promotion you ran. What triggered it?
-2. How did you decide the discount?
-3. What did you include in the margin calculation?
-4. What was hardest about producing the campaign and following up?
-5. What did the promotion contribute after fees, fulfillment and refunds?
-6. What tools or people do you currently use?
-7. What happens if you get this wrong?
-8. Would you pay $99 for the pilot deliverables above? Why or why not?
-9. What would need to happen for you to use it again next month?
 
-Do not lead with "Would you use an AI tool?" Ask about actual past behavior and current spending.
+1. Tell me about the last promotion or campaign you ran. What triggered it?
+2. How did you decide the offer and discount?
+3. Which costs did you include when deciding how much to spend to acquire a customer?
+4. What did you use to calculate break-even CAC or ROAS?
+5. What was hardest about preparing the landing page, social content and follow-up?
+6. How did you decide whether the campaign made money after refunds, fees, fulfillment and acquisition?
+7. What tool or person handles this today, and what do you pay?
+8. Which part of the BUY SMART workflow would you use in the next 30 days?
+9. After seeing the working product and limitations, would you pay $19/month? Why or why not?
+10. What would need to be true for you to keep using it for a second campaign cycle?
+
+Do not lead with "Would you use an AI tool?" Ask about actual past behavior, current workarounds and existing spend.
 
 ## Validation tracker
+
 For every prospect, record:
 - Segment and business model.
 - Evidence of existing sales/traffic (only if voluntarily shared).
-- Current promotion process and tools.
-- Most costly friction.
-- Whether they requested a pilot.
-- Whether they paid (payment processor event only).
-- Whether they implemented the plan.
-- Actual campaign outcomes and source.
+- Current promotion and acquisition decision process.
+- Most costly friction and how often it occurs.
+- Current tools, agency costs or staff time.
+- Whether they completed a real-input walkthrough.
+- Whether they requested access or said they would pay.
+- Whether they paid (verified payment-provider event only).
+- Whether they implemented the campaign workflow.
 - Whether they repeat the workflow next cycle.
 
 ## Go / no-go gates
-- 5 qualified seller interviews completed.
-- 3 sellers provide a real offer and cost assumptions to test.
-- 2 pay for the pilot before calling willingness-to-pay validated.
-- 1 buyer uses BUY SMART for a second promotion cycle.
+
+- Five qualified seller interviews completed.
+- Three sellers provide real offer and cost assumptions for a walkthrough.
+- Two make a real $19/month purchase after live checkout is verified.
+- One buyer uses BUY SMART for a second campaign cycle.
 - Track actual contribution and repeat usage before investing in integrations.
 
+Do not count compliments, signups, verbal interest, test payments or projected value as revenue.
+
 ## Owner actions still required
-- Set up a payment account and complete identity/business verification directly with the provider.
-- Provide the business contact channel and approve exact outreach content/recipients before sending.
-- Approve any future subscription price, paid API budget or third-party spend.
+
+- Complete Paddle business verification and domain approval directly with the provider.
+- Approve final live product/price, legal terms, refund/support policy and checkout activation.
+- Approve exact outreach content, recipients and channel before any messages are sent.
+- Approve any future paid API budget, advertising spend or third-party recurring cost.
