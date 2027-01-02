@@ -10,8 +10,8 @@ test("ecommerce marketing pricing is linked from the customer workspace and publ
   const [main, page, pricing, fallback] = await Promise.all([
     read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html")
   ]);
-  assert.match(main, /\["inventory","Inventory"/);
-  assert.match(main, /\["marketplace","Amazon research"/);
+  assert.doesNotMatch(main, /\["inventory","Inventory"/);
+  assert.doesNotMatch(main, /\["marketplace","Amazon research"/);
   assert.match(main, /Compare plans and subscribe/);
   assert.match(main, /Starter includes 5 kits per calendar month, Pro includes 25, and Advanced includes 100/);
   assert.doesNotMatch(main, /Pro adds complete buyer-focused campaign-kit generation|Generate the complete campaign kit with Pro/);
