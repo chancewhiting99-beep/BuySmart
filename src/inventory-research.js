@@ -1,7 +1,8 @@
 // Helpers for the restored Inventory and Amazon research (Keepa) workspace tabs.
 // Pure functions so they can be unit tested without a browser or network.
 
-export const WORKSPACE_TABS = ["growth", "crm", "inventory", "marketplace", "billing"];
+// Amazon research ("marketplace") is intentionally not routable until revenue pays for Keepa.
+export const WORKSPACE_TABS = ["growth", "crm", "inventory", "billing"];
 
 export function normalizeTab(tab) {
   return WORKSPACE_TABS.includes(tab) ? tab : "growth";

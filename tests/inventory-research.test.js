@@ -8,23 +8,26 @@ import {
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("workspace navigation restores Inventory and Amazon research but keeps other legacy tabs hidden", async () => {
-  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "marketplace", "billing"]);
+test("workspace navigation restores Inventory but keeps Amazon research and other legacy tabs hidden", async () => {
+  assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "inventory", "billing"]);
   assert.equal(normalizeTab("inventory"), "inventory");
-  assert.equal(normalizeTab("marketplace"), "marketplace");
-  for (const hidden of ["calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+  assert.equal(normalizeTab("marketplace"), "growth");
+  for (const hidden of ["marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
   assert.match(nav, /\["inventory","Inventory"/);
-  assert.match(nav, /\["marketplace","Amazon research"/);
+  assert.doesNotMatch(nav, /marketplace|Amazon|Keepa/i);
   assert.doesNotMatch(nav, /calculator|sourcing|evidence|money|agents/);
 });
 
-test("inventory tab can add items and the marketplace tab calls keepa-search", async () => {
+test("inventory tab can add items and loads saved inventory", async () => {
   const source = await read("src/main.js");
   assert.match(source, /id="inv-add"/);
   assert.match(source, /from\("inventory_items"\)\.insert\(\{\.\.\.check\.row,user_id:currentUser\.id\}\)/);
-  assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
+  assert.match(source, /from\("inventory_items"\)\.select\("\*"\)/);
+  // The Amazon research screen is unreachable: normalizeTab maps "marketplace" to growth.
+  assert.doesNotMatch(source, /\["marketplace","Amazon research"/);
+  assert.equal((source.match(/id="workflow"/g) || []).length, 1);
 });
 
 test("paid inventory access matches active periods and Paddle's 30-day recovery grace", () => {
