@@ -6,7 +6,7 @@ import { classifyHash, waitForPaidEntitlement } from "./app-routes.js";
 import { createClient } from "@supabase/supabase-js";
 import { mountGrowthStudio } from "./growth-studio-ui.js";
 import { mountCrm } from "./crm.js";
-import { normalizeTab, hasPaidPlan } from "./inventory-research.js";
+import { normalizeTab, hasPaidPlan } from "./workspace-access.js";
 // Owner must set these before enabling direct contact routes.
 const PUBLIC_CONTACT_EMAIL = "";
 const PUBLIC_CONTACT_PHONE = "";
