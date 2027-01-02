@@ -2,10 +2,15 @@ import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../_shared/paddle-adjustment.js";
 import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shared/paddle-refund-cancellation.js";
 
+// New purchases use only PADDLE_PRICE_PRO_MONTH. Retain the old price
+// environment names as webhook aliases so any pre-cutover subscriptions keep
+// receiving lifecycle updates; every recognized legacy paid price normalizes
+// to the single current Pro entitlement.
 const PRICE_ENV = [
-  ["PADDLE_PRICE_STARTER_MONTH", "starter"], ["PADDLE_PRICE_STARTER_YEAR", "starter"],
-  ["PADDLE_PRICE_PRO_MONTH", "pro"], ["PADDLE_PRICE_PRO_YEAR", "pro"],
-  ["PADDLE_PRICE_ADVANCED_MONTH", "advanced"], ["PADDLE_PRICE_ADVANCED_YEAR", "advanced"],
+  "PADDLE_PRICE_PRO_MONTH",
+  "PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR",
+  "PADDLE_PRICE_PRO_YEAR",
+  "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR",
 ];
 
 Deno.serve(async (req: Request) => {
@@ -18,7 +23,7 @@ Deno.serve(async (req: Request) => {
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || priceToPlan.size !== 6 || !supabaseUrl || !serviceRoleKey) {
+  if (!secret || priceToPlan.size === 0 || !supabaseUrl || !serviceRoleKey) {
     return new Response("Webhook not configured", { status: 503 });
   }
 
@@ -56,7 +61,7 @@ Deno.serve(async (req: Request) => {
     return new Response("Unsupported BUY SMART subscription item composition", { status: 200 });
   }
   const eventPriceId = paidItems[0]?.price?.id ?? paidItems[0]?.price_id;
-  const plan = priceToPlan.get(eventPriceId);
+  const plan = priceToPlan.get(eventPriceId); // All recognized historical prices map to Pro.
   const status = subscription.status;
   const periodEnd = subscription.current_billing_period?.ends_at ?? null;
   const allowedStatuses = ["active", "trialing", "past_due", "paused", "canceled", "inactive"];
