@@ -8,16 +8,16 @@ const timestamp = value => {
 };
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
-function latestRelevant(events, predicate) {
+function latestRelevant(events, predicate, validActions, restrictiveAction) {
   const relevant = events.filter(predicate);
-  if (relevant.some(event => timestamp(event.occurred_at) === null)) {
+  if (relevant.some(event => timestamp(event.occurred_at) === null || !validActions.includes(event.action))) {
     return { invalid: true, event: null };
   }
   if (!relevant.length) return { invalid: false, event: null };
   const newest = Math.max(...relevant.map(event => timestamp(event.occurred_at)));
   const tied = relevant.filter(event => timestamp(event.occurred_at) === newest);
   // Any restrictive event wins a timestamp tie.
-  const restrictive = tied.find(event => event.action === "revoked" || event.action === "suppressed");
+  const restrictive = tied.find(event => event.action === restrictiveAction);
   return { invalid: false, event: restrictive || tied[0] };
 }
 
@@ -53,7 +53,7 @@ export function evaluateMarketingEligibility({
     event.contact_id === contact.id &&
     event.channel === channel && event.purpose === purpose;
 
-  const consent = latestRelevant(consentEvents, scope);
+  const consent = latestRelevant(consentEvents, scope, ["granted", "revoked"], "revoked");
   if (consent.invalid) return { eligible: false, reason: "consent_history_invalid" };
   if (!consent.event || consent.event.action !== "granted") {
     return { eligible: false, reason: "no_current_consent" };
@@ -68,22 +68,32 @@ export function evaluateMarketingEligibility({
     (event.channel === channel || event.channel === "all") &&
     (event.purpose === null || event.purpose === undefined || event.purpose === purpose);
 
-  const suppression = latestRelevant(suppressionEvents, suppressionScope);
-  if (suppression.invalid) return { eligible: false, reason: "suppression_history_invalid" };
-  if (suppression.event) {
-    if (suppression.event.action !== "released") {
-      return { eligible: false, reason: "active_suppression", suppressionEventId: suppression.event.id ?? null };
+  const relevantSuppressions = suppressionEvents.filter(suppressionScope);
+  const suppressionGroups = new Map();
+  for (const event of relevantSuppressions) {
+    const key = event.channel + ":" + (event.purpose ?? "*");
+    if (!suppressionGroups.has(key)) suppressionGroups.set(key, []);
+    suppressionGroups.get(key).push(event);
+  }
+  const effectiveSuppressions = [];
+  for (const events of suppressionGroups.values()) {
+    const latest = latestRelevant(events, () => true, ["suppressed", "released"], "suppressed");
+    if (latest.invalid) return { eligible: false, reason: "suppression_history_invalid" };
+    if (!latest.event) continue;
+    if (latest.event.action !== "released") {
+      return { eligible: false, reason: "active_suppression", suppressionEventId: latest.event.id ?? null };
     }
-    if (suppression.event.source !== "manual" || !isObject(suppression.event.evidence) ||
-        Object.keys(suppression.event.evidence).length === 0) {
+    if (latest.event.source !== "manual" || !isObject(latest.event.evidence) ||
+        Object.keys(latest.event.evidence).length === 0) {
       return { eligible: false, reason: "suppression_release_unverified" };
     }
+    effectiveSuppressions.push(latest.event);
   }
 
   return {
     eligible: true,
     reason: "eligible",
     consentEventId: consent.event.id ?? null,
-    suppressionEventId: suppression.event?.id ?? null
+    suppressionEventId: effectiveSuppressions.at(-1)?.id ?? null
   };
 }
