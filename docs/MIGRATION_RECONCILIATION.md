@@ -4,13 +4,12 @@
 **Checked:** 2027-01-01
 **State:** read-only recovery completed from `supabase_migrations.schema_migrations`; no production migration or schema changes applied.
 
-## Verified counts
+## Initial recovery snapshot (historical; superseded by the live follow-up below)
 
-- Supabase reports **30 applied migration versions**.
-- On `feature/paddle-live-billing`, the repository now tracks **30 applied migration SQL files** plus **3 unapplied staged migrations** (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`):
+The first read-only recovery snapshot reported **30 applied migration versions**. At that point, `feature/paddle-live-billing` tracked 30 applied migration SQL files plus three staged Paddle migrations. This historical snapshot is retained for audit context; use the later live follow-up section below for the current production count and deployment state.
   - **22** tracked files have exact version matches in Supabase (the original **8** exact matches on `main` plus the **14** applied migrations recovered verbatim from `supabase_migrations.schema_migrations`).
   - **8** tracked migration names exist in Supabase with matching SQL bodies, but the version timestamp in the repository filename differs from the applied version.
-- The 3 staged migrations (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`) exist only on the feature branch and remain **unapplied**.
+- At the time of that initial snapshot, the three Paddle foundation migrations listed above were staged and **unapplied**. The live follow-up below records their later application.
 
 The counts reconcile: 22 exact matches + 8 timestamp mismatches = 30 applied production migrations.
 
@@ -88,3 +87,23 @@ Supabase's current issue report lists leaked-password protection as disabled and
 ## Refund cancellation follow-up
 
 A fourth staged, unapplied migration, `20270101190000_paddle_refund_cancellations.sql`, records automatic subscription cancellations after approved full refunds. Apply it after the three earlier staged migrations and before deploying `paddle-webhook`.
+
+
+
+## Live follow-up verification — 2027-01-01 (after the original inventory)
+
+A fresh Supabase migration-ledger read reports **35 applied migrations**. The four Paddle foundation migrations and the subscription-lifecycle migration `20270102000000_paddle_subscription_lifecycle_events.sql` are applied in production:
+
+- `20270101160000_paddle_live_billing`
+- `20270101170000_paddle_adjustment_events`
+- `20270101180000_private_billing_rls_hardening`
+- `20270101190000_paddle_refund_cancellations`
+
+The next migration, `20270102010000_paddle_three_tier_plans.sql`, is staged on `integration/paddle-three-tier-pricing-v2` and is not applied. It adds Starter/Advanced entitlement values and the server-side campaign-kit quota ledger while preserving the lifecycle and refund-suspension rules already applied in production. Apply it only after explicit release approval and review of the exact migration file.
+
+A fresh Edge Function inventory shows 13 active functions. The deployed Paddle checkout, webhook, portal-session and campaign-generation functions are the original single-Pro foundation versions. They are not the new six-price Starter/Pro/Advanced implementation. The new public `paddle-pricing-config` function is not deployed. The legacy Stripe checkout and webhook functions also remain active; do not remove them without a separate migration/cutover plan.
+
+
+## Current feature staging snapshot — 2027-01-02
+
+Production has 35 applied versions, all matched exactly on current main. Main has one staged index migration (20270102020000). PR #36 adds five further migrations, versioned 20270102030000 through 20270102070000, all staged only and unapplied. Live growth schema and consent ledgers remain unchanged. CRM contact RLS and the id/email/phone columns were verified read-only.

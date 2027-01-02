@@ -307,3 +307,78 @@ test("describes Pro campaign generation as server-side and entitlement-verified"
   assert.match(ui, /generated securely on the server after your membership is verified/);
   assert.doesNotMatch(ui, /starter generator runs locally/i);
 });
+
+
+test("scorecard captures product costs and new customers without treating blanks as zero", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /scorecard-product-cost/);
+  assert.match(ui, /scorecard-other-costs/);
+  assert.match(ui, /scorecard-new-customers/);
+  assert.match(ui, /product_cost: optionalValue\("scorecard-product-cost"\)/);
+  assert.match(ui, /other_variable_costs: optionalValue\("scorecard-other-costs"\)/);
+  assert.match(ui, /new_customers: optionalValue\("scorecard-new-customers"\)/);
+  assert.match(ui, /Blank means unknown—not zero/);
+  assert.match(ui, /Actual CAC uses distinct new customers, not total orders/);
+});
+
+test("scorecard history reports incomplete contribution and actual new-customer CAC honestly", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /calculateCampaignEconomics\(row\)/);
+  assert.match(ui, /contributionAfterListedVariableCosts === null \? "Incomplete"/);
+  assert.match(ui, /economics\.actualCAC === null \? "—"/);
+  assert.match(ui, /product_cost,other_variable_costs,new_customers/);
+});
+
+
+test("campaign economics migration preserves unknown historical values as NULL", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102030000_growth_campaign_economics.sql", import.meta.url), "utf8");
+  assert.match(migration, /add column if not exists product_cost numeric\(12,2\)/);
+  assert.match(migration, /add column if not exists other_variable_costs numeric\(12,2\)/);
+  assert.match(migration, /add column if not exists new_customers integer/);
+  assert.doesNotMatch(migration, /product_cost numeric\(12,2\) not null|other_variable_costs numeric\(12,2\) not null|new_customers integer not null/);
+  assert.match(migration, /NULL means the owner has not supplied the figure/);
+});
+
+
+test("scorecard collects first-purchase metrics separately from total campaign outcomes", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  for (const id of ["scorecard-first-orders","scorecard-first-revenue","scorecard-first-discounts","scorecard-first-refunds"]) {
+    assert.match(ui, new RegExp(id));
+  }
+  assert.match(ui, /first_time_orders: optionalValue\("scorecard-first-orders"\)/);
+  assert.match(ui, /first_time_gross_revenue: optionalValue\("scorecard-first-revenue"\)/);
+  assert.match(ui, /firstTimeNetRevenue/);
+  assert.match(ui, /Repeat-customer net revenue \(derived\)/);
+  assert.match(ui, /first_time_orders,first_time_gross_revenue,first_time_discounts,first_time_refunds/);
+});
+
+test("first-order outcomes migration preserves unknown history as NULL", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102040000_first_order_outcomes.sql", import.meta.url), "utf8");
+  assert.match(migration, /add column if not exists first_time_orders integer/);
+  assert.match(migration, /add column if not exists first_time_gross_revenue numeric/);
+  assert.match(migration, /add column if not exists first_time_discounts numeric/);
+  assert.match(migration, /add column if not exists first_time_refunds numeric/);
+  assert.doesNotMatch(migration, /not null|default 0/i);
+});
+
+
+test("scorecard collects all first-purchase variable costs and displays cohort contribution", () => {
+  const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
+  for (const id of ["scorecard-first-product-cost","scorecard-first-fulfillment","scorecard-first-fees","scorecard-first-other-costs"]) {
+    assert.match(ui, new RegExp(id));
+  }
+  assert.match(ui, /first_time_product_cost: optionalValue\("scorecard-first-product-cost"\)/);
+  assert.match(ui, /first_time_fulfillment_cost: optionalValue\("scorecard-first-fulfillment"\)/);
+  assert.match(ui, /first_time_platform_fees: optionalValue\("scorecard-first-fees"\)/);
+  assert.match(ui, /first_time_other_variable_costs: optionalValue\("scorecard-first-other-costs"\)/);
+  assert.match(ui, /First-time cohort contribution after campaign spend/);
+  assert.match(ui, /first_time_product_cost,first_time_fulfillment_cost,first_time_platform_fees,first_time_other_variable_costs/);
+});
+
+test("first-time contribution migration keeps all cohort cost fields nullable", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102050000_first_order_contribution.sql", import.meta.url), "utf8");
+  for (const column of ["first_time_product_cost","first_time_fulfillment_cost","first_time_platform_fees","first_time_other_variable_costs"]) {
+    assert.match(migration, new RegExp("add column if not exists " + column + " numeric"));
+  }
+  assert.doesNotMatch(migration, /not null|default 0/i);
+});
