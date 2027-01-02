@@ -51,7 +51,7 @@ test("inventory allowance shows the five-item free limit and no limit for Pro an
 });
 
 test("inventory database errors become plain messages", () => {
-  assert.match(inventoryErrorMessage("FREE_ACTIVE_INVENTORY_LIMIT: Free accounts can keep up to 5 active inventory items."), /up to 5 active inventory items/);
+  assert.match(inventoryErrorMessage("FREE_ACTIVE_INVENTORY_LIMIT: Free and Starter accounts can keep up to 5 active inventory items."), /up to 5 active inventory items/);
   assert.match(inventoryErrorMessage("SALE_RECORD_INCOMPLETE: Record..."), /sale price, fees/);
   assert.equal(inventoryErrorMessage(""), "The inventory change could not be saved.");
   assert.equal(inventoryErrorMessage("network down"), "network down");
