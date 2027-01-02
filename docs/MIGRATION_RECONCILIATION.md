@@ -4,13 +4,12 @@
 **Checked:** 2027-01-01
 **State:** read-only recovery completed from `supabase_migrations.schema_migrations`; no production migration or schema changes applied.
 
-## Verified counts
+## Initial recovery snapshot (historical; superseded by the live follow-up below)
 
-- Supabase reports **30 applied migration versions**.
-- On `feature/paddle-live-billing`, the repository now tracks **30 applied migration SQL files** plus **3 unapplied staged migrations** (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`):
+The first read-only recovery snapshot reported **30 applied migration versions**. At that point, `feature/paddle-live-billing` tracked 30 applied migration SQL files plus three staged Paddle migrations. This historical snapshot is retained for audit context; use the later live follow-up section below for the current production count and deployment state.
   - **22** tracked files have exact version matches in Supabase (the original **8** exact matches on `main` plus the **14** applied migrations recovered verbatim from `supabase_migrations.schema_migrations`).
   - **8** tracked migration names exist in Supabase with matching SQL bodies, but the version timestamp in the repository filename differs from the applied version.
-- The 3 staged migrations (`20270101160000_paddle_live_billing.sql`, `20270101170000_paddle_adjustment_events.sql`, and `20270101180000_private_billing_rls_hardening.sql`) exist only on the feature branch and remain **unapplied**.
+- At the time of that initial snapshot, the three Paddle foundation migrations listed above were staged and **unapplied**. The live follow-up below records their later application.
 
 The counts reconcile: 22 exact matches + 8 timestamp mismatches = 30 applied production migrations.
 
