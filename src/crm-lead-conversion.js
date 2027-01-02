@@ -3,7 +3,7 @@ export function buildWebsiteInquiryContact(inquiry, userId) {
   const full_name = String(inquiry.full_name || "").trim();
   const email = String(inquiry.email || "").trim().toLowerCase();
   if (!full_name || full_name.length > 160) throw new Error("The inquiry name is invalid.");
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     throw new Error("The inquiry email is invalid.");
   }
   return {
