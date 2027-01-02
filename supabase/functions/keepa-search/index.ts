@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   // bounded payment-recovery window. Legacy Power keeps its previous status rule.
   const legacyPower = entitlement?.plan === "power" && ["active", "trialing"].includes(entitlement.status);
   if (!legacyPower && !hasActiveProEntitlement(entitlement)) {
-    return reply({ error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }, 402);
+    return reply({ error: "An active BUY SMART Pro, Advanced or legacy Power subscription is required for paid marketplace research." }, 402);
   }
   const declaredLength = Number(req.headers.get("content-length") ?? "0");
   if (declaredLength > 4096) return reply({ error: "Request too large" }, 413);
