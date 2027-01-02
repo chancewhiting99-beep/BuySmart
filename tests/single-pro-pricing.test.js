@@ -40,6 +40,8 @@ test("webhook keeps legacy subscriptions mapped but no retired price can be purc
   assert.match(webhook, /PADDLE_PRICE_PRO/);
   assert.match(webhook, /PADDLE_PRICE_STARTER_MONTH/);
   assert.match(webhook, /PADDLE_PRICE_ADVANCED_MONTH/);
+  assert.match(webhook, /LEGACY_SUBSCRIPTION_CUTOFF/);
+  assert.match(webhook, /subscription\.created_at/);
   assert.match(webhook, /p_plan: plan/);
   assert.match(checkout, /body\.plan !== "pro"/);
 });
