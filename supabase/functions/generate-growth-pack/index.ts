@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const quota = await quotaResponse.json().catch(() => null);
     if (!quota?.allowed) {
       if (quota?.reason === "monthly_limit_reached") return json({ error: "You have used this month’s " + quota.limit + " campaign kits. Your allowance resets at the start of next month.", usage: quota }, 429);
-      return json({ error: "An active Starter, Pro or Advanced subscription is required to generate a complete campaign kit.", usage: quota }, 403);
+      return json({ error: "An active BUY SMART Pro subscription is required to generate a complete campaign kit.", usage: quota }, 403);
     }
     return json({ pack, usage: quota });
   } catch {
