@@ -41,15 +41,13 @@ test("terms, refund and pricing policy include the Paddle Merchant of Record dis
   for (const slug of ["terms", "refunds", "pricing"]) assert.ok((await read(pages[slug])).includes(MOR), slug);
 });
 
-test("static pricing fallback lists all three plans and six base price points", async () => {
+test("static pricing fallback describes one Pro monthly offer and locked checkout", async () => {
   const html = await read(pages.pricing);
-  assert.match(html, /Starter/);
   assert.match(html, /Pro/);
-  assert.match(html, /Advanced/);
-  for (const price of ["$9", "$90", "$19", "$190", "$39", "$390"]) assert.ok(html.includes(price), price);
-  assert.match(html, /5 complete campaign kits/);
-  assert.match(html, /25 complete campaign kits/);
-  assert.match(html, /100 complete campaign kits/);
+  assert.match(html, /\$19/);
+  assert.match(html, /25 complete campaign kits per calendar month/);
+  assert.match(html, /checkout is not yet activated/i);
+  assert.doesNotMatch(html, /Starter|Advanced|annual|yearly/i);
   assert.match(html, /href="\/terms\.html"/);
   assert.match(html, /href="\/refunds\.html"/);
 });
