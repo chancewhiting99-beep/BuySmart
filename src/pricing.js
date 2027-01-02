@@ -9,7 +9,7 @@ function render() {
         <div class="plan-kicker">ONE CLEAR PLAN</div>
         <h2>Pro</h2>
         <p>A complete campaign engine for independent ecommerce businesses.</p>
-        <div class="price">$19 <small>USD / month</small></div>
+        <div class="price">$19 <small>USD / month · proposed</small></div>
         <ul>
           <li>25 complete campaign kits each calendar month</li>
           <li>Buyer and offer briefs</li>
@@ -24,7 +24,7 @@ function render() {
       </section>
     </div>
     <p class="pricing-footnote">A free workspace is available for offer planning, manual scorecards and contribution checks. Pro campaign kits are editable drafts for your review. BUY SMART does not send messages, publish posts, connect a store or guarantee business results. Taxes, if applicable, are calculated by Paddle at checkout.</p>`;
-  if (status) status.textContent = "Pro is $19 USD per month. Secure Paddle checkout remains disabled until the Live catalog, webhook and entitlement flow have been independently verified and the owner approves activation.";
+  if (status) status.textContent = "The proposed Pro price is $19 USD per month, pending owner approval. Secure Paddle checkout remains disabled until the Live catalog, webhook and entitlement flow have been independently verified and the owner approves activation.";
 }
 
 render();
