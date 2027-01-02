@@ -27,3 +27,10 @@ test("old Stripe checkout cannot create new BUY SMART subscriptions", async () =
   assert.match(source, /Stripe checkout has been retired for BUY SMART/);
   assert.doesNotMatch(source, /api\.stripe\.com\/v1\/checkout\/sessions|STRIPE_SECRET_KEY/);
 });
+
+test("Supabase function auth modes keep retired endpoints safe", async () => {
+  const config = await read("supabase/config.toml");
+  assert.match(config, /\[functions\.buy-smart-app\][\s\S]*?verify_jwt = false/);
+  assert.match(config, /\[functions\.stripe-checkout\][\s\S]*?verify_jwt = true/);
+  assert.match(config, /\[functions\.stripe-webhook\][\s\S]*?verify_jwt = false/);
+});
