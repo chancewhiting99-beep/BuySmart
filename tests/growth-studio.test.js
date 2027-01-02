@@ -317,7 +317,7 @@ test("scorecard captures product costs and new customers without treating blanks
   assert.match(ui, /product_cost: optionalValue\("scorecard-product-cost"\)/);
   assert.match(ui, /other_variable_costs: optionalValue\("scorecard-other-costs"\)/);
   assert.match(ui, /new_customers: optionalValue\("scorecard-new-customers"\)/);
-  assert.match(ui, /blank values remain unknown, not zero/);
+  assert.match(ui, /Blank means unknown—not zero/);
   assert.match(ui, /Actual CAC uses distinct new customers, not total orders/);
 });
 
