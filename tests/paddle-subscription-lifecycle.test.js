@@ -206,7 +206,8 @@ test("legacy three-tier price IDs are accepted only for existing webhooks, never
   assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
   assert.match(webhook, /PADDLE_PRICE_PRO/);
   assert.match(checkout, /PADDLE_PRICE_PRO/);
-  assert.match(webhook, /PADDLE_PRICE_STARTER_MONTH|PADDLE_PRICE_ADVANCED_MONTH/);\n  assert.doesNotMatch(checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
+  assert.match(webhook, /PADDLE_PRICE_STARTER_MONTH|PADDLE_PRICE_ADVANCED_MONTH/);
+  assert.doesNotMatch(checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
 });
 
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {
