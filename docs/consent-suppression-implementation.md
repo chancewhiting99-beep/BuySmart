@@ -11,7 +11,7 @@
 - A grant requires the exact disclosure text and a policy version.
 - Consent and suppression evidence is append-only for application roles: authenticated users receive SELECT and INSERT only, with no UPDATE/DELETE grants or policies.
 - Tenant ownership is checked on every read and insert; an event cannot be attached to another user's contact.
-- Provider webhook source values cannot be fabricated by authenticated client inserts. Provider event IDs have a unique constraint for future idempotent webhook ingestion.
+- Provider webhook source values cannot be fabricated by authenticated client inserts. Provider-scoped event IDs have unique constraints in both ledgers for future idempotent webhook ingestion.
 - Event timestamps are stamped by a database trigger, not trusted from browser input.
 - Deleting a CRM contact nulls the event's contact link rather than deleting its evidence.
 - `src/consent-eligibility.js` provides a pure, read-only, fail-closed eligibility evaluator. It rejects missing consent, wrong channel/purpose, revoked consent, active suppression, invalid evidence timestamps, incomplete grant evidence, tenant mismatch and missing destination details.
@@ -22,7 +22,7 @@
 - This is a recording and decision foundation, not legal certification that consent was validly obtained.
 - A manually entered event is owner-recorded evidence, not independently verified recipient action. The source field is provenance metadata, not cryptographic proof.
 - There is no provider webhook adapter, unsubscribe endpoint, email/SMS provider connection, segmentation engine, journey scheduler or send capability in this change.
-- The eligibility evaluator is not yet wired to a dispatch endpoint because no dispatch endpoint exists. No marketing message can be sent by this feature.
+- A suppression release does not by itself restore eligibility: the evaluator requires a fresh, evidenced consent grant after the release. The eligibility evaluator is not yet wired to a dispatch endpoint because no dispatch endpoint exists. No marketing message can be sent by this feature.
 - CRM UI capture and customer-facing consent forms remain a follow-on step. Until that UI exists and the schema is safely deployed, this is not a complete customer workflow.
 
 ## Database rollout gate
