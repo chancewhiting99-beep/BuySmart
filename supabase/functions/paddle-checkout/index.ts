@@ -1,3 +1,4 @@
+import { createCheckoutTransaction } from "../_shared/launch-discount.js";
 import { hasActivePaidEntitlement } from "../_shared/paid-entitlement.js";
 import { buildCheckoutCustomData } from "../_shared/checkout-attribution.js";
 
@@ -97,20 +98,20 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!APP_ORIGIN.startsWith("https://")) return json({ error: "Live checkout requires an HTTPS application origin" }, 503);
-  const transactionResponse = await fetch("https://api.paddle.com/transactions", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + paddleKey, "Paddle-Version": "1", "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const { response: transactionResponse, discountApplied, offerUnavailable } = await createCheckoutTransaction({
+    paddleKey,
+    interval,
+    transaction: {
       items: [{ price_id: priceId, quantity: 1 }],
       collection_mode: "automatic",
       custom_data: buildCheckoutCustomData({ user_id: user.id, plan, interval, product: "BUY SMART" }, body),
       checkout: { url: APP_ORIGIN + "/pricing.html" },
-    }),
+    },
   });
   const transactionPayload = await transactionResponse.json().catch(() => ({}));
   const transactionId = transactionPayload?.data?.id;
   if (!transactionResponse.ok || typeof transactionId !== "string" || !/^txn_[a-z0-9]{26}$/i.test(transactionId)) {
     return json({ error: "Paddle could not prepare a secure live checkout. No payment was confirmed." }, 502);
   }
-  return json({ transaction_id: transactionId, price_id: priceId, plan, interval });
+  return json({ transaction_id: transactionId, price_id: priceId, plan, interval, discount_applied: discountApplied, offer_unavailable: offerUnavailable });
 });

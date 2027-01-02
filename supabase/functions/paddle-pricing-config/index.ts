@@ -1,3 +1,5 @@
+import { launchDiscountAvailable } from "../_shared/launch-discount.js";
+
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
   "Content-Type": "application/json",
@@ -26,7 +28,10 @@ Deno.serve(async (req: Request) => {
     ?? req.headers.get("x-country-code");
   const countryCode = country && /^[A-Za-z]{2}$/.test(country) && country.toUpperCase() !== "OT"
     ? country.toUpperCase() : null;
+  const paddleKey = Deno.env.get("PADDLE_API_KEY");
+  const launchOfferAvailable = paddleKey ? await launchDiscountAvailable(paddleKey) : null;
   return json({
+    launch_offer_available: launchOfferAvailable,
     price_ids: {
       starter_month: values[0], starter_year: values[1],
       pro_month: values[2], pro_year: values[3],
