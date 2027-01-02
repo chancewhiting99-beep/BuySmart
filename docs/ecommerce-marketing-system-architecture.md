@@ -72,7 +72,7 @@ Provider-specific integration status, scopes and rollout gates are tracked in [p
 ### Stage 1 — source-of-truth and product shell
 - Make Growth Studio the primary signed-in experience.
 - Remove reseller positioning from all public, sign-in, navigation and documentation surfaces.
-- Keep the existing legacy modules out of primary navigation until their removal and data-retention impact are assessed.
+- Remove reseller-only UI, agent actions and provider endpoints from the customer product. Retain historical tables without deleting rows; revoke client Data API privileges through a reviewed migration.
 - Require green tests and production build before merging.
 
 ### Stage 2 — campaign and customer foundations
@@ -103,8 +103,8 @@ A feature is production-ready only when:
 ## Current blockers and newly discovered risks
 
 - The ecommerce-positioned shell and navigation changes are already merged to `main`; the previous statement that the corrected branch had not reached `main` was stale and is withdrawn.
-- Production database migration history remains unreconciled: 30 applied entries versus 16 tracked migration files, including 14 missing historical files and eight timestamp mismatches. See [database migration reconciliation](./database-migration-reconciliation.md).
-- **Legacy reseller tables remain API-accessible to authenticated users** even though their screens are no longer in primary navigation. Tables include `inventory_items`, `marketplace_listings`, `marketplace_search_audit` and `sourcing_opportunities`; RLS and owner policies exist, but navigation hiding is not API decommissioning. Before revoking access or dropping data, inventory dependencies, retention obligations and user impact; then retire intentionally in a reviewed migration.
+- The live migration ledger currently matches the 37 tracked migration versions on `main`; this PR adds migration `20270102040000` as the 38th tracked change. See [database migration reconciliation](./database-migration-reconciliation.md).
+- **Legacy reseller data is being retired without deletion.** A read-only production review found zero rows in `inventory_items`, `marketplace_listings`, `marketplace_search_audit`, `sourcing_opportunities`, `comparable_sales` and `evidence_verification_events`. The new migration revokes `PUBLIC`, `anon` and `authenticated` table privileges while retaining tables, rows, RLS policies and service-role access for audit/rollback. It must be applied after the source PR is merged and reviewed.
 - Current Supabase security advisor findings include leaked-password protection disabled and two service-only worker tables with RLS but no policies. The latter is consistent with their current lack of anon/authenticated grants; do not add broad policies to silence the lint.
 - Current performance advisor reports three `website_inquiries` owner policies that may re-evaluate auth expressions per row and one unindexed foreign key on `agent_outcomes`. Review exact live policy definitions and query patterns before changing them.
 - The public inquiry function still has a non-atomic count-then-insert rate limit and trusts `x-forwarded-for`; harden only after verifying the trusted proxy contract.
