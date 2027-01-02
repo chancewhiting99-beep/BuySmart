@@ -39,3 +39,18 @@ ul{padding-left:22px}
 .pricing-status{min-height:24px;color:var(--muted);font-size:14px;margin:14px 0}
 .pricing-footnote{font-size:13px;color:var(--muted);margin:20px 0}
 .empty{color:var(--muted);padding:20px;text-align:center}
+
+.templates-wrap{max-width:1080px}
+.template-bundle{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin:18px 0}
+.template-bundle h2{margin:6px 0}
+.template-bundle p{margin:0;max-width:640px}
+.template-bundle-buy{text-align:right}
+.template-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:stretch}
+.template-card{display:flex;flex-direction:column;min-width:0}
+.template-card h2{margin:6px 0}
+.template-card ul{flex:1}
+.template-img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;background:#fff}
+.template-card .subscribe-button,.template-bundle .subscribe-button{width:100%}
+.template-download{text-align:center;padding:12px 0}
+.template-download-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:20px 0}
+.template-download .subscribe-button.primary{color:#fff}

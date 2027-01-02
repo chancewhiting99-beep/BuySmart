@@ -1,6 +1,7 @@
 import { verifyPaddleSignature } from "../_shared/paddle-webhook-signature.js";
 import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../_shared/paddle-adjustment.js";
 import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../_shared/paddle-refund-cancellation.js";
+import { adjustmentTransactionId, classifyAdjustmentTransaction } from "../_shared/paddle-adjustment-scope.js";
 
 const PRICE_ENV = [
   ["PADDLE_PRICE_STARTER_MONTH", "starter"], ["PADDLE_PRICE_STARTER_YEAR", "starter"],
@@ -34,7 +35,7 @@ Deno.serve(async (req: Request) => {
   if (!event?.event_id || !event?.event_type || !event?.occurred_at || !event?.data) {
     return new Response("Malformed Paddle event", { status: 400 });
   }
-  if (isPaddleAdjustmentEvent(event.event_type)) return await handleAdjustment(event, supabaseUrl, serviceRoleKey);
+  if (isPaddleAdjustmentEvent(event.event_type)) return await handleAdjustment(event, supabaseUrl, serviceRoleKey, priceToPlan);
   // Customer and transaction notifications are acknowledged but do not grant
   // entitlements. The signed subscription lifecycle event is the source of truth.
   if (["customer.created", "customer.updated", "transaction.completed"].includes(event.event_type)) {
@@ -77,13 +78,19 @@ Deno.serve(async (req: Request) => {
   return new Response("ok", { status: 200 });
 });
 
-async function handleAdjustment(event: any, supabaseUrl: string, serviceRoleKey: string) {
+async function handleAdjustment(event: any, supabaseUrl: string, serviceRoleKey: string, priceToPlan: any) {
   const decision = classifyPaddleAdjustment(event);
   if (decision.outcome === "ignored") return new Response("Ignored", { status: 200 });
   if (decision.outcome !== "process") return new Response("Malformed Paddle adjustment event", { status: 400 });
   if (typeof event.event_id !== "string" || Number.isNaN(Date.parse(event.occurred_at))) {
     return new Response("Malformed Paddle adjustment event", { status: 400 });
   }
+  // Only adjustments on a transaction that contains a BUY SMART plan price may
+  // change BUY SMART access. Adjustments for other products sold through the
+  // same Paddle account (one-time templates, and so on) are acknowledged and ignored.
+  const scope = await adjustmentScope(event, priceToPlan);
+  if (scope === "other") return new Response("Ignored; adjustment is not for a BUY SMART plan", { status: 200 });
+  if (scope !== "buysmart") return new Response("Could not verify the adjusted transaction", { status: 500 });
   const rpcResponse = await fetch(supabaseUrl + "/rest/v1/rpc/apply_paddle_adjustment", {
     method: "POST",
     headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey, "Content-Type": "application/json" },
@@ -107,4 +114,28 @@ async function handleAdjustment(event: any, supabaseUrl: string, serviceRoleKey:
     }
   }
   return new Response("ok", { status: 200 });
+}
+
+// Looks up the adjusted transaction in Paddle Live and checks its prices.
+// "unknown" (lookup failed) returns 500 so Paddle retries instead of losing a
+// genuine BUY SMART refund.
+async function adjustmentScope(event: any, priceToPlan: any) {
+  const transactionId = adjustmentTransactionId(event);
+  // Without a transaction reference the product cannot be checked; keep the
+  // previous BUY SMART adjustment behavior.
+  if (!transactionId) return "buysmart";
+  const apiKey = Deno.env.get("PADDLE_API_KEY");
+  if (!apiKey) return "unknown";
+  try {
+    const response = await fetch("https://api.paddle.com/transactions/" + encodeURIComponent(transactionId), {
+      headers: { Authorization: "Bearer " + apiKey, "Paddle-Version": "1" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 404) return "other";
+    if (!response.ok) return "unknown";
+    const payload = await response.json().catch(() => null);
+    return classifyAdjustmentTransaction(payload?.data, priceToPlan);
+  } catch {
+    return "unknown";
+  }
 }
