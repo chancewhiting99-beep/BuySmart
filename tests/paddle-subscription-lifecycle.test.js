@@ -18,7 +18,12 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
-    PADDLE_PRICE_PRO: "pri_test",
+    PADDLE_PRICE_STARTER_MONTH: "pri_starter_month",
+    PADDLE_PRICE_STARTER_YEAR: "pri_starter_year",
+    PADDLE_PRICE_PRO_MONTH: "pri_pro_month",
+    PADDLE_PRICE_PRO_YEAR: "pri_pro_year",
+    PADDLE_PRICE_ADVANCED_MONTH: "pri_advanced_month",
+    PADDLE_PRICE_ADVANCED_YEAR: "pri_advanced_year",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
   };
@@ -38,7 +43,7 @@ function setup(options = {}) {
     verifyPaddleSignature, classifyPaddleAdjustment, isPaddleAdjustmentEvent,
   });
 
-  async function send(eventType, status, overrides = {}, validSignature = true) {
+  async function send(eventType, status, overrides = {}, validSignature = true, priceId = "pri_pro_month") {
     const event = {
       event_id: "evt_" + eventType,
       event_type: eventType,
@@ -48,7 +53,7 @@ function setup(options = {}) {
         customer_id: customer,
         custom_data: { user_id: userId },
         status,
-        items: [{ price: { id: "pri_test" }, quantity: 1 }],
+        items: [{ price: { id: priceId }, quantity: 1 }],
         current_billing_period: status === "canceled" ? null : { ends_at: periodEnd },
         ...overrides,
       },
@@ -88,13 +93,28 @@ for (const [eventType, status] of lifecycle) {
       p_user_id: userId,
       p_customer_id: customer,
       p_subscription_id: subscription,
-      p_price_id: "pri_test",
+      p_price_id: "pri_pro_month",
       p_plan: "pro",
       p_status: status,
       p_period_end: status === "canceled" ? null : periodEnd,
     });
   });
 }
+
+
+test("Starter, Pro and Advanced prices map to the matching subscription entitlements", async () => {
+  for (const [plan, priceId] of [
+    ["starter", "pri_starter_month"],
+    ["pro", "pri_pro_month"],
+    ["advanced", "pri_advanced_month"],
+  ]) {
+    const h = setup();
+    const response = await h.send("subscription.updated", "active", {}, true, priceId);
+    assert.equal(response.status, 200);
+    assert.equal(h.calls[0].body.p_plan, plan);
+    assert.equal(h.calls[0].body.p_price_id, priceId);
+  }
+});
 
 test("scheduled cancellation is forwarded as the active subscription update", async () => {
   const h = setup();
@@ -158,6 +178,9 @@ test("lifecycle migration preserves the existing sync, ordering, and permission 
     "subscription.created", "subscription.updated", "subscription.canceled",
     "subscription.past_due", "subscription.paused",
   ]);
-  const normalize = (sql) => extract(sql).replace(/p_event_type not in \([\s\S]*?\)/, "p_event_type not in (...)");
+  const normalize = (sql) => extract(sql)
+    .replace(/p_event_type not in \([\s\S]*?\)/, "p_event_type not in (...)")
+    .replace(/p_plan is distinct from 'pro'|p_plan not in \([\s\S]*?\)/, "p_plan validation");
+  assert.match(updated, /p_plan not in \('starter', 'pro', 'advanced'\)/);
   assert.equal(normalize(updated), normalize(original));
 });

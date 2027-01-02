@@ -130,7 +130,7 @@ test("subscription lifecycle sync cannot restore Pro while an adjustment suspens
 test("checkout refuses to collect payment when account provisioning is suspended", () => {
   const source = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
   assert.match(source, /rpc\/get_paddle_access_suspension/);
-  assert.match(source, /if \(accessSuspended\) return json/);
+  assert.match(source, /if \(suspended !== false\) return json/);
   assert.ok(source.indexOf("get_paddle_access_suspension") < source.indexOf("api.paddle.com/transactions"));
 });
 

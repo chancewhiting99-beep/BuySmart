@@ -2,6 +2,7 @@
 // Omit the optional Supabase client metadata header so browsers can call them.
 const COMPATIBLE_FUNCTIONS = new Set([
   "paddle-checkout",
+  "paddle-pricing-config",
   "paddle-portal-session",
   "generate-growth-pack",
   "keepa-search",

@@ -9,19 +9,19 @@ export function normalizeTab(tab) {
 
 const MAX_PAST_DUE_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
 
-// Mirrors the inventory database trigger: plan pro or power, status active or trialing.
+// Mirrors the inventory database trigger: Pro, Advanced or legacy Power, status active or trialing.
 export function hasPaidPlan(entitlement) {
   if (!entitlement) return false;
-  return ["pro", "power"].includes(entitlement.plan) && ["active", "trialing"].includes(entitlement.status);
+  return ["pro", "advanced", "power"].includes(entitlement.plan) && ["active", "trialing"].includes(entitlement.status);
 }
 
 // Mirrors the deployed keepa-search Pro check (supabase/functions/_shared/pro-entitlement.js):
-// Pro must be active or trialing with a future period end, or past_due synced within 30 days.
+// Pro and Advanced must be active or trialing with a future period end, or past_due synced within 30 days.
 // Legacy Power keeps the simple active/trialing rule.
 export function hasMarketplaceProAccess(entitlement, now = Date.now()) {
   if (!entitlement) return false;
   if (entitlement.plan === "power") return ["active", "trialing"].includes(entitlement.status);
-  if (entitlement.plan !== "pro") return false;
+  if (!["pro", "advanced"].includes(entitlement.plan)) return false;
   if (entitlement.status === "past_due") {
     const synced = Date.parse(entitlement.updated_at || "");
     return Number.isFinite(synced) && synced <= now && now - synced <= MAX_PAST_DUE_ACCESS_MS;
@@ -42,7 +42,7 @@ export function inventoryAllowance(items, entitlement) {
 export function inventoryErrorMessage(message) {
   const text = String(message || "");
   if (text.includes("FREE_ACTIVE_INVENTORY_LIMIT")) {
-    return "Free accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro removes this limit.";
+    return "Free and Starter accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro and Advanced remove this limit.";
   }
   if (text.includes("SALE_RECORD_INCOMPLETE")) {
     return "Record the actual sale price, fees, other costs and sold date before closing an item.";
@@ -99,8 +99,8 @@ export function keepaErrorMessage(status, body) {
     return "Amazon research is not set up yet because the data provider has not been connected. Nothing was charged and no search was run. Please try again later.";
   }
   if (status === 503) return "Amazon research is temporarily unavailable. Please try again later.";
-  if (status === 402 || /Pro or Power subscription is required/i.test(serverText)) {
-    return "Amazon US marketplace research is a BUY SMART Pro feature. Your account does not have an active Pro subscription.";
+  if (status === 402 || /subscription is required for paid marketplace research/i.test(serverText)) {
+    return "Amazon US marketplace research is included with BUY SMART Pro and Advanced (and legacy Power accounts). Your account does not have an active eligible subscription.";
   }
   if (status === 401) return "Your session has expired. Sign in again to search.";
   if (status === 429) return "Too many searches. Wait a minute and try again.";

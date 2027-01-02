@@ -10,7 +10,7 @@ It is a product for ecommerce and digital-product businesses, not a reseller sou
 
 ## Current product capabilities
 
-- **Campaign Studio:** free offer planning and campaign-readiness checks, plus a Pro campaign-kit generator that prepares buyer and offer briefs, landing-page copy, social drafts, lifecycle-message drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
+- **Campaign Studio:** free offer planning and campaign-readiness checks, plus paid-plan campaign-kit generation: Starter includes 5 complete kits per calendar month, Pro includes 25, and Advanced includes 100. Pro and Advanced also include buyer and offer briefs, landing-page copy, social and email drafts, a seven-day launch calendar, customer-journey branches, tracking-event definitions and a buyer action guide.
 - **Margin-Safe Promotion Planner:** calculates a maximum discount from owner-entered selling price, product cost, fees, fulfillment, other variable costs and target contribution.
 - **Private campaign library:** saves campaign drafts to the authenticated account.
 - **Growth Scorecard:** records manually entered visits, leads, clicks, orders, revenue, refunds, discounts, fulfillment, platform fees and marketing spend. Attribution is manual and not independently verified.
@@ -23,9 +23,11 @@ The current product does not automatically send email/SMS, publish social posts,
 
 ## Billing and release status
 
-Paddle Live is the selected payment provider. A Paddle billing implementation is under review in [PR #13](https://github.com/chancewhiting99-beep/BuySmart/pull/13); its code and tests are not equivalent to a live billing launch. No live Paddle product or price, production credentials, webhook destination or checkout activation has been configured. The production checkout kill switch remains off. Do not advertise checkout as available until the Paddle account, domain, database migration, server secrets, webhook processing, deployment and controlled end-to-end test are complete.
+Paddle Billing is the selected payment provider. The original single-Pro Paddle foundation (checkout, webhook, customer portal and signature/refund handling) is present in Supabase as active Edge Functions, and the four foundation migrations are recorded in the live database. Those deployed functions still implement the original Pro-only offer; they are not the new three-tier checkout.
 
-The proposed Pro price is $19 USD/month, subject to final owner approval and live Paddle configuration. No customer charge or subscription should be claimed unless verified in Paddle.
+The Starter / Pro / Advanced implementation is staged in [PR #27](https://github.com/chancewhiting99-beep/BuySmart/pull/27). The approved USD price points are Starter $9/month or $90/year, Pro $19/month or $190/year, and Advanced $39/month or $390/year. It adds Paddle-localized monthly/annual pricing, server-verified recurring prices, signed webhook tier mapping, and server-enforced campaign-kit quotas of 5 / 25 / 100 per UTC calendar month.
+
+The three-tier PR is not deployed. Its quota migration is not applied, the public pricing-config Edge Function is not deployed, and the six Live price IDs and client token have not been verified in this session. Paddle account settings and credentials are not accessible through a connected Paddle account tool here. The deployed checkout has a server-side activation gate, but its current secret value was not readable in this session. Do not advertise paid checkout as available until the Live account/domain, all six prices, credentials, webhook destination, migration, deployment, localized preview and authenticated checkout flow have been verified. No customer charge or subscription should be claimed unless independently verified in Paddle.
 
 ## Product architecture
 
