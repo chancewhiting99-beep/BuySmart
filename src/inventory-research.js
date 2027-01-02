@@ -1,7 +1,7 @@
-// Helpers for the restored Inventory and Amazon research (Keepa) workspace tabs.
-// Pure functions so they can be unit tested without a browser or network.
+// Legacy reseller-research helpers retained for compatibility and regression coverage.
+// These tabs are intentionally not exposed in the current ecommerce-marketing workspace.
 
-export const WORKSPACE_TABS = ["growth", "crm", "inventory", "marketplace", "billing"];
+export const WORKSPACE_TABS = ["growth", "crm", "billing"];
 
 export function normalizeTab(tab) {
   return WORKSPACE_TABS.includes(tab) ? tab : "growth";
