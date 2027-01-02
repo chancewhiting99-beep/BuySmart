@@ -71,6 +71,7 @@ async function recordActivity(input: {
 }
 
 const PROVIDER_TIMEOUT_MS = 60000;
+const AI_UNAVAILABLE_MESSAGE = "AI agents are coming soon. This run was not counted against your daily limit.";
 
 async function refundQuota(userId: string) {
   if (!SERVICE_ROLE_KEY) return;
@@ -137,7 +138,7 @@ Deno.serve(async (req: Request) => {
   const user = await authCheck.json();
 
   const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) return reply({ error: "AI runtime is not configured. Add OPENAI_API_KEY as a Supabase Edge Function secret using the secure dashboard." }, 503);
+  if (!apiKey) return reply({ error: "AI agents are coming soon. No daily run was used.", reason: "not_configured" }, 503);
 
   const declaredLength = Number(req.headers.get("content-length") ?? "0");
   if (declaredLength > 20000) return reply({ error: "Request too large" }, 413);
@@ -226,9 +227,7 @@ Deno.serve(async (req: Request) => {
     });
     await refundQuota(user.id);
     return reply({
-      error: timedOut
-        ? "The AI specialist took too long to answer. This run was not counted against your daily limit; please try again."
-        : "The AI specialist could not be reached. This run was not counted against your daily limit; please try again.",
+      error: AI_UNAVAILABLE_MESSAGE,
       reason: timedOut ? "provider_timeout" : "provider_unreachable"
     }, timedOut ? 504 : 502);
   }
@@ -250,9 +249,7 @@ Deno.serve(async (req: Request) => {
     console.error("AI provider request failed", response.status, data.error?.code ?? data.error?.type ?? "");
     const configurationProblem = response.status === 401 || response.status === 403 || response.status === 404;
     return reply({
-      error: configurationProblem
-        ? "The AI service is not configured correctly on the server. This run was not counted against your daily limit."
-        : "The AI service could not complete this request. This run was not counted against your daily limit; please try again shortly.",
+      error: AI_UNAVAILABLE_MESSAGE,
       reason: configurationProblem ? "provider_configuration" : "provider_error",
       provider_status: response.status
     }, 502);
@@ -269,7 +266,7 @@ Deno.serve(async (req: Request) => {
       taskFingerprint, responseId: data.id ?? null, inputTokens, outputTokens, cachedInputTokens, providerCostUsd, pricingBasis, latencyMs
     });
     await refundQuota(user.id);
-    return reply({ error: "The AI specialist returned no text. This run was not counted against your daily limit; please try again.", reason: "empty_response" }, 502);
+    return reply({ error: AI_UNAVAILABLE_MESSAGE, reason: "empty_response" }, 502);
   }
 
   await recordActivity({
