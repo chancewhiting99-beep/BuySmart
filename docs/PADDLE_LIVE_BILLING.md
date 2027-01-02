@@ -54,7 +54,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 ## Migration gate
 
-A fresh production Supabase migration-ledger read reports 34 applied versions, including the four Paddle foundation/refund migrations from `20270101160000` through `20270101190000`. The new `20270101200000_paddle_three_tier_plans.sql` and `20270102000000_paddle_subscription_lifecycle_events.sql` migrations are staged on the integration branch and are not applied. It must be reviewed and explicitly approved before applying. Do not run an unrestricted `db push`.
+A fresh production Supabase migration-ledger read reports 34 applied versions, including the four Paddle foundation/refund migrations from `20270101160000` through `20270101190000`. The new `20270101200000_paddle_three_tier_plans.sql` and `20270102000000_paddle_subscription_lifecycle_events.sql` migrations are staged on the integration branch and are not applied. Both migrations must be reviewed and explicitly approved before applying. Do not run an unrestricted `db push`.
 
 A fresh Edge Function inventory shows the original `paddle-checkout`, `paddle-webhook`, `paddle-portal-session`, and `generate-growth-pack` functions active. The deployed checkout/webhook remain single-Pro versions. The new `paddle-pricing-config` function and updated six-price checkout/webhook/quota code are not deployed. The legacy Stripe checkout and webhook also remain active; do not remove them without a separate cutover plan.
 
