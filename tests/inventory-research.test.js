@@ -30,6 +30,8 @@ test("inventory tab can add items and the marketplace tab calls keepa-search", a
 test("paid plan check matches the deployed keepa-search and inventory trigger rules", () => {
   assert.equal(hasPaidPlan({ plan: "pro", status: "active" }), true);
   assert.equal(hasPaidPlan({ plan: "pro", status: "trialing" }), true);
+  assert.equal(hasPaidPlan({ plan: "advanced", status: "active" }), true);
+  assert.equal(hasPaidPlan({ plan: "advanced", status: "trialing" }), true);
   assert.equal(hasPaidPlan({ plan: "power", status: "active" }), true);
   assert.equal(hasPaidPlan({ plan: "pro", status: "past_due" }), false);
   assert.equal(hasPaidPlan({ plan: "pro", status: "canceled" }), false);
@@ -41,6 +43,7 @@ test("inventory allowance shows the five-item free limit and no limit for Pro", 
   const items = [{ status: "researching" }, { status: "listed" }, { status: "sold" }];
   assert.deepEqual(inventoryAllowance(items, null), { paid: false, active: 2, limit: 5, remaining: 3 });
   assert.equal(inventoryAllowance(Array(7).fill({ status: "listed" }), null).remaining, 0);
+  assert.deepEqual(inventoryAllowance(items, { plan: "advanced", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
   assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
 });
 
@@ -106,6 +109,7 @@ test("Amazon research access mirrors the deployed keepa-search Pro rules", () =>
   const future = "2027-02-01T00:00:00Z";
   const past = "2026-12-01T00:00:00Z";
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "advanced", status: "active", current_period_end: future }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "trialing", current_period_end: future }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: past }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active" }, now), false);
