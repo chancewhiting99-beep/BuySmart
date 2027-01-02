@@ -6,28 +6,23 @@ import { createSupabaseFetch } from "../src/supabase-fetch.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("three-tier pricing is linked from the preserved workspace and public site", async () => {
-  const [main, page, pricing, fallback] = await Promise.all([
-    read("src/main.js"), read("pricing.html"), read("src/pricing.js"), read("public/pricing/index.html")
+test("one Pro offer is consistent across public, authenticated and billing screens", async () => {
+  const [main, page, pricing, fallback, growth] = await Promise.all([
+    read("src/main.js"), read("pricing.html"), read("src/pricing.js"),
+    read("public/pricing/index.html"), read("src/growth-studio-ui.js")
   ]);
-  assert.match(main, /\["inventory","Inventory"/);
-  assert.doesNotMatch(main, /\["marketplace"|Amazon research/);
-  assert.match(main, /Compare plans and subscribe/);
-  assert.match(main, /Starter includes 5 kits per calendar month, Pro includes 25, and Advanced includes 100/);
-  assert.doesNotMatch(main, /Pro adds complete buyer-focused campaign-kit generation|Generate the complete campaign kit with Pro/);
-  assert.match(main, /paddle-portal-session/);
-  assert.doesNotMatch(main, /subscribe-pro|openPaddleCheckout/);
-  assert.doesNotMatch(main, /With Pro, generate|Pro generates the complete|Pro generates a positioning statement/);
-  for (const name of ["Starter", "Pro", "Advanced"]) {
-    assert.ok(page.includes(name), name + " pricing page");
-    assert.ok(pricing.includes('key: "' + name.toLowerCase() + '"'), name + " plan logic");
-    assert.ok(fallback.includes(name), name + " static fallback");
+  for (const source of [main, page, pricing, fallback]) {
+    assert.match(source, /Pro/);
+    assert.match(source, /\$19/);
+    assert.doesNotMatch(source, /Starter|Advanced|monthly and annual|yearly/i);
   }
-  assert.match(pricing, /formattedTotals\?\.subtotal/);
-  assert.match(pricing, /createSupabaseFetch\(SUPABASE_URL\)/);
+  assert.match(pricing, /25 complete campaign kits each calendar month/);
+  assert.match(growth, /Pro includes 25 campaign kits per calendar month/);
+  assert.match(main, /Plans & billing/);
+  assert.doesNotMatch(main.slice(main.indexOf("const nav="), main.indexOf("const labels=")), /Inventory/);
 });
 
-test("Paddle pricing-config and paid functions omit the blocked Supabase client header", async () => {
+test("pricing and paid function calls omit the blocked Supabase client header", async () => {
   const base = "https://example.supabase.co";
   const calls = [];
   const db = createClient(base, "public-test-key", {
