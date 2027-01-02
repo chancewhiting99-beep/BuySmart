@@ -187,7 +187,7 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
 
 
 test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20270102010000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("'subscription.past_due'"));
   assert.ok(migration.includes("'subscription.paused'"));
   assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));

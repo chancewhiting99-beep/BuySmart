@@ -6,7 +6,7 @@ const pricing = readFileSync(new URL("../src/pricing.js", import.meta.url), "utf
 const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/functions/paddle-pricing-config/index.ts", import.meta.url), "utf8");
 const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20270102010000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
 
 test("pricing page previews all six monthly and annual Paddle price IDs", () => {
   for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
