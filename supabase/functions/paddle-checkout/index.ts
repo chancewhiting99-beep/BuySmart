@@ -22,7 +22,7 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const paddleKey = Deno.env.get("PADDLE_API_KEY");
-  if (Deno.env.get("PADDLE_BILLING_ENABLED") !== "true") {
+  if (Deno.env.get("PADDLE_BILLING_ENABLED") !== "true" || Deno.env.get("PADDLE_PRO_LIVE_CHECKOUT_APPROVED") !== "true") {
     return json({ error: "Paddle Live checkout is intentionally disabled until production release approval." }, 503);
   }
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !paddleKey) {
