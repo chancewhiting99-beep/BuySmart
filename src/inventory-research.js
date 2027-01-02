@@ -99,8 +99,8 @@ export function keepaErrorMessage(status, body) {
     return "Amazon research is not set up yet because the data provider has not been connected. Nothing was charged and no search was run. Please try again later.";
   }
   if (status === 503) return "Amazon research is temporarily unavailable. Please try again later.";
-  if (status === 402 || /Pro or Power subscription is required/i.test(serverText)) {
-    return "Amazon US marketplace research is a BUY SMART Pro feature. Your account does not have an active Pro subscription.";
+  if (status === 402 || /subscription is required for paid marketplace research/i.test(serverText)) {
+    return "Amazon US marketplace research is included with BUY SMART Pro and Advanced (and legacy Power accounts). Your account does not have an active eligible subscription.";
   }
   if (status === 401) return "Your session has expired. Sign in again to search.";
   if (status === 429) return "Too many searches. Wait a minute and try again.";
