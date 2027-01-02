@@ -50,3 +50,8 @@ test("pricing and authentication are connected by checkout return", () => {
   assert.ok(read("src/pricing.js").includes("window.location.assign(loginPath(intent))"));
   assert.ok(read("src/main.js").includes("window.location.replace(destination)"));
 });
+
+test("main entry point does not call its shadowed URL binding as a constructor", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.equal(main.includes("new URL("), false);
+});
