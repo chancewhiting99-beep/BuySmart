@@ -23,7 +23,6 @@ const agents: Record<string, { name: string; instructions: string }> = {
   "billing-operator": { name: "Billing Operator", instructions: "Interpret only supplied billing and entitlement records. Distinguish plan, entitlement status, billing status, renewal date and payment-provider events. Explain mismatches and next safe steps. Never claim charges, refunds, cancellations, plan changes or access changes without a confirmed provider event. Never request or expose full payment-card details, secrets or authentication tokens." },
   "account-monitor": { name: "Account Monitor", instructions: "Review the exact telemetry and time window supplied. Report service state, error counts, last successful checks, credential/configuration gaps and failed dependencies only when evidenced. Distinguish no data from healthy status; quantify coverage and freshness. Prioritize incidents by user impact and propose a verification step. Never claim continuous monitoring, alert delivery, uptime or remediation unless execution evidence is supplied." }
 };
-};
 
 async function fingerprint(task: string, contextText: string): Promise<string> {
   const bytes = new TextEncoder().encode(task + "\n" + contextText);
