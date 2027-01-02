@@ -1,141 +1,30 @@
-import { createClient } from "@supabase/supabase-js";
-import { createSupabaseFetch } from "./supabase-fetch.js";
-import { createPaddleCheckoutOpener, initializePaddle as initializePaddleSdk } from "./paddle-checkout.js";
-
-const APP_URL = window.location.origin;
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const db = createClient(
-  SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
-  { global: { fetch: createSupabaseFetch(SUPABASE_URL) } }
-);
-const openCheckout = createPaddleCheckoutOpener();
-const tiers = [
-  { name: "Starter", key: "starter", description: "A practical first campaign workflow.", features: ["5 complete campaign kits each calendar month", "Growth Studio planning and readiness checks", "Private saved campaign drafts", "Margin-safe promotion planner", "Manual Growth Scorecard"] },
-  { name: "Pro", key: "pro", description: "A repeatable campaign engine for growing sellers.", features: ["25 complete campaign kits each calendar month (instead of 5)", "All Starter planning and draft features", "Buyer and offer briefs", "Landing-page, email and social drafts", "Seven-day launch plan and follow-up blueprint"] },
-  { name: "Advanced", key: "advanced", description: "More campaign capacity for an active growth team.", features: ["100 complete campaign kits each calendar month (instead of 25)", "All Pro features", "Private campaign library and billing portal"] }
-];
-const priceIds = {};
-let countryCode = null;
-let paddleInitialized = false;
-let signedInUser = null;
-let interval = "month";
-let previews = new Map();
-
 const app = document.querySelector("#pricing-app");
-const status = message => { const el = document.querySelector("#pricing-status"); if (el) el.textContent = message; };
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+const status = document.querySelector("#pricing-status");
 
 function render() {
+  if (!app) return;
   app.innerHTML = `
-    <div class="billing-switch" role="group" aria-label="Billing interval">
-      <button type="button" data-interval="month" aria-pressed="${interval === "month"}" class="${interval === "month" ? "selected" : ""}">Monthly</button>
-      <button type="button" data-interval="year" aria-pressed="${interval === "year"}" class="${interval === "year" ? "selected" : ""}">Yearly <span>Save 2 months</span></button>
-    </div>
     <div class="plans pricing-plans">
-      ${tiers.map(tier => {
-        const id = priceIds[tier.key + "_" + interval];
-        const preview = id ? previews.get(id) : null;
-        const amount = preview?.formattedTotals?.subtotal || "Loading local price…";
-        const unit = interval === "month" ? "/ month" : "/ year";
-        return `<section class="plan ${tier.key === "pro" ? "pro" : ""}">
-          <div class="plan-kicker">${tier.key === "pro" ? "MOST POPULAR" : tier.key === "advanced" ? "HIGH CAPACITY" : "GET STARTED"}</div>
-          <h2>${tier.name}</h2><p>${tier.description}</p>
-          <div class="price" data-price-for="${tier.key}">${escapeHtml(amount)} <small>${unit}</small></div>
-          <ul>${tier.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
-          <button type="button" class="subscribe-button ${tier.key === "pro" ? "primary" : ""}" data-plan="${tier.key}" ${!id ? "disabled" : ""}>${signedInUser ? "Subscribe to " + tier.name : "Sign in to subscribe"}</button>
-        </section>`;
-      }).join("")}
+      <section class="plan pro">
+        <div class="plan-kicker">ONE CLEAR PLAN</div>
+        <h2>Pro</h2>
+        <p>A complete campaign engine for independent ecommerce businesses.</p>
+        <div class="price">$19 <small>USD / month</small></div>
+        <ul>
+          <li>25 complete campaign kits each calendar month</li>
+          <li>Buyer and offer briefs</li>
+          <li>Landing-page, email and social drafts</li>
+          <li>Seven-day launch plan and follow-up blueprint</li>
+          <li>Private saved campaign drafts</li>
+          <li>Margin-safe promotion planner</li>
+          <li>Manual Growth Scorecard</li>
+          <li>CRM &amp; Leads workspace</li>
+        </ul>
+        <button type="button" class="subscribe-button primary" disabled aria-disabled="true">Checkout not yet activated</button>
+      </section>
     </div>
-    <p class="pricing-footnote">Prices are localized by Paddle. The displayed price is Paddle’s localized subtotal estimate; final tax and payment details are confirmed in checkout. Campaign kits are editable drafts and require your review. Some provider-backed capabilities require configured third-party credentials. BUY SMART does not send messages, publish posts, connect a store or guarantee business results.</p>`;
-  app.querySelectorAll("[data-interval]").forEach(button => button.addEventListener("click", async () => {
-    interval = button.dataset.interval;
-    render();
-  }));
-  app.querySelectorAll("[data-plan]").forEach(button => button.addEventListener("click", () => subscribe(button)));
+    <p class="pricing-footnote">A free workspace is available for offer planning, manual scorecards and contribution checks. Pro campaign kits are editable drafts for your review. BUY SMART does not send messages, publish posts, connect a store or guarantee business results. Taxes, if applicable, are calculated by Paddle at checkout.</p>`;
+  if (status) status.textContent = "Pro is $19 USD per month. Secure Paddle checkout remains disabled until the Live catalog, webhook and entitlement flow have been independently verified and the owner approves activation.";
 }
 
-async function loadConfiguration() {
-  const { data, error } = await db.functions.invoke("paddle-pricing-config", { body: {} });
-  if (error || !data?.price_ids) throw new Error(data?.error || error?.message || "Paddle pricing is not configured yet.");
-  Object.assign(priceIds, data.price_ids);
-  countryCode = typeof data.country_code === "string" && /^[A-Z]{2}$/.test(data.country_code) && data.country_code !== "OT"
-    ? data.country_code : null;
-}
-
-async function initializePaddle() {
-  const token = import.meta.env.VITE_PADDLE_CLIENT_TOKEN;
-  if (!token || !token.startsWith("live_")) throw new Error("Paddle Live client token is not configured.");
-  if (!window.Paddle) throw new Error("Paddle.js did not load. Refresh the page and try again.");
-  if (!paddleInitialized) {
-    initializePaddleSdk(window.Paddle, token);
-    paddleInitialized = true;
-  }
-}
-
-async function loadPreviews() {
-  await initializePaddle();
-  const items = Object.values(priceIds)
-    .filter(id => typeof id === "string" && /^pri_[a-z0-9]{26}$/i.test(id))
-    .map(priceId => ({ priceId, quantity: 1 }));
-  if (items.length !== 6) throw new Error("All six Paddle Live recurring price IDs must be configured before localized pricing can be shown.");
-
-  // PricePreview supports multiple prices and billing cycles in one pricing-page request.
-  const request = { items };
-  if (countryCode) request.address = { countryCode };
-  const result = await window.Paddle.PricePreview(request);
-  const lineItems = result?.data?.details?.lineItems;
-  if (!Array.isArray(lineItems) || lineItems.length !== 6) {
-    throw new Error("Paddle did not return all six localized price previews.");
-  }
-  previews = new Map(lineItems.map(item => [item.price?.id, item]));
-  if (items.some(({ priceId }) => !previews.get(priceId)?.formattedTotals?.subtotal)) {
-    throw new Error("Paddle did not return a valid localized total for every plan.");
-  }
-}
-
-async function subscribe(button) {
-  if (!signedInUser) { window.location.assign("/#/login"); return; }
-  const plan = button.dataset.plan;
-  const selectedPriceId = priceIds[plan + "_" + interval];
-  if (!selectedPriceId || !previews.has(selectedPriceId)) { status("This plan’s localized Paddle price is unavailable. Refresh and try again."); return; }
-  button.disabled = true;
-  const previous = button.textContent;
-  button.textContent = "Preparing secure checkout…";
-  try {
-    const { data, error } = await db.functions.invoke("paddle-checkout", { body: { plan, interval } });
-    if (error || !data?.transaction_id) throw new Error(data?.error || error?.message || "Paddle could not prepare checkout.");
-    openCheckout({
-      paddle: window.Paddle,
-      clientToken: import.meta.env.VITE_PADDLE_CLIENT_TOKEN,
-      transactionId: data.transaction_id,
-      customerEmail: signedInUser.email,
-      successUrl: APP_URL + "/welcome",
-      onEvent: event => {
-        if (event?.name === "checkout.completed") status("Payment received by Paddle. BUY SMART will activate your plan after the signed subscription webhook is verified.");
-        if (event?.name === "checkout.error") status("Paddle reported a checkout error. No paid access is granted until the signed subscription event is verified.");
-      }
-    });
-    button.textContent = "Paddle Checkout opened";
-    status("Secure one-page checkout opened. Your plan activates after Paddle’s signed subscription event is processed.");
-  } catch (error) {
-    status(error.message || "Checkout could not be opened.");
-    button.disabled = false;
-    button.textContent = previous;
-  }
-}
-
-async function start() {
-  try {
-    const { data } = await db.auth.getUser();
-    signedInUser = data?.user || null;
-    await loadConfiguration();
-    await loadPreviews();
-    render();
-    status(countryCode ? "Localized pricing for " + countryCode + "." : "Paddle is automatically detecting your location for localized pricing.");
-  } catch (error) {
-    render();
-    status(error.message || "Pricing is temporarily unavailable.");
-  }
-}
-start();
+render();
