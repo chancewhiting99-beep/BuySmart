@@ -23,7 +23,7 @@ The current product does not automatically send email/SMS, publish social posts,
 
 ## Billing and release status
 
-Paddle Billing is the selected payment provider. The original single-Pro Paddle foundation (checkout, signed webhook, customer portal, signature verification and refund handling) is present in Supabase as active Edge Functions. The customer offer is Pro at USD $19/month.
+Paddle Billing is the selected payment provider. The old public reseller app and Stripe checkout endpoints are retired; the Stripe webhook remains only as a compatibility receiver until any external legacy Stripe subscriptions are independently ruled out. The original single-Pro Paddle foundation (checkout, signed webhook, customer portal, signature verification and refund handling) is present in Supabase as active Edge Functions. The customer offer is Pro at USD $19/month.
 
 The application source is being restored to that original Pro-only sales contract: new checkout accepts only one monthly Pro price, and the server verifies that configured price is active and exactly USD $19/month. Signed subscription lifecycle events remain the sole entitlement source. Legacy Starter/Advanced price IDs are accepted only for subscriptions created before the 2027-01-02 UTC cutover; new subscriptions on those prices are ignored. Existing legacy subscriptions retain marketing-workspace access only, and no legacy plan restores reseller features. The older three-tier migration remains in the database migration history for auditability; this correction does not drop tables or rewrite applied migrations.
 

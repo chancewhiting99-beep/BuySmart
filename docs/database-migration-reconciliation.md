@@ -8,7 +8,7 @@ A fresh read-only comparison on 2027-01-01 found:
 - Repository `supabase/migrations` on `main`: **37 SQL files**.
 - All 37 applied versions and migration names match the 37 tracked filenames on `main`.
 - The earlier report of 30 applied entries, 16 tracked files, 14 missing migrations and eight timestamp mismatches was based on an older repository snapshot and is withdrawn.
-- This branch adds `20270102040000_retire_reseller_api_access.sql` as the next migration. It is not applied yet.
+- This branch adds `20270102015448_retire_reseller_api_access.sql` as the next migration. It is not applied yet.
 
 Version/name parity does not prove that every historical SQL file's bytes are identical to the SQL originally applied. Do not rewrite historical migrations, replay them, or use a blanket `supabase db push` as part of this product correction. Apply only the new migration through the reviewed migration workflow after the source PR passes CI and is merged.
 
@@ -27,7 +27,7 @@ The new migration revokes `PUBLIC`, `anon` and `authenticated` privileges on the
 
 It deliberately does **not** drop tables, delete rows, truncate data, remove RLS policies, or revoke `service_role` access. Tables and data remain available for audit/rollback, but the Supabase Data API will no longer expose these reseller workflows to customers.
 
-Read-only production checks before this migration found **zero rows in all six tables**. The tables had owner-scoped RLS policies and authenticated grants. The only database function found referencing these table names was the inventory-limit trigger function attached to `inventory_items`; the trigger and function are retained but cannot be invoked by a customer through direct table access once grants are revoked. The legacy Keepa and deal-calculator Edge Functions are being retired with authenticated HTTP 410 responses, and the agent hub no longer calls them.
+Read-only production checks before this migration found **zero rows in all six tables**. The tables had owner-scoped RLS policies and authenticated grants. The only database function found referencing these table names was the inventory-limit trigger function attached to `inventory_items`; the trigger and function are retained but cannot be invoked by a customer through direct table access once grants are revoked. The legacy public buy-smart-app endpoint returns HTTP 410 instead of serving its embedded reseller application; the old Stripe checkout, Keepa and deal-calculator endpoints also return HTTP 410. The agent hub no longer calls them. The Stripe webhook remains as a legacy event receiver until the external Stripe account can be audited; the connected database contains no Stripe-specific tables and no account-entitlement rows.
 
 The migration is idempotent with respect to grants and is non-destructive. After it is applied, verify the grants again and confirm that `service_role` retains the intended access.
 
@@ -54,7 +54,7 @@ BUY SMART's intended paid offer is one plan: **Pro, USD $19/month**. Paddle Live
 ## Safe application procedure
 
 1. Merge the source PR only after all GitHub checks pass.
-2. Confirm the merged migration file is exactly `20270102040000_retire_reseller_api_access.sql`.
+2. Confirm the merged migration file is exactly `20270102015448_retire_reseller_api_access.sql`.
 3. Apply that migration alone to the connected production project; do not replay earlier migrations.
 4. Re-query grants for the six tables. Confirm no `PUBLIC`, `anon` or `authenticated` table privileges remain and `service_role` access is preserved.
 5. Re-query row counts to confirm no data was deleted or changed.
