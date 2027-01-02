@@ -13,3 +13,6 @@ verify_jwt = true
 
 [functions.paddle-checkout]
 verify_jwt = true
+
+[functions.paddle-pricing-config]
+verify_jwt = false

@@ -27,25 +27,36 @@ test("inventory tab can add items and the marketplace tab calls keepa-search", a
   assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
 });
 
-test("paid plan check matches the deployed keepa-search and inventory trigger rules", () => {
-  assert.equal(hasPaidPlan({ plan: "pro", status: "active" }), true);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "trialing" }), true);
-  assert.equal(hasPaidPlan({ plan: "power", status: "active" }), true);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due" }), false);
-  assert.equal(hasPaidPlan({ plan: "pro", status: "canceled" }), false);
-  assert.equal(hasPaidPlan({ plan: "free", status: "active" }), false);
-  assert.equal(hasPaidPlan(null), false);
+test("paid inventory access matches active periods and Paddle's 30-day recovery grace", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  const future = "2027-02-01T00:00:00Z";
+  assert.equal(hasPaidPlan({ plan: "pro", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "trialing", current_period_end: future }, now), true);
+  assert.equal(hasPaidPlan({ plan: "advanced", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasPaidPlan({ plan: "power", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "active", current_period_end: "2026-12-01T00:00:00Z" }, now), false);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
+  assert.equal(hasPaidPlan({ plan: "pro", status: "canceled", current_period_end: future }, now), false);
+  assert.equal(hasPaidPlan({ plan: "starter", status: "active", current_period_end: future }, now), false);
+  assert.equal(hasPaidPlan({ plan: "free", status: "active", current_period_end: future }, now), false);
+  assert.equal(hasPaidPlan(null, now), false);
 });
 
-test("inventory allowance shows the five-item free limit and no limit for Pro", () => {
+test("inventory allowance shows the five-item free limit and no limit for Pro and Advanced", async () => {
   const items = [{ status: "researching" }, { status: "listed" }, { status: "sold" }];
   assert.deepEqual(inventoryAllowance(items, null), { paid: false, active: 2, limit: 5, remaining: 3 });
   assert.equal(inventoryAllowance(Array(7).fill({ status: "listed" }), null).remaining, 0);
-  assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active" }), { paid: true, active: 2, limit: null, remaining: null });
+  assert.deepEqual(inventoryAllowance(items, { plan: "advanced", status: "active", current_period_end: "2027-02-01T00:00:00Z" }), { paid: true, active: 2, limit: null, remaining: null });
+  const migration = await read("supabase/migrations/20270102030000_paddle_three_tier_plans.sql");
+  assert.ok(migration.includes("e.plan in ('pro', 'advanced', 'power')"));
+  assert.ok(migration.includes("e.status = 'past_due' and e.updated_at > now() - interval '30 days'"));
+  assert.ok(migration.includes("pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0))"));
+  assert.deepEqual(inventoryAllowance(items, { plan: "pro", status: "active", current_period_end: "2027-02-01T00:00:00Z" }), { paid: true, active: 2, limit: null, remaining: null });
 });
 
 test("inventory database errors become plain messages", () => {
-  assert.match(inventoryErrorMessage("FREE_ACTIVE_INVENTORY_LIMIT: Free accounts can keep up to 5 active inventory items."), /up to 5 active inventory items/);
+  assert.match(inventoryErrorMessage("FREE_ACTIVE_INVENTORY_LIMIT: Free and Starter accounts can keep up to 5 active inventory items."), /up to 5 active inventory items/);
   assert.match(inventoryErrorMessage("SALE_RECORD_INCOMPLETE: Record..."), /sale price, fees/);
   assert.equal(inventoryErrorMessage(""), "The inventory change could not be saved.");
   assert.equal(inventoryErrorMessage("network down"), "network down");
@@ -78,7 +89,7 @@ test("keepa-search errors degrade gracefully with clear messages", () => {
   assert.match(notConfigured, /not set up yet/);
   assert.doesNotMatch(notConfigured, /KEEPA_API_KEY/);
   assert.match(keepaErrorMessage(503, { error: "Marketplace service is not configured." }), /not set up yet/);
-  assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }), /Pro feature/);
+  assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro, Advanced or legacy Power subscription is required for paid marketplace research." }), /Pro and Advanced/);
   assert.match(keepaErrorMessage(401, { error: "Invalid or expired session" }), /Sign in again/);
   assert.match(keepaErrorMessage(502, { error: "Marketplace provider request failed" }), /did not respond/);
   assert.equal(keepaErrorMessage(400, { error: "Enter at least 2 characters" }), "Enter at least 2 characters");
@@ -106,13 +117,16 @@ test("Amazon research access mirrors the deployed keepa-search Pro rules", () =>
   const future = "2027-02-01T00:00:00Z";
   const past = "2026-12-01T00:00:00Z";
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: future }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "advanced", status: "active", current_period_end: future }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "trialing", current_period_end: future }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active", current_period_end: past }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active" }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "canceled", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "advanced", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "power", status: "active" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "starter", status: "active", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "free", status: "active", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess(null, now), false);
 });

@@ -7,7 +7,7 @@ const read = p => readFile(new URL("../" + p, import.meta.url));
 const text = async p => (await read(p)).toString("utf8");
 const pages = [
   ["index.html", "/"],
-  ["public/pricing.html", "/pricing.html"],
+  ["pricing.html", "/pricing.html"],
   ["public/terms.html", "/terms.html"],
   ["public/privacy.html", "/privacy.html"],
   ["public/refunds.html", "/refunds.html"],
@@ -42,6 +42,9 @@ test("public pages have unique titles and descriptions and complete sharing meta
       assert.equal(await text(path.replace(".html", "/index.html")), html, path + " directory copy");
     }
   }
+  const pricingFallback = await text("public/pricing/index.html");
+  assert.deepEqual([...pricingFallback.matchAll(/<title>(.*?)<\/title>/g)].map(m => m[1]), ["Pricing: Starter, Pro and Advanced | BUY SMART"]);
+  assert.deepEqual(metas(pricingFallback, "og:image"), [base + "/og-image.png"]);
   assert.equal(titles.size, pages.length);
   assert.equal(descriptions.size, pages.length);
 });
@@ -60,18 +63,31 @@ test("share image and favicon images have the expected dimensions", async () => 
   assert.match(await text("public/favicon.svg"), /<svg/);
 });
 
-test("structured data lists the existing free workspace and $19 monthly Pro offer", async () => {
+test("structured data lists free workspace and approved three-tier monthly and annual offers", async () => {
   const html = await text("index.html");
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
   const app = data["@graph"].find(x => x["@type"] === "SoftwareApplication");
   const product = data["@graph"].find(x => x["@type"] === "Product");
   assert.ok(app.offers.some(o => o.name === "Free workspace" && o.price === "0"));
-  for (const offer of [app.offers.find(o => o.name === "BUY SMART Pro"), product.offers]) {
-    assert.equal(offer.price, "19.00");
-    assert.equal(offer.priceCurrency, "USD");
-    assert.equal(offer.priceSpecification.unitCode, "MON");
+  const expected = [
+    ["BUY SMART Starter Monthly", "9.00", "MON"],
+    ["BUY SMART Starter Annual", "90.00", "ANN"],
+    ["BUY SMART Pro Monthly", "19.00", "MON"],
+    ["BUY SMART Pro Annual", "190.00", "ANN"],
+    ["BUY SMART Advanced Monthly", "39.00", "MON"],
+    ["BUY SMART Advanced Annual", "390.00", "ANN"],
+  ];
+  for (const [name, price, unitCode] of expected) {
+    for (const list of [app.offers, product.offers]) {
+      const offer = list.find(o => o.name === name);
+      assert.ok(offer, name);
+      assert.equal(offer.price, price, name);
+      assert.equal(offer.priceCurrency, "USD", name);
+      assert.equal(offer.priceSpecification.unitCode, unitCode, name);
+    }
   }
-  assert.match(await text("public/pricing.html"), /\$19\.00/);
+  const fallback = await text("public/pricing/index.html");
+  for (const p of ["$9", "$90", "$19", "$190", "$39", "$390"]) assert.ok(fallback.includes(p), p);
 });
 
 test("crawler files list every public page and omit private routes", async () => {
