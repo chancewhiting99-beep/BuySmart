@@ -8,26 +8,28 @@ import {
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("workspace navigation exposes only ecommerce-marketing tabs", async () => {
+test("workspace navigation exposes only ecommerce marketing sections", async () => {
   assert.deepEqual(WORKSPACE_TABS, ["growth", "crm", "billing"]);
   assert.equal(normalizeTab("growth"), "growth");
   assert.equal(normalizeTab("crm"), "crm");
   assert.equal(normalizeTab("billing"), "billing");
-  for (const hidden of ["inventory", "marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) assert.equal(normalizeTab(hidden), "growth");
+  for (const retired of ["inventory", "marketplace", "calculator", "sourcing", "evidence", "money", "agents", "", undefined]) {
+    assert.equal(normalizeTab(retired), "growth");
+  }
   const source = await read("src/main.js");
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
   assert.match(nav, /\["growth","Growth Studio"/);
   assert.match(nav, /\["crm","CRM & Leads"/);
   assert.match(nav, /\["billing","Plans & billing"/);
-  assert.doesNotMatch(nav, /inventory|marketplace|calculator|sourcing|evidence|money|agents/);
+  assert.doesNotMatch(nav, /inventory|marketplace|calculator|sourcing|evidence|money|agents/i);
 });
 
-test("legacy inventory and Keepa handlers are retained but not exposed in workspace navigation", async () => {
+test("customer workspace no longer fetches reseller inventory during sign-in", async () => {
   const source = await read("src/main.js");
+  assert.match(source, /async function refresh\(\)\{inventory=\[\];render\(\)\}/);
+  assert.doesNotMatch(source, /from\("inventory_items"\)\.select\("\*"\)/);
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
-  assert.doesNotMatch(nav, /inventory|marketplace/);
-  assert.match(source, /id="inv-add"/);
-  assert.match(source, /functions\.invoke\("keepa-search",\{body:\{query:check\.term\}\}\)/);
+  assert.doesNotMatch(nav, /inventory|marketplace/i);
 });
 
 test("paid plan check matches the deployed keepa-search and inventory trigger rules", () => {
