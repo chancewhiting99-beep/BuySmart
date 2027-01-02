@@ -5,7 +5,6 @@ const COMPATIBLE_FUNCTIONS = new Set([
   "paddle-pricing-config",
   "paddle-portal-session",
   "generate-growth-pack",
-  "keepa-search",
 ]);
 
 export function createSupabaseFetch(supabaseUrl, fetcher = (...args) => globalThis.fetch(...args)) {

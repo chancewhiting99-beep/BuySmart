@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { classifyHash, waitForPaidEntitlement } from "../src/app-routes.js";
-import { hasPaidPlan } from "../src/workspace-access.js";
+import { hasActivePaidSubscription } from "../src/inventory-research.js";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 
@@ -45,12 +45,12 @@ test("Pro access is polled after checkout completes", async () => {
     calls++;
     if (calls === 2) throw new Error("temporary");
     return calls < 4 ? { plan: "free", status: "inactive" } : { plan: "pro", status: "active", current_period_end: new Date(Date.now() + 86400000).toISOString() };
-  }, ent => hasPaidPlan(ent), { attempts: 6, delayMs: 5, sleep: async ms => { sleeps.push(ms); } });
+  }, ent => hasActivePaidSubscription(ent), { attempts: 6, delayMs: 5, sleep: async ms => { sleeps.push(ms); } });
   assert.equal(result.paid, true);
   assert.equal(result.attempts, 4);
   assert.deepEqual(sleeps, [5, 5, 5]);
 
-  const never = await waitForPaidEntitlement(async () => ({ plan: "free", status: "inactive" }), ent => hasPaidPlan(ent), { attempts: 3, delayMs: 1, sleep: async () => {} });
+  const never = await waitForPaidEntitlement(async () => ({ plan: "free", status: "inactive" }), ent => hasActivePaidSubscription(ent), { attempts: 3, delayMs: 1, sleep: async () => {} });
   assert.equal(never.paid, false);
   assert.equal(never.attempts, 3);
 });
