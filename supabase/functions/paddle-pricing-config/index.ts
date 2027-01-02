@@ -12,14 +12,9 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
-  const names = [
-    "PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR",
-    "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR",
-    "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR",
-  ];
-  const values = names.map(name => Deno.env.get(name));
-  if (values.some(value => !value || !/^pri_[a-z0-9]{26}$/i.test(value))) {
-    return json({ error: "The six Paddle Live recurring prices have not been configured." }, 503);
+  const priceId = Deno.env.get("PADDLE_PRICE_PRO_MONTH");
+  if (!priceId || !/^pri_[a-z0-9]{26}$/i.test(priceId)) {
+    return json({ error: "The BUY SMART Pro monthly Paddle price is not configured." }, 503);
   }
   const country = req.headers.get("x-vercel-ip-country")
     ?? req.headers.get("cf-ipcountry")
@@ -27,11 +22,8 @@ Deno.serve(async (req: Request) => {
   const countryCode = country && /^[A-Za-z]{2}$/.test(country) && country.toUpperCase() !== "OT"
     ? country.toUpperCase() : null;
   return json({
-    price_ids: {
-      starter_month: values[0], starter_year: values[1],
-      pro_month: values[2], pro_year: values[3],
-      advanced_month: values[4], advanced_year: values[5],
-    },
+    price_ids: { pro_month: priceId },
     country_code: countryCode,
+    checkout_available: false,
   });
 });
