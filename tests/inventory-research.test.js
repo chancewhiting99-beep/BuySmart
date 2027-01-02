@@ -26,8 +26,8 @@ test("workspace navigation exposes only ecommerce marketing sections", async () 
 
 test("customer workspace no longer fetches reseller inventory during sign-in", async () => {
   const source = await read("src/main.js");
-  assert.match(source, /async function refresh\(\)\{inventory=\[\];render\(\)\}/);
-  assert.doesNotMatch(source, /from\("inventory_items"\)\.select\("\*"\)/);
+  assert.match(source, /async function refresh\(\)\{render\(\)\}/);
+  assert.doesNotMatch(source, /inventory_items|comparable_sales|keepa-search|calculate-deal/);
   const nav = source.slice(source.indexOf("const nav="), source.indexOf("const labels="));
   assert.doesNotMatch(nav, /inventory|marketplace/i);
 });
