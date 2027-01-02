@@ -13,6 +13,8 @@ test("three-tier pricing is linked from the preserved workspace and public site"
   assert.match(main, /\["inventory","Inventory"/);
   assert.match(main, /\["marketplace","Amazon research"/);
   assert.match(main, /Compare plans and subscribe/);
+  assert.match(main, /Starter includes 5 kits per calendar month, Pro includes 25, and Advanced includes 100/);
+  assert.doesNotMatch(main, /Pro adds complete buyer-focused campaign-kit generation|Generate the complete campaign kit with Pro/);
   assert.match(main, /paddle-portal-session/);
   assert.doesNotMatch(main, /subscribe-pro|openPaddleCheckout/);
   for (const name of ["Starter", "Pro", "Advanced"]) {
