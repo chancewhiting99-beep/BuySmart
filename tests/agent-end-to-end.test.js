@@ -58,3 +58,13 @@ test("hub catalog no longer labels configured AI specialists as credential gated
   assert.match(hub, /ai_configured/);
   assert.doesNotMatch(hub, /BUY SMART Pro entitlement/);
 });
+
+test("provider failures and missing AI configuration show a friendly coming-soon message", () => {
+  assert.match(runtime, /AI agents are coming soon/);
+  assert.doesNotMatch(runtime, /Add OPENAI_API_KEY as a Supabase|not configured correctly on the server/);
+  assert.equal((runtime.match(/AI_UNAVAILABLE_MESSAGE/g) || []).length, 4);
+  const panel = main.slice(main.indexOf('else if(tab==="agents"){'), main.indexOf('else if(tab==="crm"){'));
+  assert.match(panel, /comingSoon\?"":"error"/);
+  assert.match(panel, /Not completed/);
+  assert.match(runtime, /subscription_required/);
+});
