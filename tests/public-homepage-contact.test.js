@@ -12,13 +12,12 @@ test("static homepage fallback has no owner placeholders and shows the published
   assert.match(html, /mailto:chancewhiting99@gmail\.com/);
 });
 
-test("homepage FAQ has no stale pricing answer and no heading typo, before and after JavaScript renders", async () => {
+test("homepage describes the free workspace and one Pro offer before and after JavaScript renders", async () => {
   for (const path of ["index.html", "src/main.js"]) {
     const source = await read(path);
     assert.doesNotMatch(source, /Paid plans will be considered only after/, path);
-    assert.match(source, /Starter includes 5|5 on Starter/ , path);
-    assert.match(source, /Pro includes 25|25 on Pro/, path);
-    assert.match(source, /Advanced includes 100|100 on Advanced/, path);
+    assert.match(source, /Pro includes 25|25 complete campaign kits per calendar month/, path);
+    assert.doesNotMatch(source, /Starter includes 5|5 on Starter|Advanced includes 100|100 on Advanced/, path);
     assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19\/month, billed through Paddle/, path);
     assert.doesNotMatch(source, /Paid checkout is not open yet/, path);
   }
