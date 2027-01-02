@@ -48,7 +48,8 @@ test("pricing shows Free and proposed Pro at $19 per month with checkout closed 
   assert.match(html, /Free workspace/);
   assert.match(html, /BUY SMART Pro/);
   assert.match(html, /\$19\.00/);
-  assert.match(html, /proposed USD per month/);\n  assert.match(html, /Paid checkout is not currently open/);
+  assert.match(html, /proposed USD per month/);
+  assert.match(html, /Paid checkout is not currently open/);
   assert.match(html, /href="\/terms\.html"/);
   assert.match(html, /href="\/refunds\.html"/);
 });
