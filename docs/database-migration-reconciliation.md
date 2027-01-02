@@ -8,7 +8,7 @@ A fresh read-only comparison on 2027-01-01 found:
 - Repository `supabase/migrations` on `main`: **37 SQL files**.
 - All 37 applied versions and migration names match the 37 tracked filenames on `main`.
 - The earlier report of 30 applied entries, 16 tracked files, 14 missing migrations and eight timestamp mismatches was based on an older repository snapshot and is withdrawn.
-- This branch adds `20270102040000_retire_reseller_api_access.sql` as the next migration. It is not applied yet.
+- This branch adds `20270102015729_retire_reseller_api_access.sql` as the next migration. It is not applied yet.
 
 Version/name parity does not prove that every historical SQL file's bytes are identical to the SQL originally applied. Do not rewrite historical migrations, replay them, or use a blanket `supabase db push` as part of this product correction. Apply only the new migration through the reviewed migration workflow after the source PR passes CI and is merged.
 
@@ -54,7 +54,7 @@ BUY SMART's intended paid offer is one plan: **Pro, USD $19/month**. Paddle Live
 ## Safe application procedure
 
 1. Merge the source PR only after all GitHub checks pass.
-2. Confirm the merged migration file is exactly `20270102040000_retire_reseller_api_access.sql`.
+2. Confirm the merged migration file is exactly `20270102015729_retire_reseller_api_access.sql`.
 3. Apply that migration alone to the connected production project; do not replay earlier migrations.
 4. Re-query grants for the six tables. Confirm no `PUBLIC`, `anon` or `authenticated` table privileges remain and `service_role` access is preserved.
 5. Re-query row counts to confirm no data was deleted or changed.
