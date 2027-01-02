@@ -35,11 +35,12 @@ test("paid plan check matches the deployed keepa-search and inventory trigger ru
   assert.equal(hasPaidPlan({ plan: "power", status: "active" }), true);
   assert.equal(hasPaidPlan({ plan: "pro", status: "past_due" }), false);
   assert.equal(hasPaidPlan({ plan: "pro", status: "canceled" }), false);
+  assert.equal(hasPaidPlan({ plan: "starter", status: "active" }), false);
   assert.equal(hasPaidPlan({ plan: "free", status: "active" }), false);
   assert.equal(hasPaidPlan(null), false);
 });
 
-test("inventory allowance shows the five-item free limit and no limit for Pro", () => {
+test("inventory allowance shows the five-item free limit and no limit for Pro and Advanced", () => {
   const items = [{ status: "researching" }, { status: "listed" }, { status: "sold" }];
   assert.deepEqual(inventoryAllowance(items, null), { paid: false, active: 2, limit: 5, remaining: 3 });
   assert.equal(inventoryAllowance(Array(7).fill({ status: "listed" }), null).remaining, 0);
@@ -115,8 +116,10 @@ test("Amazon research access mirrors the deployed keepa-search Pro rules", () =>
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "active" }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "canceled", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "advanced", status: "past_due", updated_at: "2026-12-20T00:00:00Z" }, now), true);
   assert.equal(hasMarketplaceProAccess({ plan: "pro", status: "past_due", updated_at: "2026-11-01T00:00:00Z" }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "power", status: "active" }, now), true);
+  assert.equal(hasMarketplaceProAccess({ plan: "starter", status: "active", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess({ plan: "free", status: "active", current_period_end: future }, now), false);
   assert.equal(hasMarketplaceProAccess(null, now), false);
 });
