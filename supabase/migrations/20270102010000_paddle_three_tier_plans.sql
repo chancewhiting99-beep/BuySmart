@@ -229,7 +229,10 @@ begin
     from public.account_entitlements e
     where e.user_id = new.user_id
       and e.plan in ('pro', 'advanced', 'power')
-      and e.status in ('active', 'trialing')
+      and (
+        (e.status in ('active', 'trialing') and coalesce(e.current_period_end > now(), false))
+        or (e.status = 'past_due' and e.updated_at > now() - interval '30 days')
+      )
   ) into v_paid;
 
   if v_paid then
