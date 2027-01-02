@@ -36,13 +36,13 @@
 
 ## Database rollout gate
 
-The production Supabase migration history is unreconciled (30 applied entries versus 16 tracked historical files, with missing historical SQL and timestamp mismatches). This new migration is intentionally staged only. Do not apply it, replay historical migrations, or run `supabase db push` until a reproducible baseline and a reviewed release plan exist.
+**Updated read-only check (2027-01-02):** production reports 35 applied migrations. The `main` branch now has an exact version-and-name match for all 35 applied entries, plus one additional staged index migration (`20270102020000_index_agent_outcomes_activity_fk.sql`) that is not applied. The current consent feature branch is behind `main`: it does not yet contain the applied Paddle lifecycle migration `20270102000000_paddle_subscription_lifecycle_events.sql` or the separately staged index migration. The live `growth_campaign_metrics` table still has only its original columns; none of the three Growth Scorecard migrations or this consent migration is applied, and neither consent/suppression ledger table exists in production. This migration remains staged only. Sync the feature branch with current `main`, review the staged migration set, and obtain explicit release approval before applying anything. Do not replay historical migrations or run an unrestricted `supabase db push`.
 
 The migration is additive and does not modify existing contact records. It explicitly grants only SELECT/INSERT to authenticated users and service_role, enables RLS, and provides owner-scoped policies. It does not add any outbound messaging capability.
 
 ## Next acceptance gates
 
-1. Reconcile or formally baseline production migration history.
+1. Rebase/sync the feature branch with current `main`, including the applied Paddle lifecycle migration and any separately reviewed staged migration.
 2. Complete authenticated owner and cross-tenant RLS tests for the CRM controls before enabling them in production.
 3. Add a server-only eligibility operation that reads both ledgers atomically immediately before any future dispatch.
 4. Test RLS with two distinct authenticated tenants against the live schema in a controlled environment.
