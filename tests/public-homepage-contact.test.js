@@ -15,9 +15,12 @@ test("static homepage fallback has no owner placeholders and shows the published
 test("homepage FAQ has no stale pricing answer and no heading typo, before and after JavaScript renders", async () => {
   for (const path of ["index.html", "src/main.js"]) {
     const source = await read(path);
-    assert.match(source, /BUY SMART Pro is (?:planned at|a planned paid tier)|Pro is a planned paid tier/, path);
-    assert.match(source, /Paid checkout is not currently open|proposed \$19\/month price is not an active offer/, path);
+    assert.doesNotMatch(source, /Paid plans will be considered only after/, path);
+    assert.match(source, /Starter includes 5|5 on Starter/ , path);
+    assert.match(source, /Pro includes 25|25 on Pro/, path);
+    assert.match(source, /Advanced includes 100|100 on Advanced/, path);
     assert.doesNotMatch(source, /BUY SMART Pro is available now at USD \$19\/month, billed through Paddle/, path);
+    assert.doesNotMatch(source, /Paid checkout is not open yet/, path);
   }
   assert.doesNotMatch(await read("index.html"), /How doesBUY SMART/);
 });

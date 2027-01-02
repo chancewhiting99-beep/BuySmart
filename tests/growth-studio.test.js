@@ -302,10 +302,14 @@ test("optional product mechanism input is collected and accepted by the generati
 });
 
 
-test("describes Pro campaign generation as server-side and entitlement-verified", () => {
+test("describes paid campaign generation as server-side and allowance-verified", () => {
   const ui = readFileSync(new URL("../src/growth-studio-ui.js", import.meta.url), "utf8");
-  assert.match(ui, /generated securely on the server after your membership is verified/);
-  assert.doesNotMatch(ui, /starter generator runs locally/i);
+  assert.match(ui, /generated securely on the server after your monthly allowance is verified/);
+  assert.match(ui, /active Starter, Pro or Advanced subscription/);
+  assert.match(ui, /Checking your monthly allowance and building kit/);
+  assert.match(ui, /readFunctionError/);
+  assert.match(ui, /usage\.remaining/);
+  assert.doesNotMatch(ui, /Pro campaign kit|Pro subscription|starter generator runs locally/i);
 });
 
 
@@ -331,7 +335,7 @@ test("scorecard history reports incomplete contribution and actual new-customer 
 
 
 test("campaign economics migration preserves unknown historical values as NULL", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20270102030000_growth_campaign_economics.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20270102040000_growth_campaign_economics.sql", import.meta.url), "utf8");
   assert.match(migration, /add column if not exists product_cost numeric\(12,2\)/);
   assert.match(migration, /add column if not exists other_variable_costs numeric\(12,2\)/);
   assert.match(migration, /add column if not exists new_customers integer/);
@@ -353,7 +357,7 @@ test("scorecard collects first-purchase metrics separately from total campaign o
 });
 
 test("first-order outcomes migration preserves unknown history as NULL", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20270102040000_first_order_outcomes.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20270102050000_first_order_outcomes.sql", import.meta.url), "utf8");
   assert.match(migration, /add column if not exists first_time_orders integer/);
   assert.match(migration, /add column if not exists first_time_gross_revenue numeric/);
   assert.match(migration, /add column if not exists first_time_discounts numeric/);
@@ -376,7 +380,7 @@ test("scorecard collects all first-purchase variable costs and displays cohort c
 });
 
 test("first-time contribution migration keeps all cohort cost fields nullable", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20270102050000_first_order_contribution.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20270102060000_first_order_contribution.sql", import.meta.url), "utf8");
   for (const column of ["first_time_product_cost","first_time_fulfillment_cost","first_time_platform_fees","first_time_other_variable_costs"]) {
     assert.match(migration, new RegExp("add column if not exists " + column + " numeric"));
   }

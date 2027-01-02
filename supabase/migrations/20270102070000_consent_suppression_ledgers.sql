@@ -1,7 +1,7 @@
 -- Consent and suppression evidence ledgers.
--- Production migration history is reconciled against current main (35 applied versions).
--- This migration remains staged only; apply after the staged index migration and prior Growth migrations,
--- and only with explicit production release approval.
+-- Production migration history is reconciled against current main (35 applied versions). The staged index migration precedes this feature migration.
+-- This migration remains staged only; apply only after the full staged migration set is reviewed
+-- and an explicit production release is approved.
 
 create unique index if not exists crm_contacts_id_user_id_uidx
   on public.crm_contacts (id, user_id);

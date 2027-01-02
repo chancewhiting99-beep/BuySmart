@@ -1,8 +1,20 @@
 # BUY SMART production migration reconciliation
 
 **Project:** `tunexspwrroyssgdwaqs` (BUY SMART, `us-east-2`)
-**Checked:** 2027-01-01
-**State:** read-only recovery completed from `supabase_migrations.schema_migrations`; no production migration or schema changes applied.
+**Historical recovery:** 2027-01-01. The original 30-migration snapshot below is retained as an audit trail and is superseded by the current snapshot immediately below.
+
+## Current read-only snapshot — 2027-01-02
+
+- Supabase reports **35 applied migration versions**.
+- The current `main` branch has **35 exact version-and-name matches** for those 35 applied entries.
+- `main` also contains one additional staged, unapplied migration: `20270102020000_index_agent_outcomes_activity_fk.sql`.
+- The applied production set includes `20270102000000_paddle_subscription_lifecycle_events.sql`, which updates the Paddle subscription lifecycle RPC. The `main` branch also contains the matching updated `paddle-webhook` source that handles `subscription.canceled`, `subscription.past_due` and `subscription.paused` in addition to created/updated events.
+- The applied production set includes `20270102000000_paddle_subscription_lifecycle_events.sql`. The current `main` branch also contains the separately staged index migration `20270102020000_index_agent_outcomes_activity_fk.sql`, which is not applied.
+- The current combined integration candidate is based on current `main` and stages five feature migrations after the index migration: Growth Scorecard (`20270102030000`, `20270102040000`, `20270102050000`), consent/suppression ledgers (`20270102080000`) and the service-role-only eligibility RPC (`20270102080000`).
+- Live schema inspection confirms that `growth_campaign_metrics` still has only its original columns. Neither consent/suppression ledger table nor the eligibility RPC exists in production. None of these five feature migrations is applied.
+- No production migration, schema, secret, function deployment or billing setting was changed during branch synchronization.
+
+The historical details below describe the earlier 30-migration reconciliation and should not be read as the current production count.
 
 ## Initial recovery snapshot (historical; superseded by the live follow-up below)
 
@@ -102,8 +114,3 @@ A fresh Supabase migration-ledger read reports **35 applied migrations**. The fo
 The next migration, `20270102010000_paddle_three_tier_plans.sql`, is staged on `integration/paddle-three-tier-pricing-v2` and is not applied. It adds Starter/Advanced entitlement values and the server-side campaign-kit quota ledger while preserving the lifecycle and refund-suspension rules already applied in production. Apply it only after explicit release approval and review of the exact migration file.
 
 A fresh Edge Function inventory shows 13 active functions. The deployed Paddle checkout, webhook, portal-session and campaign-generation functions are the original single-Pro foundation versions. They are not the new six-price Starter/Pro/Advanced implementation. The new public `paddle-pricing-config` function is not deployed. The legacy Stripe checkout and webhook functions also remain active; do not remove them without a separate migration/cutover plan.
-
-
-## Current feature staging snapshot — 2027-01-02
-
-Production has 35 applied versions, all matched exactly on current main. Main has one staged index migration (20270102020000). PR #36 adds five further migrations, versioned 20270102030000 through 20270102070000, all staged only and unapplied. Live growth schema and consent ledgers remain unchanged. CRM contact RLS and the id/email/phone columns were verified read-only.

@@ -1,5 +1,4 @@
 import { buildGrowthPack } from "../_shared/growth-studio.js";
-import { hasActiveProEntitlement } from "../_shared/pro-entitlement.js";
 
 const APP_ORIGIN = new URL(Deno.env.get("APP_ORIGIN") ?? "https://buy-smart-s6np.onrender.com").origin;
 const headers = {
@@ -43,20 +42,6 @@ Deno.serve(async (req: Request) => {
   const user = await userResponse.json();
   if (!user?.id) return json({ error: "Your account could not be verified." }, 401);
 
-  const entitlementUrl = new URL("/rest/v1/account_entitlements", supabaseUrl);
-  entitlementUrl.searchParams.set("select", "plan,status,current_period_end,updated_at");
-  entitlementUrl.searchParams.set("user_id", "eq." + user.id);
-  const entitlementResponse = await fetch(entitlementUrl, {
-    headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey },
-  });
-  if (!entitlementResponse.ok) return json({ error: "We could not verify your Pro membership. Please try again." }, 503);
-  const entitlements = await entitlementResponse.json().catch(() => []);
-  if (!hasActiveProEntitlement(Array.isArray(entitlements) ? entitlements[0] : null)) {
-    return json({
-      error: "Generating the complete campaign kit requires an active BUY SMART Pro subscription. Your information is still here; no campaign kit was generated."
-    }, 403);
-  }
-
   const declaredLength = Number(req.headers.get("content-length") ?? "0");
   if (declaredLength > MAX_BODY_BYTES) return json({ error: "Campaign request is too large." }, 413);
   const raw = await req.text();
@@ -91,7 +76,18 @@ Deno.serve(async (req: Request) => {
 
   try {
     const pack = buildGrowthPack(input);
-    return json({ pack });
+    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_growth_pack_quota", {
+      method: "POST",
+      headers: { apikey: serviceRoleKey, authorization: "Bearer " + serviceRoleKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_user_id: user.id }),
+    });
+    if (!quotaResponse.ok) return json({ error: "We could not verify your campaign-kit allowance. Please try again." }, 503);
+    const quota = await quotaResponse.json().catch(() => null);
+    if (!quota?.allowed) {
+      if (quota?.reason === "monthly_limit_reached") return json({ error: "You have used this month’s " + quota.limit + " campaign kits. Your allowance resets at the start of next month.", usage: quota }, 429);
+      return json({ error: "An active Starter, Pro or Advanced subscription is required to generate a complete campaign kit.", usage: quota }, 403);
+    }
+    return json({ pack, usage: quota });
   } catch {
     return json({ error: "We could not build this campaign kit. Check the information and try again." }, 400);
   }

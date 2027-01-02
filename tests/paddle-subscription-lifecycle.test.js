@@ -18,7 +18,12 @@ function setup(options = {}) {
   let handler;
   const env = {
     PADDLE_WEBHOOK_SECRET: secret,
-    PADDLE_PRICE_PRO: "pri_test",
+    PADDLE_PRICE_STARTER_MONTH: "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa",
+    PADDLE_PRICE_STARTER_YEAR: "pri_bbbbbbbbbbbbbbbbbbbbbbbbbb",
+    PADDLE_PRICE_PRO_MONTH: "pri_cccccccccccccccccccccccccc",
+    PADDLE_PRICE_PRO_YEAR: "pri_dddddddddddddddddddddddddd",
+    PADDLE_PRICE_ADVANCED_MONTH: "pri_eeeeeeeeeeeeeeeeeeeeeeeeee",
+    PADDLE_PRICE_ADVANCED_YEAR: "pri_ffffffffffffffffffffffffff",
     SUPABASE_URL: "https://supabase.test",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role",
   };
@@ -38,7 +43,7 @@ function setup(options = {}) {
     verifyPaddleSignature, classifyPaddleAdjustment, isPaddleAdjustmentEvent,
   });
 
-  async function send(eventType, status, overrides = {}, validSignature = true) {
+  async function send(eventType, status, overrides = {}, validSignature = true, priceId = "pri_cccccccccccccccccccccccccc") {
     const event = {
       event_id: "evt_" + eventType,
       event_type: eventType,
@@ -48,7 +53,7 @@ function setup(options = {}) {
         customer_id: customer,
         custom_data: { user_id: userId },
         status,
-        items: [{ price: { id: "pri_test" }, quantity: 1 }],
+        items: [{ price: { id: priceId }, quantity: 1 }],
         current_billing_period: status === "canceled" ? null : { ends_at: periodEnd },
         ...overrides,
       },
@@ -88,13 +93,28 @@ for (const [eventType, status] of lifecycle) {
       p_user_id: userId,
       p_customer_id: customer,
       p_subscription_id: subscription,
-      p_price_id: "pri_test",
+      p_price_id: "pri_cccccccccccccccccccccccccc",
       p_plan: "pro",
       p_status: status,
       p_period_end: status === "canceled" ? null : periodEnd,
     });
   });
 }
+
+
+test("Starter, Pro and Advanced prices map to the matching subscription entitlements", async () => {
+  for (const [plan, priceId] of [
+    ["starter", "pri_aaaaaaaaaaaaaaaaaaaaaaaaaa"],
+    ["pro", "pri_cccccccccccccccccccccccccc"],
+    ["advanced", "pri_eeeeeeeeeeeeeeeeeeeeeeeeee"],
+  ]) {
+    const h = setup();
+    const response = await h.send("subscription.updated", "active", {}, true, priceId);
+    assert.equal(response.status, 200);
+    assert.equal(h.calls[0].body.p_plan, plan);
+    assert.equal(h.calls[0].body.p_price_id, priceId);
+  }
+});
 
 test("scheduled cancellation is forwarded as the active subscription update", async () => {
   const h = setup();
@@ -120,13 +140,39 @@ test("new lifecycle events retain signature, product, and payload validation", a
   }
 });
 
+test("a known tier price combined with any second price is not provisioned", async () => {
+  const h = setup();
+  const mixed = await h.send("subscription.created", "active", {
+    items: [
+      { price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 },
+      { price: { id: "pri_unconfigured_addon" }, quantity: 1 },
+    ],
+  });
+  assert.equal(mixed.status, 200);
+  assert.equal(await mixed.text(), "Unsupported BUY SMART subscription item composition");
+  assert.equal(h.calls.length, 0);
+
+  const twoTiers = await h.send("subscription.created", "active", {
+    items: [
+      { price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 },
+      { price: { id: "pri_eeeeeeeeeeeeeeeeeeeeeeeeee" }, quantity: 1 },
+    ],
+  });
+  assert.equal(twoTiers.status, 200);
+  assert.equal(await twoTiers.text(), "Unsupported BUY SMART subscription item composition");
+  assert.equal(h.calls.length, 0);
+});
+
 test("unsupported subscription events remain ignored", async () => {
   const h = setup();
-  for (const eventType of ["subscription.activated", "subscription.resumed", "transaction.completed"]) {
+  for (const eventType of ["subscription.activated", "subscription.resumed"]) {
     const response = await h.send(eventType, "active");
     assert.equal(response.status, 200);
     assert.equal(await response.text(), "Ignored");
   }
+  const transaction = await h.send("transaction.completed", "active");
+  assert.equal(transaction.status, 200);
+  assert.equal(await transaction.text(), "Acknowledged; subscription event controls access");
   assert.equal(h.calls.length, 0);
 });
 
@@ -137,6 +183,18 @@ test("lifecycle synchronization failures return 500 so Paddle retries", async ()
     const duplicate = setup({ result: false });
     assert.equal((await duplicate.send(eventType, status)).status, 200);
   }
+});
+
+
+test("three-tier migration extends the applied lifecycle sync without losing its safeguards", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("'subscription.past_due'"));
+  assert.ok(migration.includes("'subscription.paused'"));
+  assert.ok(migration.includes("p_plan not in ('starter', 'pro', 'advanced')"));
+  assert.ok(migration.includes("paddle_access_suspended"));
+  assert.ok(migration.includes("private.billing_accounts.last_event_at"));
+  assert.ok(migration.includes("create or replace function public.consume_growth_pack_quota"));
+  assert.ok(migration.includes("create or replace function public.enforce_free_active_inventory_limit"));
 });
 
 test("lifecycle migration preserves the existing sync, ordering, and permission rules", () => {

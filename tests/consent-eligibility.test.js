@@ -115,7 +115,7 @@ test("incomplete grant evidence and unsupported scopes fail closed", () => {
 
 test("migration creates owner-scoped append-only ledgers with explicit grants", async () => {
   const { readFile } = await import("node:fs/promises");
-  const migration = await readFile(new URL("../supabase/migrations/20270102060000_consent_suppression_ledgers.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20270102070000_consent_suppression_ledgers.sql", import.meta.url), "utf8");
   assert.match(migration, /create table if not exists public\.crm_contact_consent_events/);
   assert.match(migration, /create table if not exists public\.crm_contact_suppression_events/);
   assert.match(migration, /enable row level security/gi);
@@ -133,7 +133,7 @@ test("migration creates owner-scoped append-only ledgers with explicit grants", 
 
 test("server-side eligibility RPC is read-only, fail-closed and service-role-only", async () => {
   const { readFile } = await import("node:fs/promises");
-  const migration = await readFile(new URL("../supabase/migrations/20270102070000_crm_contact_eligibility_rpc.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20270102080000_crm_contact_eligibility_rpc.sql", import.meta.url), "utf8");
   assert.ok(migration.includes("create or replace function public.evaluate_crm_contact_eligibility"));
   assert.ok(migration.includes("security definer"));
   assert.ok(migration.includes("set search_path = pg_catalog"));
@@ -153,14 +153,14 @@ test("feature migrations are versioned after the current production and staged-i
   const { readdir } = await import("node:fs/promises");
   const files = await readdir(new URL("../supabase/migrations/", import.meta.url));
   const expected = [
-    "20270102030000_growth_campaign_economics.sql",
-    "20270102040000_first_order_outcomes.sql",
-    "20270102050000_first_order_contribution.sql",
-    "20270102060000_consent_suppression_ledgers.sql",
-    "20270102070000_crm_contact_eligibility_rpc.sql"
+    "20270102040000_growth_campaign_economics.sql",
+    "20270102050000_first_order_outcomes.sql",
+    "20270102060000_first_order_contribution.sql",
+    "20270102070000_consent_suppression_ledgers.sql",
+    "20270102080000_crm_contact_eligibility_rpc.sql"
   ];
   for (const file of expected) assert.ok(files.includes(file), file);
   const versions = expected.map(file => file.slice(0, 14));
   assert.deepEqual(versions, [...versions].sort());
-  assert.ok(versions.every(version => version > "20270102020000"));
+  assert.ok(versions.every(version => version > "20270102030000"));
 });

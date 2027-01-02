@@ -1,4 +1,5 @@
 -- Add optional fields for true first-order contribution and new-customer CAC.
+-- Versioned after the currently applied production migrations and staged index migration.
 -- NULL means the owner has not supplied the figure; it must not be treated as zero.
 alter table public.growth_campaign_metrics
   add column if not exists product_cost numeric(12,2)
