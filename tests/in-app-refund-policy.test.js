@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const read = (p) => readFile(new URL("../" + p, import.meta.url), "utf8");
 
-test("in-app billing shows the published three-tier refund policy", async () => {
+test("in-app billing shows the published Pro refund policy", async () => {
   const [main, policy] = await Promise.all([read("src/main.js"), read("public/refunds.html")]);
-  const start = main.indexOf('else if(tab==="billing")');
+  const start = main.indexOf('if(tab==="billing")');
   assert.ok(start >= 0, "billing view exists");
   const end = main.indexOf('const status=document.querySelector("#billing-status")', start);
   assert.ok(end > start, "billing markup ends before status handling");
