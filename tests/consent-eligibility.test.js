@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { evaluateMarketingEligibility } from "../src/consent-eligibility.js";
+
+const now = "2027-01-01T12:00:00.000Z";
+const contact = { id: "contact-1", user_id: "user-1", email: "buyer@example.com", phone: "+15555550123" };
+const grant = (overrides = {}) => ({
+  id: "consent-1", user_id: "user-1", contact_id: "contact-1",
+  channel: "email", purpose: "marketing", action: "granted",
+  consent_text: "I agree to receive marketing emails.", policy_version: "2027-01",
+  occurred_at: now, ...overrides
+});
+const evaluate = (overrides = {}) => evaluateMarketingEligibility({
+  userId: "user-1", contact, channel: "email", purpose: "marketing",
+  consentEvents: [grant()], suppressionEvents: [], ...overrides
+});
+
+test("a matching, evidenced grant is eligible", () => {
+  assert.equal(evaluate().eligible, true);
+  assert.equal(evaluate().reason, "eligible");
+});
+
+test("a CRM contact or website inquiry without consent is ineligible", () => {
+  assert.equal(evaluate({ consentEvents: [] }).reason, "no_current_consent");
+});
+
+test("consent is isolated by channel and purpose", () => {
+  assert.equal(evaluate({ channel: "sms" }).reason, "no_current_consent");
+  assert.equal(evaluate({ purpose: "transactional" }).reason, "no_current_consent");
+});
+
+test("revocation overrides an earlier grant", () => {
+  const revoked = grant({ id: "revoke-1", action: "revoked", consent_text: null, policy_version: null,
+    occurred_at: "2027-01-01T12:01:00.000Z" });
+  assert.equal(evaluate({ consentEvents: [grant(), revoked] }).reason, "no_current_consent");
+});
+
+test("restrictive consent event wins an exact timestamp tie", () => {
+  const revoked = grant({ id: "revoke-1", action: "revoked", consent_text: null, policy_version: null });
+  assert.equal(evaluate({ consentEvents: [grant(), revoked] }).reason, "no_current_consent");
+});
+
+test("an active channel-wide suppression overrides consent", () => {
+  const suppression = { id: "s-1", user_id: "user-1", contact_id: "contact-1",
+    channel: "all", purpose: null, action: "suppressed", reason: "complaint",
+    source: "provider_webhook", occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [suppression] }).reason, "active_suppression");
+});
+
+test("an import cannot release a suppression", () => {
+  const suppression = { id: "s-1", user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: null, action: "suppressed", reason: "hard_bounce",
+    source: "provider_webhook", occurred_at: "2027-01-01T12:00:00.000Z" };
+  const release = { ...suppression, id: "s-2", action: "released", source: "import",
+    evidence: { imported: true }, occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [suppression, release] }).reason, "suppression_release_unverified");
+});
+
+test("a documented manual release can clear a prior suppression", () => {
+  const suppression = { id: "s-1", user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: null, action: "suppressed", reason: "unsubscribe",
+    source: "provider_webhook", occurred_at: "2027-01-01T12:00:00.000Z" };
+  const release = { ...suppression, id: "s-2", action: "released", source: "manual",
+    evidence: { review: "fresh affirmative request" }, occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [suppression, release] }).eligible, true);
+});
+
+test("unknown or invalid evidence fails closed", () => {
+  assert.equal(evaluate({ consentEvents: [grant({ occurred_at: "not-a-date" })] }).reason, "consent_history_invalid");
+  assert.equal(evaluate({ suppressionEvents: [{ user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: "marketing", action: "suppressed", occurred_at: "not-a-date" }] }).reason,
+    "suppression_history_invalid");
+});
+
+test("tenant mismatch and missing destination fail closed", () => {
+  assert.equal(evaluate({ contact: { ...contact, user_id: "other-user" } }).reason, "tenant_mismatch");
+  assert.equal(evaluate({ contact: { ...contact, email: "" } }).reason, "missing_destination");
+});
+
+test("incomplete grant evidence and unsupported scopes fail closed", () => {
+  assert.equal(evaluate({ consentEvents: [grant({ consent_text: "" })] }).reason, "consent_evidence_incomplete");
+  assert.equal(evaluate({ channel: "push" }).reason, "unsupported_scope");
+});
+
+test("migration creates owner-scoped append-only ledgers with explicit grants", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../supabase/migrations/20270101230000_consent_suppression_ledgers.sql", import.meta.url), "utf8");
+  assert.match(migration, /create table if not exists public\.crm_contact_consent_events/);
+  assert.match(migration, /create table if not exists public\.crm_contact_suppression_events/);
+  assert.match(migration, /enable row level security/gi);
+  assert.match(migration, /grant select, insert on table public\.crm_contact_consent_events to authenticated/i);
+  assert.match(migration, /grant select, insert on table public\.crm_contact_suppression_events to authenticated/i);
+  assert.match(migration, /source <> 'provider_webhook'/);
+  assert.match(migration, /on delete set null/i);
+  assert.doesNotMatch(migration, /grant .*update|grant .*delete/i);
+});
