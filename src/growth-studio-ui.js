@@ -2,7 +2,7 @@ import { formatGrowthPack, calculatePromoGuardrail } from "./growth-studio-clien
 import { assessGrowthReadiness, preflightCampaign, inspectCampaignMetrics } from "./growth-intelligence.js";
 import { recommendNextExperiment } from "./campaign-experiment.js";
 import { assessOfferAudienceAlignment } from "./offer-audience-alignment.js";
-import { readFunctionError } from "./inventory-research.js";
+import { readFunctionError } from "./function-errors.js";
 
 export async function mountGrowthStudio({ db, user, esc, notice }) {
   const panel = document.querySelector("#panel");
