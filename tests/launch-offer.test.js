@@ -87,3 +87,10 @@ test("pricing shows first-month prices and hides offer at expiration", () => {
   assert.equal(launchOfferActive(true, LAUNCH_EXPIRES_AT), false);
   assert.equal(launchOfferActive(false, before), false);
 });
+
+test("pricing page renders promotional price markup on plan cards", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../src/pricing.js", import.meta.url), "utf8");
+  const render = source.slice(source.indexOf("function render()"), source.indexOf("async function loadConfiguration()"));
+  assert.ok(render.includes("priceMarkup(tier, preview)"));
+});

@@ -90,7 +90,7 @@ function render() {
         return `<section class="plan ${tier.key === "pro" ? "pro" : ""}">
           <div class="plan-kicker">${tier.key === "pro" ? "MOST POPULAR" : tier.key === "advanced" ? "HIGH CAPACITY" : "GET STARTED"}</div>
           <h2>${tier.name}</h2><p>${tier.description}</p>
-          <div class="price" data-price-for="${tier.key}">${escapeHtml(amount)} <small>${unit}</small></div>
+          ${priceMarkup(tier, preview)}
           <ul>${tier.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
           <button type="button" class="subscribe-button ${tier.key === "pro" ? "primary" : ""}" data-plan="${tier.key}" ${!id ? "disabled" : ""}>${signedInUser ? "Subscribe to " + tier.name : "Sign in to subscribe"}</button>
         </section>`;
