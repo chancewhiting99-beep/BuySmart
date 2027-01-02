@@ -2,7 +2,7 @@ name: BUY SMART CI
 
 on:
   push:
-    branches: [main, feature/paddle-live-billing, feature/paddle-three-tier-pricing]
+    branches: [main, feature/paddle-live-billing, feature/paddle-three-tier-pricing, integration/paddle-three-tier-pricing]
   pull_request:
     branches: [main, feature/paddle-live-billing]
 
