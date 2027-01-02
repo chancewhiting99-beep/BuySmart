@@ -65,6 +65,27 @@ test("a documented manual release can clear a prior suppression", () => {
   assert.equal(evaluate({ suppressionEvents: [suppression, release] }).eligible, true);
 });
 
+
+test("a narrow release cannot clear a broader global suppression", () => {
+  const globalBlock = { id: "global", user_id: "user-1", contact_id: "contact-1",
+    channel: "all", purpose: null, action: "suppressed", reason: "unsubscribe",
+    source: "provider_webhook", occurred_at: "2027-01-01T12:00:00.000Z" };
+  const narrowRelease = { id: "narrow", user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: "marketing", action: "released", reason: "manual_request",
+    source: "manual", evidence: { review: "new permission" }, occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [globalBlock, narrowRelease] }).reason, "active_suppression");
+});
+
+test("a channel-wide release cannot clear a purpose-wide suppression", () => {
+  const purposeBlock = { id: "purpose", user_id: "user-1", contact_id: "contact-1",
+    channel: "all", purpose: "marketing", action: "suppressed", reason: "legal_requirement",
+    source: "manual", occurred_at: "2027-01-01T12:00:00.000Z" };
+  const channelRelease = { id: "channel-release", user_id: "user-1", contact_id: "contact-1",
+    channel: "email", purpose: null, action: "released", reason: "manual_request",
+    source: "manual", evidence: { review: "checked" }, occurred_at: "2027-01-01T12:01:00.000Z" };
+  assert.equal(evaluate({ suppressionEvents: [purposeBlock, channelRelease] }).reason, "active_suppression");
+});
+
 test("unknown or invalid evidence fails closed", () => {
   assert.equal(evaluate({ consentEvents: [grant({ occurred_at: "not-a-date" })] }).reason, "consent_history_invalid");
   assert.equal(evaluate({ suppressionEvents: [{ user_id: "user-1", contact_id: "contact-1",
