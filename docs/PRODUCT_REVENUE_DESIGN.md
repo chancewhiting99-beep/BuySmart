@@ -1,79 +1,46 @@
 # BUY SMART product and revenue design
 
-Status: commercial design proposal; payment activation and price testing are not complete.
+> **Superseded document — do not use this file to define the current product.**
+>
+> This document describes an earlier reseller sourcing, buy-decision and inventory product, including a proposed Stripe pricing model. That direction is obsolete. BUY SMART is now an **ecommerce marketing operations workspace for independent ecommerce and digital-product businesses**. The old product description and Stripe references below are retained only in Git history; they are not current product requirements, feature claims, pricing or billing instructions.
 
-## The product buyers should pay for
+## Current source of truth
 
-BUY SMART should be positioned as a **reseller buy-decision and outcome-learning workspace**. The core job is not merely calculating profit. It is helping a reseller decide what to pay, understand the quality of the evidence behind the estimate, and learn from actual recorded outcomes.
+Use the repository [README](../README.md) for the current product definition, implemented capabilities, limitations, architecture and release status.
 
-The repeatable product loop:
+The intended workflow is:
 
-1. **Set the ceiling:** work backward from expected resale price, fees, shipping, other costs and target profit.
-2. **Stress-test:** see how the maximum buy price changes under a lower sale-price scenario.
-3. **Grade evidence:** keep verified completed sales, user-reported sales, asking prices and retail references distinct.
-4. **Decide:** apply explainable BUY / REVIEW / PASS rules and a transparent deal-risk score.
-5. **Track reality:** save the opportunity, record the eventual sale and actual costs.
-6. **Learn:** compare expected contribution with recorded actual contribution and show the dollar variance. Incomplete sales are excluded rather than guessed.
+**Offer → campaign assets → customer follow-up → measurement → contribution review → next campaign.**
 
-The sixth step is the new retention feature in the application: the private **Forecast vs. Reality** panel. It uses existing inventory fields and adds no paid API dependency. It is a user-entered learning aid, not independent verification of transactions.
+Current documented capabilities include:
 
-## Recommended launch offer
+- Campaign Studio for offer planning, readiness checks and server-generated campaign-kit drafts.
+- Margin-Safe Promotion Planner using owner-entered costs and contribution targets.
+- Private campaign library.
+- Growth Scorecard with manually entered campaign metrics; it is not live store attribution.
+- CRM & Leads with private contacts, follow-up dates and an owner-only inquiry inbox.
+- Buyer market insights with explicit evidence-basis labels and unknowns.
 
-Keep the public quick check free and usable without an account. Let the free account prove the workflow before asking for payment.
+Email/SMS drafts are not sent. Social posts are not published. Commerce-store synchronization, behavior-triggered journeys and live attribution are not active unless separately implemented, authorized and verified. Generated materials require owner review and do not guarantee sales, revenue or profit.
 
-| Offer | Proposed scope | Price decision |
-|---|---|---|
-| Free | Public maximum-buy-price calculator and 15% downside scenario; up to five active inventory items; mark an item sold to make room | $0 |
-| Pro | Unlimited active inventory and eligible marketplace research when provider credentials are configured; continue to receive the same transparent decision and outcome-learning workflow | **Test $9.99/month** |
-| Power | Do not sell yet. Consider only after multi-user workflows, higher-volume data capacity and provider costs are implemented and verified | Not priced |
+## Revenue model and pricing status
 
-The $9.99 Pro amount is a **pricing hypothesis**, not an approved live Stripe price or a proven willingness-to-pay result. It is intentionally below the observed prices of several broader reseller platforms because BUY SMART does not currently have a verified eBay sold-comps feed, crosslisting, auto-delisting or a configured AI service. Do not advertise or charge for those capabilities.
+The current commercial hypothesis is a paid subscription for a repeatable ecommerce campaign-planning and contribution-review workflow. The README documents **Pro at $19 USD/month as proposed and subject to final owner approval**.
 
-## Public competitive context
+A separate three-tier billing proposal has been developed in an open draft pull request. Starter, Pro and Advanced prices, quotas, feature entitlements and related inventory/research functionality must not be treated as approved or live. Confirm the actual product scope and feature boundaries before accepting any tier or price.
 
-Public competitor pages reviewed on 2026-12-30 show a broad range:
-- ResellReady lists Basic at $19.99/month and Pro at $49.99/month: https://resell-ready.com/for-resellers
-- VaultXL lists Starter from $29/month and E-Com from $79/month: https://vaultxlshop.com/pages/software-for-resellers
-- Retayle lists plans at $49, $119, $249 and $599/month after its trial: https://retayle.com/inventory-management-for-resellers
-- ItemIQ lists a free tier and Pro at $45 per seat/month with a two-seat minimum: https://itemiq.ai/
+**Paddle is the selected payment provider.** A code implementation, passing CI run, database migration staged in Git, or checkout UI does not prove that Paddle Live products/prices, credentials, domain approval, webhook delivery, production deployment or customer checkout are configured. Do not advertise checkout as open or claim a customer payment until the provider confirms it and the corresponding entitlement is reconciled.
 
-These are public list prices, not proof of comparable feature parity, customer willingness to pay, or BUY SMART's value. The $9.99 proposal should be tested with actual buyers, not justified by competitor pricing alone.
+## Release and financial integrity
 
-## Unit economics and the $0 owner-cost rule
+- Keep live checkout disabled until the owner has approved the exact offer, price, legal terms and release.
+- Review migrations and production schema dependencies before applying any migration.
+- Keep provider secrets in backend secret storage; never commit them or put them in frontend variables.
+- Verify signed provider webhooks and server-side entitlements; the UI is not an authorization boundary.
+- Test checkout and subscription lifecycle behavior in a controlled non-live environment before a live release.
+- Do not initiate paid advertising, paid AI usage or new recurring vendor costs without a separate explicit budget approval.
+- Count revenue only after a real successful customer payment is confirmed by Paddle. Reconcile refunds, processing fees and attributable operating costs before describing profit.
 
-- Owner-funded AI budget: **$0/month**.
-- Do not enable OpenAI API calls, Keepa searches, paid advertising or any other metered service before customer cash has been collected and the cost is covered by a strict, visible cap.
-- Use deterministic calculations, existing database workflows and organic distribution first.
-- Do not use customer subscription revenue as an excuse for uncapped AI usage.
-- Once subscriptions exist, calculate contribution as collected subscription revenue minus refunds, payment processing, hosting, provider usage and other directly attributable costs.
-- Initially cap any paid variable AI usage at 10% of collected subscription revenue after refunds and payment processing, with a hard monthly dollar ceiling and a kill switch. If revenue is zero, AI spend remains zero.
-- Do not count signups, free trials, impressions, clicks, projected conversions or unverified outcomes as revenue.
+## Historical note
 
-## Conversion funnel to measure
-
-1. Landing visitor.
-2. Visitor changes a calculator input.
-3. Visitor completes a useful deal check.
-4. Visitor creates an account.
-5. Visitor saves and evaluates three real opportunities.
-6. Visitor records a completed sale and sees the forecast-vs-reality comparison.
-7. Visitor chooses Pro after encountering a clear, working paid limit or paid-only value.
-
-Track each stage with privacy-respecting events and explicit consent where required. Do not invent analytics counts. The initial optimization priorities are calculator completion, account activation, saved-deal activation, first completed sale, paid conversion, refunds and 30/60-day retention.
-
-## Required before accepting subscription payments
-
-- Server-enforced Free/Pro entitlements are now in place for active inventory: Free accounts are limited to five active items; active/trialing Pro or Power accounts are not limited. Keepa remains separately entitlement- and credential-gated. The UI is not the security boundary; the database trigger is.
-- Before launch, decide whether to gate any further features. Do not retroactively remove users' data.
-- Configure Stripe test-mode products/prices and webhook secrets, then test successful checkout, renewal, failed payment, cancellation and entitlement changes.
-- Publish clear billing terms, cancellation instructions, privacy policy and support contact.
-- Only after owner approval, complete a separate live-mode payment launch.
-- Confirm that the live Pro experience actually contains the advertised value. Until then, show no live price and do not claim checkout is ready.
-
-## Ethical acquisition
-
-Lead with a real demonstration of the free calculator. Publish educational content about buy ceilings, hidden costs, downside scenarios and the difference between sold and asking prices. Disclose ownership in communities, follow each community's promotion rules, and never use fake testimonials, fabricated comps, guaranteed-profit language, spam DMs or unapproved paid ads.
-
-## Success criteria
-
-A revenue claim requires a real successful Stripe payment and reconciliation to the provider event. A profit claim requires collected revenue minus refunds and attributable costs. Product-market fit requires repeated paid conversions and retention across a meaningful sample, not one sale. No revenue is guaranteed.
+The reseller/inventory product design and its proposed Stripe pricing are historical context only. They must not be copied into current BUY SMART pages, onboarding, product navigation, billing configuration or sales materials. For the current feature roadmap and first-customer validation plan, consult the active growth and first-dollar documents on their current feature branches and review their status before treating them as merged or released.
