@@ -6,40 +6,44 @@ const pricing = readFileSync(new URL("../src/pricing.js", import.meta.url), "utf
 const checkout = readFileSync(new URL("../supabase/functions/paddle-checkout/index.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/functions/paddle-pricing-config/index.ts", import.meta.url), "utf8");
 const webhook = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20270102030000_paddle_three_tier_plans.sql", import.meta.url), "utf8");
+const generator = readFileSync(new URL("../supabase/functions/generate-growth-pack/index.ts", import.meta.url), "utf8");
+const paid = readFileSync(new URL("../supabase/functions/_shared/paid-entitlement.js", import.meta.url), "utf8");
 
-test("pricing page previews all six monthly and annual Paddle price IDs", () => {
-  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
-    assert.ok(config.includes(name), name);
-  }
-  assert.match(pricing, /PricePreview/);
-  assert.match(pricing, /\.map\(priceId => \(\{ priceId, quantity: 1 \}\)\)/);
-  assert.match(pricing, /const request = \{ items \}/);
-  assert.match(pricing, /formattedTotals\?\.subtotal/);
-  assert.match(pricing, /if \(countryCode\) request\.address/);
+test("customer pricing offers one Pro plan at USD $19 per month", () => {
+  assert.match(pricing, /Pro/);
+  assert.match(pricing, /\$19\.00/);
+  assert.match(pricing, /checkout_enabled/);
+  assert.match(pricing, /price_id/);
+  assert.doesNotMatch(pricing, /Starter|Advanced|annual|yearly|Keepa|Amazon/);
 });
 
-test("server checkout verifies plan, interval, recurring amount and currency before creating a transaction", () => {
-  for (const name of ["PADDLE_PRICE_STARTER_MONTH", "PADDLE_PRICE_STARTER_YEAR", "PADDLE_PRICE_PRO_MONTH", "PADDLE_PRICE_PRO_YEAR", "PADDLE_PRICE_ADVANCED_MONTH", "PADDLE_PRICE_ADVANCED_YEAR"]) {
-    assert.ok(checkout.includes(name), name);
-  }
-  assert.match(checkout, /api\.paddle\.com\/prices/);
-  assert.match(checkout, /price\.status !== "active"/);
+test("server checkout accepts only Pro and verifies the exact recurring Live price", () => {
+  assert.match(checkout, /PADDLE_PRICE_PRO/);
+  assert.match(checkout, /body\.plan !== "pro"/);
+  assert.match(checkout, /PADDLE_BILLING_ENABLED/);
+  assert.match(checkout, /String\(price\.unit_price\?\.amount\) !== "1900"/);
   assert.match(checkout, /price\.unit_price\?\.currency_code !== "USD"/);
-  assert.match(checkout, /custom_data: \{ user_id: user\.id, plan, interval/);
+  assert.match(checkout, /price\.billing_cycle\?\.interval !== "month"/);
+  assert.doesNotMatch(checkout, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED|PADDLE_PRICE_PRO_YEAR/);
 });
 
-test("signed webhook maps all tier price IDs and handles subscription cancellation", () => {
-  assert.match(webhook, /priceToPlan\.get\(eventPriceId\)/);
-  assert.match(webhook, /p_plan: plan/);
+test("public pricing config exposes only the single Pro price and checkout gate", () => {
+  assert.match(config, /PADDLE_PRICE_PRO/);
+  assert.match(config, /checkout_enabled/);
+  assert.doesNotMatch(config, /STARTER|ADVANCED|YEAR/);
+});
+
+test("signed webhook provisions only Pro from its single configured price", () => {
+  assert.match(webhook, /PADDLE_PRICE_PRO/);
+  assert.match(webhook, /p_plan: "pro"/);
   assert.match(webhook, /subscription\.canceled/);
   assert.match(webhook, /subscription\.past_due/);
-  assert.match(webhook, /subscription\.paused/);
-  assert.match(webhook, /customer\.created/);
-  assert.match(webhook, /customer\.updated/);
-  assert.match(webhook, /transaction\.completed/);
-  assert.match(migration, /p_plan not in \('starter', 'pro', 'advanced'\)/);
-  assert.match(migration, /when 'starter' then 5/);
-  assert.match(migration, /when 'pro' then 25/);
-  assert.match(migration, /else 100/);
+  assert.doesNotMatch(webhook, /PADDLE_PRICE_STARTER|PADDLE_PRICE_ADVANCED/);
+});
+
+test("campaign generation checks Pro entitlement on the server without tier quotas", () => {
+  assert.match(generator, /hasActiveProEntitlement/);
+  assert.match(generator, /active BUY SMART Pro subscription/);
+  assert.doesNotMatch(generator, /consume_growth_pack_quota|Starter|Advanced|monthly_limit_reached/);
+  assert.match(paid, /entitlement\.plan !== "pro"/);
 });
