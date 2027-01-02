@@ -32,7 +32,10 @@ Deno.serve(async (req: Request) => {
     return await handleAdjustment(event, supabaseUrl, serviceRoleKey);
   }
 
-  if (!["subscription.created", "subscription.updated"].includes(event.event_type)) {
+  if (![
+    "subscription.created", "subscription.updated", "subscription.canceled",
+    "subscription.past_due", "subscription.paused",
+  ].includes(event.event_type)) {
     return new Response("Ignored", { status: 200 });
   }
 

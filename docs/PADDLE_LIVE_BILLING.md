@@ -41,7 +41,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 1. Complete Paddle business verification.
 2. Submit and obtain approval for `buy-smart-s6np.onrender.com`.
 3. Create the BUY SMART Pro product and an active USD $19.00/month recurring price.
-4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created` and `subscription.updated`.
+4. Create a live notification destination for the webhook URL above. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, and `subscription.paused`.
 5. Store that destination's unique endpoint secret in `PADDLE_WEBHOOK_SECRET`.
 6. Authorize the live Paddle MCP connection in Codex with `codex mcp login paddle-live`; keep approval prompts enabled. This MCP authorization is separate from BUY SMART's API credentials.
 
