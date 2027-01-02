@@ -82,7 +82,7 @@ test("keepa-search errors degrade gracefully with clear messages", () => {
   assert.match(notConfigured, /not set up yet/);
   assert.doesNotMatch(notConfigured, /KEEPA_API_KEY/);
   assert.match(keepaErrorMessage(503, { error: "Marketplace service is not configured." }), /not set up yet/);
-  assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro or Power subscription is required for paid marketplace research." }), /Pro feature/);
+  assert.match(keepaErrorMessage(402, { error: "An active BUY SMART Pro, Advanced or legacy Power subscription is required for paid marketplace research." }), /Pro and Advanced/);
   assert.match(keepaErrorMessage(401, { error: "Invalid or expired session" }), /Sign in again/);
   assert.match(keepaErrorMessage(502, { error: "Marketplace provider request failed" }), /did not respond/);
   assert.equal(keepaErrorMessage(400, { error: "Enter at least 2 characters" }), "Enter at least 2 characters");
