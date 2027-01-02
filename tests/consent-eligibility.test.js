@@ -88,6 +88,8 @@ test("migration creates owner-scoped append-only ledgers with explicit grants", 
   assert.match(migration, /create table if not exists public\.crm_contact_consent_events/);
   assert.match(migration, /create table if not exists public\.crm_contact_suppression_events/);
   assert.match(migration, /enable row level security/gi);
+  assert.match(migration, /revoke all on table public\\.crm_contact_consent_events from public, anon, authenticated/i);
+  assert.match(migration, /revoke all on table public\\.crm_contact_suppression_events from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert on table public\.crm_contact_consent_events to authenticated/i);
   assert.match(migration, /grant select, insert on table public\.crm_contact_suppression_events to authenticated/i);
   assert.match(migration, /source <> 'provider_webhook'/);
