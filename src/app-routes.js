@@ -3,7 +3,7 @@
 // and Supabase auth links can arrive as #access_token=...&type=..., so neither is treated as a route.
 
 export const PUBLIC_SECTION_IDS = new Set(["value", "workflow", "faq", "offer", "contact", "contact-form"]);
-export const KNOWN_ROUTES = new Set(["/", "/login", "/app"]);
+export const KNOWN_ROUTES = new Set(["/", "/login", "/app", "/reset-password", "/forgot-password"]);
 
 export function classifyHash(hash) {
   const raw = String(hash ?? "").replace(/^#/, "");
