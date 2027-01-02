@@ -87,6 +87,9 @@ export function evaluateMarketingEligibility({
         Object.keys(latest.event.evidence).length === 0) {
       return { eligible: false, reason: "suppression_release_unverified" };
     }
+    if (timestamp(consent.event.occurred_at) <= timestamp(latest.event.occurred_at)) {
+      return { eligible: false, reason: "fresh_consent_required_after_suppression" };
+    }
     effectiveSuppressions.push(latest.event);
   }
 
