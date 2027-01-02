@@ -11,6 +11,11 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://buy-smart-s6np.onrender.com/templates</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://buy-smart-s6np.onrender.com/terms.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

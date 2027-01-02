@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { classifyPaddleAdjustment, isPaddleAdjustmentEvent } from "../supabase/functions/_shared/paddle-adjustment.js";
 import { verifyPaddleSignature } from "../supabase/functions/_shared/paddle-webhook-signature.js";
 import { cancelSubscriptionAfterRefund, shouldCancelAfterRefund } from "../supabase/functions/_shared/paddle-refund-cancellation.js";
+import { adjustmentTransactionId, classifyAdjustmentTransaction } from "../supabase/functions/_shared/paddle-adjustment-scope.js";
 
 const customer = "ctm_01hv6y1jedq4p1n0yqn5ba3ky4";
 const subscription = "sub_01hvccbx32q2gb40sqx7n42430";
@@ -56,22 +57,27 @@ function setup(options = {}) {
       return new Response(null, { status: 204 });
     }
     if (url.endsWith("/cancel")) return state.cancelResponse();
+    if (url.includes("/transactions/")) {
+      calls.push({ url, method: init.method, transactionLookup: true });
+      if (options.transactionLookup) return options.transactionLookup(url);
+      return json({ data: { id: url.split("/").pop(), subscription_id: subscription, items: [{ price: { id: "pri_cccccccccccccccccccccccccc" }, quantity: 1 }] } });
+    }
     throw new Error("Unexpected request: " + url);
   }
 
   // Run the actual webhook handler under Node 22 and later without network access.
   const source = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8")
     .replace(/^import .*\n/gm, "")
-    .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey): (Request|any|string)\b/g, "$1");
+    .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey|priceToPlan): (Request|any|string)\b/g, "$1");
   const logger = {
     error: (...args) => errors.push(args),
     warn: (...args) => errors.push(args),
   };
   vm.runInNewContext(source, {
     Deno: { serve: (fn) => { handler = fn; }, env: { get: (name) => env[name] } },
-    Response, TextEncoder, URL, console: logger, fetch: mockFetch,
+    Response, TextEncoder, URL, AbortSignal, console: logger, fetch: mockFetch,
     verifyPaddleSignature, classifyPaddleAdjustment, isPaddleAdjustmentEvent,
-    shouldCancelAfterRefund,
+    shouldCancelAfterRefund, adjustmentTransactionId, classifyAdjustmentTransaction,
     cancelSubscriptionAfterRefund: (args) => cancelSubscriptionAfterRefund({ ...args, fetchImpl: mockFetch, logger }),
   });
 
@@ -226,4 +232,46 @@ test("refund cancellation storage is private and accessible only through service
   assert.match(sql, /revoke all on table private\.paddle_refund_cancellations from public, anon, authenticated, service_role/);
   assert.equal((sql.match(/from public, anon, authenticated;/g) ?? []).length, 2);
   assert.equal((sql.match(/to service_role;/g) ?? []).length, 2);
+});
+
+const templatePrices = [
+  "pri_01mba9dreq2pab693xnrw85vpy", "pri_01mba9f9hbe0x61dvgdepny8en",
+  "pri_01mba9fwdk1q38dfcktk0hzqy4", "pri_01mba9gd8k3f0fhd896n87hq6m",
+];
+const templateTxn = "txn_01hvcc93znj3mpqt1tenkjb04y";
+
+for (const priceId of templatePrices) {
+  test("a full refund of one-time template price " + priceId + " is ignored and never touches BUY SMART billing", async () => {
+    const h = setup({ transactionLookup: () => json({ data: { id: templateTxn, subscription_id: null, items: [{ price: { id: priceId }, quantity: 1 }] } }) });
+    for (const eventType of ["adjustment.created", "adjustment.updated"]) {
+      const response = await h.send({ transaction_id: templateTxn, subscription_id: null }, eventType);
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /Ignored; adjustment is not for a BUY SMART plan/);
+    }
+    assert.equal(h.calls.filter(c => c.url.includes("/rpc/")).length, 0);
+    assert.equal(h.cancels().length, 0);
+  });
+}
+
+test("a full refund of a BUY SMART plan transaction is still applied and cancels the subscription", async () => {
+  const h = setup();
+  const response = await h.send({ transaction_id: templateTxn });
+  assert.equal(response.status, 200);
+  assert.ok(h.calls.some(c => c.transactionLookup));
+  assert.ok(h.calls.some(c => c.url.endsWith("/rpc/apply_paddle_adjustment")));
+  assert.equal(h.cancels().length, 1);
+});
+
+test("a failed transaction lookup returns 500 so Paddle retries a genuine refund", async () => {
+  const h = setup({ transactionLookup: () => new Response("unavailable", { status: 503 }) });
+  const response = await h.send({ transaction_id: templateTxn });
+  assert.equal(response.status, 500);
+  assert.equal(h.calls.filter(c => c.url.includes("/rpc/")).length, 0);
+});
+
+test("transaction.completed for a one-time template price is acknowledged without billing changes", async () => {
+  const h = setup();
+  const response = await h.send({ id: templateTxn, subscription_id: null, items: [{ price: { id: templatePrices[0] }, quantity: 1 }] }, "transaction.completed");
+  assert.equal(response.status, 200);
+  assert.equal(h.calls.length, 0);
 });

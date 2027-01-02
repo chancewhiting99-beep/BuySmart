@@ -96,7 +96,7 @@ test("crawler files list every public page and omit private routes", async () =>
   assert.match(robots, /^Allow: \/$/m);
   assert.ok(robots.includes("Sitemap: " + base + "/sitemap.xml"));
   const locs = [...(await text("public/sitemap.xml")).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(locs, pages.map(([, url]) => base + url));
+  assert.deepEqual(locs, [base + "/", base + "/pricing.html", base + "/templates", base + "/terms.html", base + "/privacy.html", base + "/refunds.html"]);
 });
 
 test("welcome links redirect to the workspace without indexing", async () => {

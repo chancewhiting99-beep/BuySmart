@@ -36,7 +36,7 @@ function setup(options = {}) {
   // Run the actual webhook handler under Node 22 and later without network access.
   const source = readFileSync(new URL("../supabase/functions/paddle-webhook/index.ts", import.meta.url), "utf8")
     .replace(/^import .*\n/gm, "")
-    .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey): (Request|any|string)\b/g, "$1");
+    .replace(/\b(req|event|item|supabaseUrl|serviceRoleKey|priceToPlan): (Request|any|string)\b/g, "$1");
   vm.runInNewContext(source, {
     Deno: { serve: (fn) => { handler = fn; }, env: { get: (name) => env[name] } },
     Response, TextEncoder, URL, console, fetch: mockFetch,
