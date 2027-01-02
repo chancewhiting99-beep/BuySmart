@@ -60,18 +60,16 @@ test("share image and favicon images have the expected dimensions", async () => 
   assert.match(await text("public/favicon.svg"), /<svg/);
 });
 
-test("structured data lists the existing free workspace and $19 monthly Pro offer", async () => {
+test("structured data advertises only the currently available free workspace", async () => {
   const html = await text("index.html");
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
   const app = data["@graph"].find(x => x["@type"] === "SoftwareApplication");
-  const product = data["@graph"].find(x => x["@type"] === "Product");
   assert.ok(app.offers.some(o => o.name === "Free workspace" && o.price === "0"));
-  for (const offer of [app.offers.find(o => o.name === "BUY SMART Pro"), product.offers]) {
-    assert.equal(offer.price, "19.00");
-    assert.equal(offer.priceCurrency, "USD");
-    assert.equal(offer.priceSpecification.unitCode, "MON");
-  }
-  assert.match(await text("public/pricing.html"), /\$19\.00/);
+  assert.equal(app.offers.some(o => o.name === "BUY SMART Pro"), false);
+  assert.equal(data["@graph"].some(x => x["@type"] === "Product" && x.name === "BUY SMART Pro"), false);
+  const pricing = await text("public/pricing.html");
+  assert.match(pricing, /BUY SMART Pro \(planned\)/);
+  assert.match(pricing, /Paid checkout is not currently open/);
 });
 
 test("crawler files list every public page and omit private routes", async () => {
