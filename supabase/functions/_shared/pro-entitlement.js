@@ -1,7 +1,7 @@
 const MAX_PAST_DUE_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function hasActiveProEntitlement(entitlement, now = Date.now()) {
-  if (!entitlement || !["pro", "advanced"].includes(entitlement.plan)) return false;
+  if (!entitlement || entitlement.plan !== "pro") return false;
   // Paddle retains access during automatically-collected payment recovery.
   // Cap stale local past_due state at 30 days if a terminal webhook is missed.
   if (entitlement.status === "past_due") {
