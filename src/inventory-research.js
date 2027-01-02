@@ -1,7 +1,7 @@
 // Helpers for the restored Inventory workspace tab.
 // Pure functions so they can be unit tested without a browser or network.
 
-export const WORKSPACE_TABS = ["growth", "crm", "inventory", "billing"];
+export const WORKSPACE_TABS = ["growth", "crm", "billing"];
 
 export function normalizeTab(tab) {
   return WORKSPACE_TABS.includes(tab) ? tab : "growth";
@@ -11,7 +11,7 @@ const MAX_PAST_DUE_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Mirrors the inventory database trigger and Paddle's payment-recovery policy.
 export function hasPaidPlan(entitlement, now = Date.now()) {
-  if (!entitlement || !["pro", "advanced", "power"].includes(entitlement.plan)) return false;
+  if (!entitlement || entitlement.plan !== "pro") return false;
   if (entitlement.status === "past_due") {
     const synced = Date.parse(entitlement.updated_at || "");
     return Number.isFinite(synced) && synced <= now && now - synced <= MAX_PAST_DUE_ACCESS_MS;
@@ -21,9 +21,9 @@ export function hasPaidPlan(entitlement, now = Date.now()) {
   return Number.isFinite(periodEnd) && periodEnd > now;
 }
 
-// Any active paid tier, including Starter. Used to confirm a subscription after checkout.
+// The single current paid offer is Pro. Legacy paid plans are normalized by migration.
 export function hasActivePaidSubscription(entitlement, now = Date.now()) {
-  if (!entitlement || !["starter", "pro", "advanced", "power"].includes(entitlement.plan)) return false;
+  if (!entitlement || entitlement.plan !== "pro") return false;
   return hasPaidPlan({ ...entitlement, plan: "pro" }, now);
 }
 
@@ -38,7 +38,7 @@ export function inventoryAllowance(items, entitlement) {
 export function inventoryErrorMessage(message) {
   const text = String(message || "");
   if (text.includes("FREE_ACTIVE_INVENTORY_LIMIT")) {
-    return "Free and Starter accounts can keep up to 5 active inventory items. Record a sale or delete an item to make room. Pro and Advanced remove this limit.";
+    return "The legacy reseller inventory feature has been retired from BUY SMART.";
   }
   if (text.includes("SALE_RECORD_INCOMPLETE")) {
     return "Record the actual sale price, fees, other costs and sold date before closing an item.";
