@@ -4,18 +4,27 @@ import { readFile } from "node:fs/promises";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 
-test("keepa-search rejects browser origins other than the BUY SMART site", async () => {
+test("retired Keepa endpoint retains origin checks and returns Gone to authenticated callers", async () => {
   const source = await read("supabase/functions/keepa-search/index.ts");
   assert.match(source, /const APP_ORIGIN = "https:\/\/buy-smart-s6np\.onrender\.com";/);
   assert.match(source, /"Access-Control-Allow-Origin": APP_ORIGIN/);
-  assert.match(source, /if \(origin && origin !== APP_ORIGIN\) return reply\(\{ error: "Origin not allowed" \}, 403\);/);
-  assert.match(source, /"Vary": "Origin"/);
+  assert.match(source, /if \(origin && origin !== APP_ORIGIN\)/);
+  assert.match(source, /status = 200/);
+  assert.match(source, /}, 410\)/);
+  assert.doesNotMatch(source, /KEEPA_API_KEY|api\.keepa\.com/);
 });
 
-test("keepa-search does not tell callers which server secret is missing", async () => {
-  const source = await read("supabase/functions/keepa-search/index.ts");
-  assert.doesNotMatch(source, /Add KEEPA_API_KEY as an Edge Function secret/);
-  assert.match(source, /Marketplace research is temporarily unavailable\./);
+test("retired deal calculator cannot be used as a reseller API", async () => {
+  const source = await read("supabase/functions/calculate-deal/index.ts");
+  assert.match(source, /}, 410\)/);
+  assert.match(source, /reseller deal calculator has been retired/);
+  assert.doesNotMatch(source, /calculateDeal|purchaseCost|salePrice/);
+});
+
+test("agent hub exposes no reseller actions", async () => {
+  const source = await read("supabase/functions/buy-smart-agent-hub/index.ts");
+  assert.match(source, /supported_actions: \["catalog", "billing_status"\]/);
+  assert.doesNotMatch(source, /inventory_items|sourcing_opportunities|marketplace_search|calculate-deal|keepa-search/);
 });
 
 test("agent_outcomes foreign key gets a covering index", async () => {
